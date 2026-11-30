@@ -240,7 +240,9 @@ def main():
         if a == "--limit" and i + 1 < len(sys.argv):
             limit = int(sys.argv[i + 1])
 
-    root = (store.get("folders") or {}).get("food", "")
+    # 料理写真の収集元。DISH_FOLDER_OVERRIDE があればそこから借りる（新店の写真投入前の作り込み用）。
+    #   ・arata/umami のフィードのロゴは Drive 画像ではなく rail ラベル(テキスト)なので、借用してもロゴ事故なし。
+    root = os.environ.get("DISH_FOLDER_OVERRIDE", "").strip() or (store.get("folders") or {}).get("food", "")
     if not root:
         raise SystemExit("この店舗の料理写真フォルダIDが stores.py にありません。")
     excl = list(store.get("exclude_cats") or [])

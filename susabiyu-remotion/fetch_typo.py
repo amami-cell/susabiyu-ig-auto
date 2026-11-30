@@ -1,6 +1,9 @@
 import os, io, glob, json, sys, random
 
 FOOD_FOLDER = os.environ.get("GENRE_FOOD_ID") or "14oKNgdXee2NrI7Dkmbrlbid4f0_VZ5Cv"
+# 料理写真だけ別フォルダから借りる時用（例：新店の写真投入前にナガグツの写真で作り込み）。
+# ロゴは FOOD_FOLDER（その店自身のフォルダ配下の「ロゴ」）から取るので、借用してもロゴは正しいまま。
+DISH_FOLDER = os.environ.get("DISH_FOLDER_OVERRIDE", "").strip() or FOOD_FOLDER
 N_PHOTOS = 7  # No.9タイポは6品、No.29の音ハメは7品×2カット。他テンプレは必要枚数だけ index する。
 MIN_SIDE = 800
 OUT_DIR = os.path.join("public", "typo")
@@ -137,7 +140,7 @@ def _walk_images(fid, folder_name="", depth=0):
 cats = {}
 if _FLAT:
     # 再帰収集：直下バラ置き＝「料理」、サブフォルダはその名前をカテゴリに。ファイル名の除外語も飛ばす。
-    for f, folder in _walk_images(FOOD_FOLDER):
+    for f, folder in _walk_images(DISH_FOLDER):
         if _excluded(f.get("name", "")):
             continue
         cat = folder or "料理"
@@ -146,7 +149,7 @@ if _FLAT:
         cats.setdefault(cat, []).append(f)
     print("[FLAT] 再帰収集 カテゴリ:", {k: len(v) for k, v in cats.items()})
 else:
-    for f in list_children(FOOD_FOLDER):
+    for f in list_children(DISH_FOLDER):
         if f["mimeType"] == "application/vnd.google-apps.folder":
             imgs = [g for g in list_children(f["id"])
                     if g["mimeType"].startswith("image/") and short_side(g) >= MIN_SIDE]
