@@ -15,6 +15,10 @@ on:
         description: "1=LINE/Push通知を送らない"
         required: false
         default: "0"
+      dish_folder:
+        description: "料理写真を借りるDriveフォルダID（空=UMAMI自身／例：ナガグツ 198v4GTeAMNbQJrSikPpQtFe314eUjBJU）。ロゴはUMAMI正規のまま。"
+        required: false
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -49,6 +53,7 @@ jobs:
         env:
           # 店舗指定。承認待ちタブ・Driveフォルダ・ブランドprops・文言は stores.py が解決する。
           STORE_ACCOUNT: umami
+          DISH_FOLDER_OVERRIDE: ${{ github.event.inputs.dish_folder }}
           GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
           IG_ACCESS_TOKEN_UMAMI: ${{ secrets.IG_ACCESS_TOKEN_UMAMI }}
           SHEET_ID: ${{ secrets.SHEET_ID }}

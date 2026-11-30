@@ -13,6 +13,10 @@ on:
         description: "先頭N品だけ焼く（空=全品／動作確認用）"
         required: false
         default: ""
+      dish_folder:
+        description: "料理写真を借りるDriveフォルダID（空=ARATA自身／例：ナガグツ 198v4GTeAMNbQJrSikPpQtFe314eUjBJU）"
+        required: false
+        default: ""
 permissions:
   contents: write
   actions: write
@@ -42,6 +46,7 @@ jobs:
         working-directory: susabiyu-remotion
         env:
           STORE_ACCOUNT: arata
+          DISH_FOLDER_OVERRIDE: ${{ github.event.inputs.dish_folder }}
           GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
         run: |
           echo "$GOOGLE_CREDS_B64" | base64 -d > creds.json
@@ -61,22 +66,17 @@ jobs:
           if [ "${{ github.ref }}" != "refs/heads/main" ]; then
             echo "main 以外（${{ github.ref }}）からの実行のためコミットしません。"; exit 0
           fi
-          if [ -z "$(git status --porcelain -- pwa/nagagutsu)" ]; then
+          if [ -z "$(git status --porcelain -- pwa/arata)" ]; then
             echo "変更なし（Drive未更新）。コミットしません。"; exit 0
           fi
           cur=$(grep -oE 'susabiyu-v[0-9]+' pwa/sw.js | grep -oE '[0-9]+' | head -1)
           nxt=$((cur + 1))
           sed -i "s/susabiyu-v$cur/susabiyu-v$nxt/" pwa/sw.js
-          # 画像の中身が変わった時だけ ?v を上げる（＝この同期が唯一の上げどころ）。
-          # 対象は reels 側だけ。nagagutsu.html の ?v は __BUILD__（コミットSHA置換）で数字ではない。
-          vcur=$(grep -oE '\?v=[0-9]+' pwa/nagagutsu_reels.html | grep -oE '[0-9]+' | head -1)
-          vnxt=$((vcur + 1))
-          sed -i "s/?v=$vcur/?v=$vnxt/" pwa/nagagutsu_reels.html
-          echo "sw v$cur -> v$nxt / media ?v=$vcur -> ?v=$vnxt"
+          echo "sw v$cur -> v$nxt"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add pwa/nagagutsu pwa/sw.js pwa/nagagutsu_reels.html
-          git commit -m "ナガグツ: フィード素材をDriveから同期＋キャッシュv$nxt"
+          git add pwa/arata pwa/sw.js
+          git commit -m "ARATA: フィード素材を生成＋キャッシュv$nxt"
           git push origin HEAD:main
           curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" \
             -H "Accept: application/vnd.github+json" \
