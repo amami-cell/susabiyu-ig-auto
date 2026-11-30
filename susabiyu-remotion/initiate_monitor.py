@@ -319,12 +319,91 @@ def _store_meta(suf):
         return (jp or suf or "三条"), [11, 18, 20]
 
 
+# ── 店別キャプション・モジュール（アプリ内フィードと同じ“しっかり書き込んだ本文”を使う）──
+#   suf → その店の captions モジュール名。caption_for(料理名)["post"] がリッチな投稿本文。
+_CAPMOD = {
+    "karasuma": "karasuma_captions",
+    "goldporta": "goldporta_captions",
+    "nagagutsu": "nagagutsu_captions",
+    "komatsubara": "komatsubara_captions",
+    "gifuyatenjin": "gifuya_captions",
+}
+#   sid_ui → pwa/<dir>/feed.json（料理名の供給源。アプリ内フィードと同じ品揃え）。
+_FEEDDIR = {
+    "karasuma": "karasuma", "goldporta": "goldporta", "nagagutsu": "nagagutsu",
+    "komatsubara": "komatsubara", "gifuyatenjin": "gifuya",
+}
+_CAP_CACHE = {}
+_DISH_CACHE = {}
+
+
+def _cap_module(suf):
+    """店別 captions モジュールを import（無ければ None）。結果はキャッシュ。"""
+    if suf not in _CAPMOD:
+        return None
+    if suf in _CAP_CACHE:
+        return _CAP_CACHE[suf]
+    mod = None
+    try:
+        import importlib
+        mod = importlib.import_module(_CAPMOD[suf])
+    except Exception:
+        mod = None
+    _CAP_CACHE[suf] = mod
+    return mod
+
+
+def _feed_dishes(sid_ui):
+    """pwa/<dir>/feed.json から料理名リストを読む（アプリ内フィードと同じ順）。無ければ []。"""
+    if sid_ui in _DISH_CACHE:
+        return _DISH_CACHE[sid_ui]
+    names = []
+    d = _FEEDDIR.get(sid_ui)
+    if d:
+        try:
+            p = os.path.join(_HERE, "..", "pwa", d, "feed.json")
+            with open(p, encoding="utf-8") as f:
+                data = json.load(f)
+            items = data["items"] if isinstance(data, dict) else data
+            # reco（おすすめ）を先頭に寄せつつ、重複料理名は1回だけ。
+            seen = set()
+            for it in sorted(items, key=lambda x: (0 if x.get("reco") else 1)):
+                nm = (it.get("name") or it.get("title") or "").strip()
+                if nm and nm not in seen:
+                    seen.add(nm)
+                    names.append(nm)
+        except Exception:
+            names = []
+    _DISH_CACHE[sid_ui] = names
+    return names
+
+
+def _rich_caption(suf, dish, tag):
+    """店別モジュールの caption_for(料理名) から“アプリ内と同じしっかりした本文”を作り、
+    予約導線＋店の定番タグを添えて1本の投稿案にする。失敗したら None。"""
+    mod = _cap_module(suf)
+    if not mod or not dish:
+        return None
+    try:
+        c = mod.caption_for(dish)          # GOLDの lunch 引数は既定(昼でない)でOK
+        body = (c.get("post") or c.get("cap") or "").strip()
+    except Exception:
+        body = ""
+    if not body:
+        return None
+    return body + "\n\nご予約はプロフィールのリンクから。\n\n" + tag
+
+
 def build_proposals(sid_ui, suf, stats, posts):
-    """無料の文例エンジン：店別 phrases＋実数値から投稿の下書き案を作る（OKは確認のみ・予約しない）。"""
+    """無料の文例エンジン：店別 phrases＋実数値から投稿の下書き案を作る（OKは確認のみ・予約しない）。
+    店別 captions モジュール＋feed.json の料理がある店は、アプリ内フィードと同じ“しっかり書き込んだ
+    本文”を日替わりの料理で巡回して出す（短い一言だけの薄い提案にしない）。"""
     import random
     ph = _phrases(suf)
     cats = [k for k, v in ph.items() if isinstance(v, list) and v]
-    if not cats:
+    dishes = _feed_dishes(sid_ui)          # 店別モジュール＋feed.jsonがある店のみ非空
+    has_rich = bool(dishes) and _cap_module(suf) is not None
+    if not cats and not has_rich:
         return []
     store_name, slots = _store_meta(suf)
     now = datetime.datetime.now(JST)
@@ -345,15 +424,25 @@ def build_proposals(sid_ui, suf, stats, posts):
     # 毎日1フィードの下書き案を最大1ヶ月(30日)分。画面側で「1週間(7)」「1ヶ月(30)」を選べる。
     count = 30
     feed_hour = slots[len(slots) // 2] if slots else 18   # 日次フィードの投稿時刻（店の中央スロット＝概ね18時）
+    tag = _store_tags(sid_ui)
     for i in range(count):
-        cat = cats[i % len(cats)]
-        p = r.choice(ph[cat])
         at = now.replace(hour=feed_hour, minute=0, second=0, microsecond=0) + datetime.timedelta(days=i + 1)
-        tag = _store_tags(sid_ui)
-        cap = p + "\n" + store_name + " でお待ちしています。\nご予約はプロフィールから。\n\n" + tag
+        cap = None
+        theme = None
+        if has_rich:
+            dish = dishes[i % len(dishes)]      # 料理を日替わりで巡回（アプリ内と同じ品）
+            cap = _rich_caption(suf, dish, tag)
+            theme = dish
+        if cap is None:                          # モジュール未整備の新店は従来の文例エンジン
+            if not cats:
+                continue
+            cat = cats[i % len(cats)]
+            p = r.choice(ph[cat])
+            cap = p + "\n" + store_name + " でお待ちしています。\nご予約はプロフィールから。\n\n" + tag
+            theme = _THEME_JP.get(cat, cat)
         items.append({"id": "prop_%s_%d" % (sid_ui, i), "at": at.isoformat(),
                       "kind": "post",
-                      "theme": _THEME_JP.get(cat, cat), "why": why[i % len(why)],
+                      "theme": theme, "why": why[i % len(why)],
                       "caption": cap, "thumb": thumbs[i % len(thumbs)] if thumbs else ""})
     return items
 
