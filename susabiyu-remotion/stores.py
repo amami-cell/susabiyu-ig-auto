@@ -139,6 +139,7 @@ STORES = {
         "account": "arata",
         "store_name": "ARATA",
         "handle": "@arata_umeda",
+        "rail_label": "ARATA · ITALIAN BAR",   # フィード左帯（既定のNAGAGUTSU表記を上書き）
         "region": "大阪・梅田",
         "theme": "italian",               # ナガグツと同じ温かみ生成り（とりあえず。業態確定後に調整可）
         "sheet_id": SANJO_SHEET_ID,
@@ -162,6 +163,7 @@ STORES = {
         "account": "umami",
         "store_name": "CRAFTMAN UMAMI",
         "handle": "@craftman_umami",
+        "rail_label": "UMAMI · CRAFT BEER",   # フィード左帯（既定のNAGAGUTSU表記を上書き）
         "region": "中崎町",
         "theme": "italian",               # 温かみ生成り（とりあえず。確定後に調整可）
         "sheet_id": SANJO_SHEET_ID,
