@@ -464,6 +464,45 @@ def build_proposals(sid_ui, suf, stats, posts):
     return items
 
 
+# ── 進捗（アカウントタブのチェック表用）：リポジトリの実ファイル/ワークフローから自動判定 ──
+#   3軸：story（ストーリー動画の自動生成＋自動投稿）／feed（フィード画像）／lp（LPページ）。
+#   店が増えて feed.json / *_prepare.yml / *_lp.html ができれば、次回生成で自動的に✓になる。
+_PROG_FEEDDIR = {"sanjo": "susabiyu", "karasuma": "karasuma", "goldporta": "goldporta",
+                 "nagagutsu": "nagagutsu", "komatsubara": "komatsubara", "gifuyatenjin": "gifuya",
+                 "arata": "arata", "umami": "umami"}
+_PROG_STORYWF = {"sanjo": "prepare.yml", "karasuma": "karasuma_prepare.yml",
+                 "goldporta": "goldporta_prepare.yml", "nagagutsu": "nagagutsu_prepare.yml",
+                 "komatsubara": "komatsubara_prepare.yml", "gifuyatenjin": "gifuya_prepare.yml",
+                 "arata": "arata_prepare.yml", "umami": "umami_prepare.yml"}
+_PROG_LPFILE = {"sanjo": "sanjo.html", "nagagutsu": "nagagutsu_lp.html",
+                "goldporta": "goldporta_lp.html", "komatsubara": "komatsubara_lp.html",
+                "gold": "gold.html"}
+# 自動投稿の状態（reservations.yml の実装に対応）：live=日次自動投稿が稼働中／hold=生成はできるが投稿保留。
+_PROG_AUTOPOST_LIVE = {"sanjo", "karasuma", "gifuyatenjin", "nagagutsu", "goldporta"}
+_PROG_AUTOPOST_HOLD = {"komatsubara"}
+
+
+def _progress(sid_ui):
+    root = os.path.join(_HERE, "..")
+
+    def _ex(*parts):
+        return os.path.exists(os.path.join(root, *parts))
+    feeddir = _PROG_FEEDDIR.get(sid_ui)
+    feed = bool(feeddir) and _ex("pwa", feeddir, "feed.json")
+    storywf = _PROG_STORYWF.get(sid_ui)
+    story_made = bool(storywf) and _ex(".github", "workflows", storywf)
+    if sid_ui in _PROG_AUTOPOST_LIVE:
+        autopost = "live"
+    elif sid_ui in _PROG_AUTOPOST_HOLD:
+        autopost = "hold"
+    else:
+        autopost = ""
+    lpf = _PROG_LPFILE.get(sid_ui)
+    lp = bool(lpf) and _ex("pwa", lpf)
+    return {"storyMade": bool(story_made), "autopost": autopost,
+            "feed": bool(feed), "lp": bool(lp)}
+
+
 def main():
     if not os.path.exists("creds.json") and os.environ.get("GOOGLE_CREDS_B64"):
         open("creds.json", "wb").write(base64.b64decode(os.environ["GOOGLE_CREDS_B64"]))
@@ -502,6 +541,7 @@ def main():
         proposals = build_proposals(sid_ui, suf, {"hLikes": _hl, "daysSince": _ds, "folInc": _fi}, posts)
         stores[sid_ui] = {"at": nowiso, "err": "", "savedOk": True, "connected": True,
                           "posts": posts, "stories": stories, "ops": ops, "proposals": proposals,
+                          "progress": _progress(sid_ui),
                           "stat": {"fol": fol, "mon": mon, "hist": hist, "monErr": None}}
         _rsv = len([x for x in ops if x["state"] == "reserved"])
         print("[MON] %-12s(%-12s) posts=%3d stories=%3d fol=%3d mon=%d 予約%d%s" % (
