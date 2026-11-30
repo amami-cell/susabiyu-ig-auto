@@ -126,9 +126,12 @@ const BootLogo: React.FC<{ size: number; o?: number }> = ({ size, o = 1 }) => (
 // ── 01 案11：フィード案E をそのまま1ページに（全面写真＋左のテラコッタ帯）──
 // 組み方は E 本体のものを使う（作り直すと似て非なるものになるため）。
 // 写真だけ Plate に差し替えて、他ページと同じごく弱いケンバーンズを効かせる。
-const Page11: React.FC<{ it: Item; lf: number; seg: number; storeName: string; handle: string; theme: string }> =
-  ({ it, lf, seg, storeName, handle, theme }) => (
+const Page11: React.FC<{ it: Item; lf: number; seg: number; storeName: string; handle: string; theme: string; railLabel?: string }> =
+  ({ it, lf, seg, storeName, handle, theme, railLabel }) => (
+    // railLabel 空なら undefined にして EBase 既定（NAGAGUTSU · MEAT BAR）へフォールバック。
+    // 他店（ARATA/UMAMI 等）は自店ラベルを渡し、店舗横断の NAGAGUTSU 表記を防ぐ。
     <YoshokuFeedEAt storeName={storeName} handle={handle} theme={theme} it={it}
+      railLabel={railLabel || undefined}
       photo={<Plate src={it.src} lf={lf} seg={seg} />} />
   );
 
@@ -256,8 +259,8 @@ const PAGE_XF = 22;          // 重なり（ディゾルブ）の長さ
 const PAGE_DRIFT = 30;       // 横に流す量(px)
 const PAGE_SETTLE = 30;      // 出きってから流れが止まるまでの余韻
 
-const MagazineBody: React.FC<{ storeName?: string; handle?: string; theme?: string }> = ({
-  storeName = "ナガグツ", handle = "@nagagutsu0427", theme = "italian",
+const MagazineBody: React.FC<{ storeName?: string; handle?: string; theme?: string; railLabel?: string }> = ({
+  storeName = "ナガグツ", handle = "@nagagutsu0427", theme = "italian", railLabel = "",
 }) => {
   const f = useCurrentFrame();
   const DUR = MAGZ_BODY;
@@ -291,7 +294,7 @@ const MagazineBody: React.FC<{ storeName?: string; handle?: string; theme?: stri
         return (
           <AbsoluteFill key={k} style={{ opacity: o, transform: "translateX(" + x + "px)" }}>
             {k === 0
-              ? <Page11 it={it} lf={lf} seg={seg} storeName={storeName} handle={handle} theme={theme} />
+              ? <Page11 it={it} lf={lf} seg={seg} storeName={storeName} handle={handle} theme={theme} railLabel={railLabel} />
               : (
                 <Sheet storeName={storeName} handle={handle} slab={T.slab} label={T.label} no={"0" + (k + 1)}>
                   {k === 1 ? <PageB it={it} lf={lf} seg={seg} slab={T.slab} /> : null}
@@ -306,8 +309,8 @@ const MagazineBody: React.FC<{ storeName?: string; handle?: string; theme?: stri
   );
 };
 
-export const YoshokuMagazine: React.FC<{ storeName?: string; handle?: string; theme?: string; openText?: string }> = ({
-  storeName = "ナガグツ", handle = "@nagagutsu0427", theme = "italian", openText = "",
+export const YoshokuMagazine: React.FC<{ storeName?: string; handle?: string; theme?: string; openText?: string; railLabel?: string }> = ({
+  storeName = "ナガグツ", handle = "@nagagutsu0427", theme = "italian", openText = "", railLabel = "",
 }) => (
   <AbsoluteFill style={{ backgroundColor: PAPER }}>
     {/* 音楽は表紙〜本文〜裏表紙に通す */}
@@ -319,7 +322,7 @@ export const YoshokuMagazine: React.FC<{ storeName?: string; handle?: string; th
       <StoryOpenXF v={9} storeName={storeName} theme={theme} openText={openText} dur={MAGZ_OPEN} xf={PAGE_XF} />
     </Sequence>
     <Sequence from={MAGZ_OPEN} durationInFrames={MAGZ_BODY}>
-      <MagazineBody storeName={storeName} handle={handle} theme={theme} />
+      <MagazineBody storeName={storeName} handle={handle} theme={theme} railLabel={railLabel} />
     </Sequence>
     <Sequence from={MAGZ_OPEN + MAGZ_BODY - STORY_XF} durationInFrames={MAGZ_END + STORY_XF}>
       <StoryEndV v={9} storeName={storeName} handle={handle} theme={theme} />
