@@ -403,9 +403,26 @@ def build_proposals(sid_ui, suf, stats, posts):
     cats = [k for k, v in ph.items() if isinstance(v, list) and v]
     dishes = _feed_dishes(sid_ui)          # 店別モジュール＋feed.jsonがある店のみ非空
     has_rich = bool(dishes) and _cap_module(suf) is not None
+    store_name, slots = _store_meta(suf)
+    # ① まず“店の声”プロファイル（元ポータル完コピ仕様）があればそれで作る＝マーケ投稿。
+    #    忘年会/看板/席個室/営業ランチ/口コミ を店の口調で回し、数字根拠の狙いを付ける。
+    try:
+        import store_voice
+        if store_voice.has_voice(suf):
+            _now = datetime.datetime.now(JST)
+            _start = _now.replace(hour=0, minute=0, second=0, microsecond=0) + datetime.timedelta(days=1)
+            vitems = store_voice.build(suf, store_name, stats, 30, _start, slots, "prop_%s" % sid_ui)
+            if vitems:
+                _thumbs = [p["thumb"] for p in posts if p.get("thumb")][:10]
+                for _k, _it in enumerate(vitems):
+                    if not _it.get("thumb") and _thumbs:
+                        _it["thumb"] = _thumbs[_k % len(_thumbs)]
+                return vitems
+    except Exception:
+        pass
+    # ② 声プロファイルが無い店は従来の文例エンジン（phrases／店別caption）で薄くならない下書きを作る。
     if not cats and not has_rich:
         return []
-    store_name, slots = _store_meta(suf)
     now = datetime.datetime.now(JST)
     why = []
     hl = stats.get("hLikes")
