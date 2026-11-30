@@ -1021,6 +1021,31 @@ function renderAccounts(){
   const si=document.getElementById('accSearch'); if(si) si.oninput=e=>{ const p=e.target.selectionStart; ACC_UI.q=e.target.value; renderAccounts(); const n=document.getElementById('accSearch'); if(n){ n.focus(); try{n.setSelectionRange(p,p);}catch(_){} } };
 }
 
+/* 投稿作成「店を選ぶ」の検索候補ドロップダウン（仕様11-4-1：autofocus/名前・エリア部分一致/部署見出し/●handle/連携済みトグル/↑↓・Enter・Esc/一致太字/handle検索）。 */
+function gateCompose(on){ ['cFromStore','cDesign','cFile','cSubmit'].forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled=!on; }); const lab=document.getElementById('cFileLabel'); if(lab){ lab.classList.toggle('opacity-40',!on); lab.classList.toggle('pointer-events-none',!on); } }
+function setupStorePicker(onPick){
+  const wrap=document.getElementById('cStoreWrap'); if(!wrap) return;
+  const btn=document.getElementById('cStoreBtn'), panel=document.getElementById('cStorePanel'), q=document.getElementById('cStoreQ'),
+        linked=document.getElementById('cStoreLinked'), list=document.getElementById('cStoreList'), hid=document.getElementById('cStore'), label=document.getElementById('cStoreLabel');
+  let active=-1, rows=[];
+  const hl=(text,query)=>{ const t=(query||'').trim().split(/\s+/).filter(Boolean)[0]; if(!t) return text; const i=norm(text).indexOf(norm(t)); if(i<0) return text; return text.slice(0,i)+'<b>'+text.slice(i,i+t.length)+'</b>'+text.slice(i+t.length); };
+  const paint=()=>{ list.querySelectorAll('.cStoreRow').forEach(el=>el.classList.toggle('bg-indigo-50', +el.dataset.i===active)); const el=list.querySelector('.cStoreRow[data-i="'+active+'"]'); if(el) el.scrollIntoView({block:'nearest'}); };
+  const draw=()=>{ const onlyLinked=linked.checked, query=q.value;
+    rows=STORE_MASTER.filter(inDept).filter(s=>onlyLinked?s.connected:true).filter(s=>!query.trim()||andMatch(s.name+' '+s.area+' '+s.handle, query));
+    active=rows.length?0:-1;
+    list.innerHTML = rows.length
+      ? '<div class="px-2.5 pt-2 pb-1 text-[10px] font-bold text-slate-400">'+UI.dept+'</div>'+rows.map((s,i)=>'<div data-i="'+i+'" class="cStoreRow px-2.5 py-1.5 text-[13px] flex items-center gap-1.5 cursor-pointer hover:bg-indigo-50 '+(i===active?'bg-indigo-50':'')+'"><span class="w-2 h-2 rounded-full '+(s.connected?'bg-emerald-500':'bg-slate-300')+' shrink-0"></span><span class="truncate flex-1">'+hl(s.name,query)+'</span><span class="text-[11px] text-slate-400 shrink-0">'+(s.connected?'@'+s.handle:s.area)+'</span></div>').join('')
+      : '<div class="px-2.5 py-3 text-center text-slate-400 text-[13px]">—</div>';
+    list.querySelectorAll('.cStoreRow').forEach(el=>{ el.onmouseenter=()=>{ active=+el.dataset.i; paint(); }; el.onclick=()=>pick(+el.dataset.i); }); };
+  const open=()=>{ panel.hidden=false; q.value=''; draw(); setTimeout(()=>q.focus(),0); };
+  const close=()=>{ panel.hidden=true; };
+  const pick=(i)=>{ const s=rows[i]; if(!s) return; hid.value=s.id; label.textContent=s.name; label.classList.remove('text-slate-400'); label.classList.add('text-slate-800','font-semibold'); close(); gateCompose(true); onPick&&onPick(); };
+  btn.onclick=(e)=>{ e.stopPropagation(); panel.hidden?open():close(); };
+  q.oninput=draw; linked.onchange=draw;
+  q.onkeydown=(e)=>{ if(e.key==='ArrowDown'){ e.preventDefault(); active=Math.min(active+1,rows.length-1); paint(); } else if(e.key==='ArrowUp'){ e.preventDefault(); active=Math.max(active-1,0); paint(); } else if(e.key==='Enter'){ e.preventDefault(); if(active>=0) pick(active); } else if(e.key==='Escape'){ e.preventDefault(); close(); } };
+  document.addEventListener('click',(e)=>{ if(!wrap.contains(e.target)) close(); });
+  gateCompose(false);
+}
 /* ====== 投稿作成モーダル（モック） ====== */
 function openCompose(){ const connected=STORE_MASTER.filter(s=>s.connected); const opts=connected.map(s=>`<option value="${s.id}">${s.name}（@${s.handle}）</option>`).join('');
   const root=document.getElementById('modalRoot');
@@ -1028,13 +1053,25 @@ function openCompose(){ const connected=STORE_MASTER.filter(s=>s.connected); con
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 sticky top-0 bg-white z-10"><h3 class="font-bold">Instagram に投稿 <span class="text-[11px] font-semibold text-amber-600">（テスト：本番には出ません）</span></h3><button onclick="closeCompose()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
     <div class="grid md:grid-cols-2">
       <div class="p-4 space-y-4 border-r border-slate-100">
-        <div><div class="text-[12px] font-bold text-slate-500 mb-1">1. 店</div><select id="cStore" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-sm">${opts}</select></div>
+        <div><div class="text-[12px] font-bold text-slate-500 mb-1">1. 店</div>
+          <div class="relative" id="cStoreWrap">
+            <input type="hidden" id="cStore" value="">
+            <button type="button" id="cStoreBtn" class="w-full text-left border border-slate-300 rounded-lg px-2 py-2 text-sm flex items-center justify-between gap-2"><span id="cStoreLabel" class="truncate text-slate-400">店を選ぶ</span><span class="text-slate-400 shrink-0">▾</span></button>
+            <div id="cStorePanel" hidden class="absolute z-30 mt-1 w-full bg-white border border-slate-200 rounded-lg shadow-lg max-h-[320px] overflow-auto">
+              <div class="sticky top-0 bg-white p-2 border-b border-slate-100 flex items-center gap-2">
+                <input id="cStoreQ" type="search" placeholder="店名・エリアで探す" class="flex-1 min-w-0 border border-slate-300 rounded-lg px-2 py-1 text-sm">
+                <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 shrink-0"><input id="cStoreLinked" type="checkbox" checked class="rounded border-slate-300 accent-emerald-600">連携済み</label>
+              </div>
+              <div id="cStoreList"></div>
+            </div>
+          </div>
+        </div>
         <div><div class="text-[12px] font-bold text-slate-500 mb-1">2. 画像</div>
           <div class="flex gap-1.5 text-[12px]"><button class="ratio px-2 py-1 rounded-lg bg-[var(--btn)] text-white" data-r="45">縦4:5</button><button class="ratio px-2 py-1 rounded-lg bg-slate-100" data-r="11">正方形</button><button class="ratio px-2 py-1 rounded-lg bg-slate-100" data-r="st">ストーリー</button></div>
           <div class="mt-2 flex flex-wrap gap-1.5 text-[12px]">
-            <label class="cursor-pointer px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">📁端末から<input id="cFile" type="file" accept="image/*" multiple hidden></label>
-            <button type="button" id="cFromStore" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">📷店の写真・媒体</button>
-            <button type="button" id="cDesign" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">🎨販促画像で作る</button>
+            <label id="cFileLabel" class="cursor-pointer px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 opacity-40 pointer-events-none">📁端末から<input id="cFile" type="file" accept="image/*" multiple hidden></label>
+            <button type="button" id="cFromStore" disabled class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed">📷店の写真・媒体</button>
+            <button type="button" id="cDesign" disabled class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed">🎨販促画像で作る</button>
             <span id="cImgNote" class="text-[11px] text-emerald-600 self-center"></span>
           </div>
           <div id="cOverlay" hidden class="mt-2"><input placeholder="写真に重ねる見出し（14字）" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-sm mb-1"><input placeholder="一言（24字）" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-sm"></div>
@@ -1063,7 +1100,8 @@ function openCompose(){ const connected=STORE_MASTER.filter(s=>s.connected); con
   const nd=new Date(nowJST().getTime()); nd.setUTCDate(nd.getUTCDate()+1); nd.setUTCHours(18,0,0,0); const pad=n=>String(n).padStart(2,'0');
   document.getElementById('cDate').value=`${nd.getUTCFullYear()}-${pad(nd.getUTCMonth()+1)}-${pad(nd.getUTCDate())}T18:00`;
   const upd=()=>{ const sid=document.getElementById('cStore').value; const s=STORE_MASTER.find(x=>x.id===sid); document.getElementById('pName').textContent=s?s.handle:''; const body=document.getElementById('cBody').value; document.getElementById('pBody').textContent=body; document.getElementById('cLen').textContent=body.length; document.getElementById('cTag').textContent=(body.match(/#/g)||[]).length; };
-  document.getElementById('cStore').addEventListener('change',upd); document.getElementById('cBody').addEventListener('input',upd);
+  document.getElementById('cBody').addEventListener('input',upd);
+  setupStorePicker(upd);
   document.querySelectorAll('.ratio').forEach(b=>b.onclick=()=>{ document.querySelectorAll('.ratio').forEach(x=>x.className='ratio px-2 py-1 rounded-lg bg-slate-100'); b.className='ratio px-2 py-1 rounded-lg bg-[var(--btn)] text-white'; const r=b.dataset.r,img=document.getElementById('pImg'); img.className='w-full bg-slate-100 grid place-items-center text-slate-300 text-sm '+(r==='11'?'aspect-square':r==='st'?'aspect-[9/16]':'aspect-[4/5]'); document.getElementById('cOverlay').hidden = r!=='st'; });
   // 画像ソース配線
   const curStore=()=>document.getElementById('cStore').value;
@@ -1076,7 +1114,8 @@ function openCompose(){ const connected=STORE_MASTER.filter(s=>s.connected); con
       out.innerHTML=cands.map(c=>`<button class="w-full text-left text-[12px] bg-white border border-slate-200 rounded-lg px-2 py-1.5 hover:border-indigo-300" onclick="document.getElementById('cBody').value=this.dataset.c; document.getElementById('cBody').dispatchEvent(new Event('input'));" data-c="${c.replace(/"/g,'&quot;')}">${c.replace(/\n/g,'<br>')}</button>`).join(''); },700); };
   const setWhen=m=>{ document.getElementById('cWhenR').className='px-2 py-1 rounded-lg '+(m==='r'?'bg-[var(--btn)] text-white':'bg-slate-100'); document.getElementById('cWhenN').className='px-2 py-1 rounded-lg '+(m==='n'?'bg-[var(--btn)] text-white':'bg-slate-100'); document.getElementById('cDate').style.display=m==='n'?'none':''; document.getElementById('cSubmit').textContent=m==='n'?'⚡投稿する':'🕒予約する'; document.getElementById('cSubmit').dataset.mode=m; };
   document.getElementById('cWhenR').onclick=()=>setWhen('r'); document.getElementById('cWhenN').onclick=()=>setWhen('n'); setWhen('r');
-  document.getElementById('cSubmit').onclick=()=>{ const m=document.getElementById('cSubmit').dataset.mode; const s=STORE_MASTER.find(x=>x.id===document.getElementById('cStore').value); alert((m==='n'?'【テスト・今すぐ投稿】':'【テスト・予約】')+`\n店: ${s.name}\n本文: ${document.getElementById('cBody').value.slice(0,40)}…\n\n※モックです。実際のInstagramには投稿していません。`); closeCompose(); };
+  document.getElementById('cSubmit').disabled=true; document.getElementById('cSubmit').classList.add('disabled:opacity-40');
+  document.getElementById('cSubmit').onclick=()=>{ const m=document.getElementById('cSubmit').dataset.mode; const s=STORE_MASTER.find(x=>x.id===document.getElementById('cStore').value); if(!s){ return; } alert((m==='n'?'【テスト・今すぐ投稿】':'【テスト・予約】')+`\n店: ${s.name}\n本文: ${document.getElementById('cBody').value.slice(0,40)}…\n\n※モックです。実際のInstagramには投稿していません。`); closeCompose(); };
   // 入力途中で背景クリック→下書き確認
   document.getElementById('composeBg').addEventListener('click',(e)=>{ if(e.target.id==='composeBg'){ const body=document.getElementById('cBody').value; if(body.trim() && !confirm('下書きを破棄しますか？')) return; closeCompose(); } });
   upd();
