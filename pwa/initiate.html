@@ -69,13 +69,13 @@
       </div>
       <div class="flex-1"></div>
       <button id="btnTour" class="rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">？<span class="hidden sm:inline"> 使い方</span></button>
-      <a href="#" id="btnManual" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">📘<span class="hidden sm:inline"> マニュアル</span></a>
+      <button id="btnManual" onclick="openManual()" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">📘<span class="hidden sm:inline"> マニュアル</span></button>
       <button id="btnCompose" class="h-9 rounded-lg bg-slate-900 px-3 font-bold text-white hover:bg-slate-700 md:px-4">＋<span class="hidden sm:inline"> 投稿を作る</span></button>
     </div>
     <nav id="tabs" class="flex overflow-x-auto xscroll rounded-lg bg-slate-100 p-0.5 mb-1" role="tablist">
       <a data-tab="sns"      href="#sns"          class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">① 投稿状況</a>
       <a data-tab="plan"     href="#sns/plan"     class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">② 提案 <span data-badge="plan" class="hidden rounded-full bg-violet-600 px-1.5 text-[11px] text-white tnum"></span></a>
-      <a data-tab="posts"    href="#sns/posts"    class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">③ 予約・投稿 <span data-badge="posts" class="hidden rounded-full bg-indigo-600 px-1.5 text-[11px] text-white tnum"></span></a>
+      <a data-tab="posts"    href="#sns/posts"    class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">③ 予約・投稿 <span data-badge="posts" class="hidden rounded-full bg-indigo-600 px-1.5 text-[11px] text-white tnum"></span><span data-badge="posts-fail" class="hidden rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white" title="失敗した投稿">!</span></a>
       <a data-tab="seika"    href="#sns/seika"    class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">④ 成果</a>
       <a data-tab="accounts" href="#sns/accounts" class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">アカウント <span data-badge="accounts" class="text-[11px] font-bold text-slate-400"></span></a>
     </nav>
@@ -498,6 +498,8 @@ function updateBadges(rows){ const plan=rows.reduce((a,r)=>a+r.planN,0); const p
   const setB=(sel,txt,cls)=>{ const e=document.querySelector(`[data-badge="${sel}"]`); if(!e)return; if(txt){ e.textContent=txt; e.className=cls; e.hidden=false; e.classList.remove('hidden'); } else { e.hidden=true; e.classList.add('hidden'); } };
   setB('plan',plan||'', 'text-[11px] font-bold bg-violet-600 text-white rounded-full px-1.5');
   setB('posts',posts||'', 'text-[11px] font-bold bg-indigo-600 text-white rounded-full px-1.5');
+  const fail=(typeof RES!=='undefined'&&RES)?RES.filter(r=>r.state==='failed').length:0;
+  setB('posts-fail', fail?'!':'', 'rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white');
   const ab=document.querySelector('[data-badge="accounts"]'); if(ab){ const total=computeAll().length; ab.textContent=`${conn}/${total}`; ab.title='連携済み店 / 店'; } }
 
 /* 選択系ボタン */
@@ -642,7 +644,7 @@ function planCard(id,it,i){
         <div class="px-1.5 py-1 text-[18px] text-slate-500 bg-white">♡ 💬 ➤</div>
       </div>
       <div class="p-2.5">
-        <button onclick="planEditTime('${id}',${i})" class="w-full flex items-center justify-between text-left ${past?'bg-slate-100 text-slate-500':'bg-slate-800 text-white'} rounded-lg px-2 py-1 text-[12px]" title="押して日時を直す">
+        <button id="ptime_${id}_${i}" onclick="planEditTime('${id}',${i})" class="w-full flex items-center justify-between text-left ${past?'bg-slate-100 text-slate-500':'bg-slate-800 text-white'} rounded-lg px-2 py-1 text-[12px]" title="押して日時を直す">
           <span class="tnum">${fmtJP(t)}</span>${past?'<span class="text-rose-500 font-bold">過去</span>':''}</button>
         <div class="mt-1.5 flex items-center gap-1.5"><span class="font-bold text-[13px] text-slate-800">${it.theme}</span>${isStory?'<span class="text-[11px] font-bold text-pink-700 bg-pink-100 rounded-full px-1.5">ストーリー</span>':''}</div>
         <div class="mt-1.5 text-xs font-bold leading-relaxed text-violet-800 bg-violet-50 rounded-md px-2 py-1">💡 ${it.why}</div>
@@ -676,9 +678,15 @@ window.planBook=(id)=>{ const n=PLANS[id].items.slice(0,PLAN_SPAN).filter(it=>it
     okText:`${n}件を予約`, okClass:'bg-emerald-600 hover:bg-emerald-700',
     onOk:()=>{ PLANS[id].items.slice(0,PLAN_SPAN).forEach(it=>{ if(it.mark==='ok'&&!it.booked){ it.booked=true; } });
       RES=buildReservations(); renderPlanDetail(id); refreshPlanCounts(); } }); };
-window.planEditTime=(id,i)=>{ const it=PLANS[id].items[i]; const cur=new Date(new Date(it.at).getTime()+JST_OFF); const pad=n=>String(n).padStart(2,'0');
+window.planEditTime=(id,i)=>{ const it=PLANS[id].items[i]; const btn=document.getElementById(`ptime_${id}_${i}`); if(!btn) return;
+  const cur=new Date(new Date(it.at).getTime()+JST_OFF); const pad=n=>String(n).padStart(2,'0');
   const val=`${cur.getUTCFullYear()}-${pad(cur.getUTCMonth()+1)}-${pad(cur.getUTCDate())}T${pad(cur.getUTCHours())}:${pad(cur.getUTCMinutes())}`;
-  const nv=prompt('投稿日時（YYYY-MM-DDTHH:MM）',val); if(nv){ const d=new Date(nv+':00+09:00'); if(!isNaN(d)){ it.at=d.toISOString(); renderPlanDetail(id); refreshPlanCounts(); } } };
+  const inp=document.createElement('input'); inp.type='datetime-local'; inp.step='900'; inp.value=val;
+  inp.className='w-full border border-indigo-300 rounded-lg px-2 py-1 text-[12px]';
+  btn.replaceWith(inp); inp.focus();
+  let done=false; const save=()=>{ if(done) return; done=true; const d=new Date(inp.value+':00+09:00'); if(!isNaN(d)){ it.at=d.toISOString(); } renderPlanDetail(id); refreshPlanCounts(); };
+  inp.addEventListener('change',save); inp.addEventListener('blur',save);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Escape'){ done=true; renderPlanDetail(id); } }); };
 window.planEditBody=(id,i)=>{ const it=PLANS[id].items[i]; const el=document.getElementById(`pbody_${id}_${i}`); if(!el) return;
   const ta=document.createElement('textarea'); ta.value=it.caption; ta.rows=9; ta.className='mt-1.5 w-full border border-indigo-300 rounded-lg px-2 py-1.5 text-[12px]';
   el.replaceWith(ta); ta.focus();
@@ -1299,6 +1307,23 @@ window.dzToInsta=async()=>{ const cv=await dzToCanvas(); let url; try{ url=cv.to
 function startVersionPolling(){ let last=null; async function check(){ try{ const r=await fetch('./initiate_version.json?_='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json(); if(last!==null && j.latest && j.latest!==last){ const b=document.getElementById('updateBanner'); if(b) b.hidden=false; } if(j.latest) last=j.latest; }catch(e){} }
   check(); setInterval(()=>{ if(!document.hidden) check(); }, 30000); }
 
+/* 📘 マニュアル（組込ヘルプ・仕様5-6）。外部リンクではなくアプリ内モーダルで開く。 */
+window.openManual=()=>{ const r=document.getElementById('modalRoot2')||(()=>{const d=document.createElement('div');d.id='modalRoot2';document.body.appendChild(d);return d;})();
+  const sec=(h,b)=>`<div class="mb-3"><div class="font-bold text-slate-800 text-[13px] mb-1">${h}</div><div class="text-[12px] text-slate-600 leading-relaxed">${b}</div></div>`;
+  r.innerHTML=`<div id="manBg" class="fixed inset-0 z-[70] bg-black/40 grid place-items-start sm:place-items-center p-0 sm:p-4 overflow-auto"><div class="bg-white w-full max-w-[560px] sm:rounded-2xl shadow-2xl min-h-full sm:min-h-0 sm:max-h-[90vh] overflow-auto">`
+    +`<div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><h3 class="font-bold">📘 SNS投稿 マニュアル</h3><button onclick="document.getElementById('modalRoot2').innerHTML=''" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>`
+    +`<div class="p-4">`
+    +sec('このページでできること','各店の Instagram を、この総合ページからまとめて動かします。① 投稿状況で止まっている店を見つける → ② 提案に OK → ③ 予約した時刻に自動投稿、の順。')
+    +sec('タブの流れと横の数字','① 投稿状況 → ② 提案 → ③ 予約・投稿 → ④ 成果 → アカウント。<b>紫</b>＝OK待ちの提案、<b>⏳</b>＝AIが作成中、<b>青</b>＝これからの予約、<b class="text-red-600">赤!</b>＝失敗、<b>灰</b>＝連携済み店/全店。')
+    +sec('① 投稿状況','最後の投稿が 🟢24時間以内／🟡3日以内／🔴4日以上／🟤35日なし。カードを押すとその状態の店だけに絞り込み。7:30〜23:30 の毎時30分に自動で取り直し（↻ですぐ）。')
+    +sec('② 提案（AIにまとめて頼む）','期間・1店あたりの本数・伝えたいことを選んで「まとめて作る」。店の数字・媒体分析・過去の反応と文体・撮影写真から AI が考える。まとめては半額・ほぼ1時間以内（1店 約8円）。OK/NG はトグル、OK の N件を予約。')
+    +sec('③ 予約・投稿','予約時刻から5分以内に自動で Instagram へ。行を押すと今すぐ出す・直す・消す。失敗は理由が出る。')
+    +sec('＋ 1本だけ手で作る','店・写真・文（✨AIで3通りも）・いつ を選んで予約か今すぐ。販促画像の「📸Instagramへ」からもここに入る。')
+    +sec('アカウント（本部）','店と Instagram の結びつけ。「🔗店名で自動で結ぶ」と行ごとの「Instagramを選ぶ」。トークンは ⚙設定（本部のみ）。')
+    +sec('⚠ 気をつけること','ハッシュタグは1投稿5個まで。出した投稿は Instagram アプリで直す（ここからは直せない）。予約・今すぐ出すは本番 Instagram に出る（このテスト環境ではモック）。')
+    +`</div></div></div>`;
+  document.getElementById('manBg').addEventListener('click',e=>{ if(e.target.id==='manBg') r.innerHTML=''; }); };
+
 /* ====== ルーター ====== */
 const VIEWS={sns:'view-sns',plan:'view-plan',posts:'view-posts',seika:'view-seika',accounts:'view-accounts'};
 let CURRENT='sns';
@@ -1317,6 +1342,8 @@ window.addEventListener('hashchange',route);
 (async function init(){ MON=await loadMonitor(); PLANS=(MON && !MON._mock)?buildPlansFromMON():buildPlans(); RES=buildReservations(); renderDeptChips(); route(); startVersionPolling();
   try{ if(localStorage.getItem('tour:sns')!=='1'){ /* 初回はツアーを促すだけ（自動では出さない） */ } }catch(e){}
 })();
+/* PWA（仕様11-1）：Service Worker を登録。キャッシュ方針は pwa/sw.js 側（画像は susabiyu-media 固定名で保持）。 */
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }); }
 </script>
 </body>
 </html>
