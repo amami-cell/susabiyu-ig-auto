@@ -942,6 +942,35 @@ function renderAccounts(){
   const conn=STORE_MASTER.filter(s=>inDept(s)&&s.connected).length, total=STORE_MASTER.filter(inDept).length;
   const autoN=Object.keys(AUTO_LINKED).length;
   const unOpts=`<option value="">Instagram を選ぶ</option>`+UNASSIGNED.map(h=>`<option>@${h}</option>`).join('');
+  // ── 制作の進捗チェック表（ストーリー動画＋自動投稿／フィード画像／LPページ）──
+  const allDept=STORE_MASTER.filter(inDept);
+  const PG=s=>(MON&&MON.stores&&MON.stores[s.id]&&MON.stores[s.id].progress)||{};
+  const stCell=p=> p.autopost==='live' ? '<span class="rounded-full px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800">✅ 自動投稿中</span>'
+    : p.autopost==='hold' ? '<span class="rounded-full px-2 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-800">🟡 生成OK・投稿保留</span>'
+    : p.storyMade ? '<span class="rounded-full px-2 py-0.5 text-[11px] font-bold bg-slate-100 text-slate-600">◎ 生成準備OK</span>'
+    : '<span class="text-slate-300">—</span>';
+  const okCell=v=> v? '<span class="rounded-full px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800">✅ 完了</span>' : '<span class="text-slate-300">—</span>';
+  const nLive=allDept.filter(s=>PG(s).autopost==='live').length;
+  const nFeed=allDept.filter(s=>PG(s).feed).length;
+  const nLp=allDept.filter(s=>PG(s).lp).length;
+  const progRows=allDept.map(s=>{ const p=PG(s);
+    return `<tr class="border-b border-slate-50"><td class="px-3 py-2 font-semibold text-slate-700 text-[13px]" style="min-width:150px">${s.name}</td><td class="px-3 py-2 text-center">${stCell(p)}</td><td class="px-3 py-2 text-center">${okCell(p.feed)}</td><td class="px-3 py-2 text-center">${okCell(p.lp)}</td></tr>`;
+  }).join('');
+  const progressCard=`
+   <div class="bg-white border border-slate-200 rounded-xl mt-3">
+     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 border-b border-slate-100">
+       <span class="font-bold text-[13px] text-slate-700">制作の進捗チェック表</span>
+       <span class="text-[11px] text-slate-400">全${allDept.length}店</span>
+       <span class="ml-auto text-[11px] font-semibold text-slate-500">ストーリー自動投稿 <b class="text-emerald-600 tnum">${nLive}</b>・フィード画像 <b class="text-emerald-600 tnum">${nFeed}</b>・LP <b class="text-emerald-600 tnum">${nLp}</b></span>
+     </div>
+     <div class="xscroll"><table class="w-full"><thead><tr class="text-left text-[11px] text-slate-400 border-b border-slate-100">
+       <th class="px-3 py-1.5 font-semibold">店</th>
+       <th class="px-3 py-1.5 font-semibold text-center">ストーリー動画＋自動投稿</th>
+       <th class="px-3 py-1.5 font-semibold text-center">フィード画像</th>
+       <th class="px-3 py-1.5 font-semibold text-center">LPページ</th>
+     </tr></thead><tbody>${progRows}</tbody></table></div>
+     <div class="px-3 py-2 text-[11px] text-slate-400 border-t border-slate-100">✅自動投稿中＝日次ストーリーが窓内で自動投稿／🟡保留＝動画生成はできるが投稿は停止中／◎準備OK＝生成ワークフローあり（手動）。リポジトリの実ファイルから自動判定（店が増えれば自動で反映）。</div>
+   </div>`;
   const rowsHtml=stores.map(s=>{
     const ig = s.connected
       ? `<div class="flex items-center gap-1.5"><span class="w-6 h-6 rounded-full ig-grad shrink-0"></span><span class="text-[12px] font-semibold text-emerald-600">@${s.handle}</span>${AUTO_LINKED[s.id]?`<span class="text-[10px] font-bold text-sky-600 bg-sky-50 rounded px-1">🆕自動 ${AUTO_LINKED[s.id]}</span>`:''}<button onclick="alert('【テスト】連携を外す（モック）')" class="text-[11px] text-slate-400 border border-slate-200 rounded px-1.5 ml-1">外す</button></div>`
@@ -962,6 +991,7 @@ function renderAccounts(){
        <button onclick="alert('【テスト】Facebookから読み直す（モック）')" class="text-sky-600 font-semibold">↻Facebookから読み直す</button><button onclick="alert('【テスト】Facebookでつなぎ直す（モック）')" class="text-sky-600 font-semibold">fFacebookでつなぎ直す</button>
      </div>
    </div>
+   ${progressCard}
    <div class="bg-white border border-slate-200 rounded-xl mt-3">
      <div class="flex items-center gap-2 px-3 py-2 border-b border-slate-100"><span class="font-bold text-[13px] text-slate-700">${UI.dept}</span><span class="h-1.5 w-24 rounded-full bg-slate-200 overflow-hidden"><span class="block h-full bg-emerald-500" style="width:${Math.round(conn/total*100)}%"></span></span><span class="text-[11px] font-semibold text-slate-500 tnum">${conn} / ${total}</span></div>
      <div class="xscroll"><table class="w-full"><thead><tr class="text-left text-[11px] text-slate-400 border-b border-slate-100"><th class="px-3 py-1.5 font-semibold">店</th><th class="px-3 py-1.5 font-semibold">エリア</th><th class="px-3 py-1.5 font-semibold">Instagram</th></tr></thead><tbody>${rowsHtml||'<tr><td colspan="3" class="text-center text-slate-400 py-6 text-[13px]">該当なし</td></tr>'}</tbody></table></div>
