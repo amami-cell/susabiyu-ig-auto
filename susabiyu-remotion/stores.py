@@ -140,8 +140,9 @@ STORES = {
         "store_name": "ARATA",
         "handle": "@arata_umeda",
         "rail_label": "ARATA · ITALIAN BAR",   # フィード左帯（既定のNAGAGUTSU表記を上書き）
+        "story_logo_scale": 1.45,              # ストーリーのロゴを大きく（横ロゴが小さく見えるため）
         "region": "大阪・梅田",
-        "theme": "italian",               # ナガグツと同じ温かみ生成り（とりあえず。業態確定後に調整可）
+        "theme": "italianbar",            # italianと同色・ラテンのキッカーは ITALIAN BAR（MEAT BAR流用を回避）
         "sheet_id": SANJO_SHEET_ID,
         "tab_suffix": "_arata",
         "folders": {
@@ -164,8 +165,9 @@ STORES = {
         "store_name": "CRAFTMAN UMAMI",
         "handle": "@craftman_umami",
         "rail_label": "UMAMI · CRAFT BEER",   # フィード左帯（既定のNAGAGUTSU表記を上書き）
+        "story_logo_scale": 1.45,              # ストーリーのロゴを大きく
         "region": "中崎町",
-        "theme": "italian",               # 温かみ生成り（とりあえず。確定後に調整可）
+        "theme": "craftbeer",             # italianと同色・ラテンのキッカーは CRAFT BEER（MEAT BAR流用を回避）
         "sheet_id": SANJO_SHEET_ID,
         "tab_suffix": "_umami",
         "folders": {
@@ -347,6 +349,8 @@ def apply_fetch_env(store):
             os.environ["GENRE_EXCLUDE_CATS"] = ",".join(excl)
         if store.get("food_flat"):
             os.environ["GENRE_FOOD_FLAT"] = "1"
+        if store.get("story_logo_scale"):
+            os.environ["STORY_LOGO_SCALE"] = str(store["story_logo_scale"])
         rln = store.get("round_logo_names")
         if rln:
             os.environ["GENRE_LOGO_ROUND_NAMES"] = ",".join(rln)

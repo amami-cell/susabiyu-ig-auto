@@ -13,6 +13,9 @@ import { loadFont as loadMincho } from "@remotion/google-fonts/ShipporiMincho";
 import { loadFont as loadSerif } from "@remotion/google-fonts/Cormorant";
 import { loadFont as loadMinchoBlack } from "@remotion/google-fonts/NotoSerifJP";
 import { typoLogo, typoLogoRound, typoLogoColor, typoSampleNo, typoPhotos } from "./typoData";
+import * as _typoAll from "./typoData";
+// 店別のロゴ拡大率（新店で横ロゴが小さく見える店だけ 1 より大きく。既定 1＝他店は不変）。
+const LOGO_SCALE: number = (typeof (_typoAll as any).typoLogoScale === "number" && (_typoAll as any).typoLogoScale > 0) ? (_typoAll as any).typoLogoScale : 1;
 import { ytheme } from "./yoshokuTheme";
 
 export const mincho = loadMincho().fontFamily;
@@ -140,6 +143,7 @@ export const Slides: React.FC<{
 export const StoreLogo: React.FC<{ storeName: string; height?: number; tint?: string }> = ({
   storeName, height = 88, tint = "#F4EFE4",
 }) => {
+  height = Math.round(height * LOGO_SCALE);
   if (typoLogo) {
     return (
       <Img src={staticFile(typoLogo)} style={{
@@ -352,13 +356,16 @@ export const StoryBgLayer: React.FC<{ bg?: StoryBg; theme?: string; dur?: number
   );
 };
 
-export const BrandMark: React.FC<{ storeName: string; ink: string; size?: number }> = ({ storeName, ink, size = 300 }) => (
-  typoLogoRound
-    ? <Img src={staticFile(typoLogoRound)} style={{ width: size, height: size, objectFit: "contain", filter: "drop-shadow(0 8px 30px rgba(0,0,0,0.55))" }} />
-    : (typoLogo
-      ? <Img src={staticFile(typoLogo)} style={{ height: Math.round(size * 0.5), width: "auto", maxWidth: 820, objectFit: "contain" }} />
-      : <div style={{ fontFamily: mincho, color: ink, fontSize: Math.round(size * 0.4), fontWeight: 700, letterSpacing: 2 }}>{storeName}</div>)
-);
+export const BrandMark: React.FC<{ storeName: string; ink: string; size?: number }> = ({ storeName, ink, size = 300 }) => {
+  size = Math.round(size * LOGO_SCALE);
+  return (
+    typoLogoRound
+      ? <Img src={staticFile(typoLogoRound)} style={{ width: size, height: size, objectFit: "contain", filter: "drop-shadow(0 8px 30px rgba(0,0,0,0.55))" }} />
+      : (typoLogo
+        ? <Img src={staticFile(typoLogo)} style={{ height: Math.round(size * 0.5), width: "auto", maxWidth: 820, objectFit: "contain" }} />
+        : <div style={{ fontFamily: mincho, color: ink, fontSize: Math.round(size * 0.4), fontWeight: 700, letterSpacing: 2 }}>{storeName}</div>)
+  );
+};
 
 // 屋号ロゴの後ろに敷く「明るい光背（ハロー）」。暗い地のOP/CLOSEでロゴをくっきり見せる。
 // 烏丸すさび湯(wamodan)専用＝洋食・他店では出さない（theme で分岐して呼ぶ）。
