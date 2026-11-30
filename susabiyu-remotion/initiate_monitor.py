@@ -378,6 +378,26 @@ def _feed_dishes(sid_ui):
     return names
 
 
+def _feed_designs(sid_ui):
+    """既存のデザイン済みフィード画像(fd_*.jpg)の一覧を返す。②提案の写真自動選択＝imgId に使う。
+    URL はアプリ内の相対パス（pwa/<店>/fd_*.jpg が app/<店>/fd_*.jpg として配信される）。無ければ []。"""
+    d = _PROG_FEEDDIR.get(sid_ui)
+    if not d:
+        return []
+    try:
+        with open(os.path.join(_HERE, "..", "pwa", d, "feed.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        items = data["items"] if isinstance(data, dict) else data
+        out = []
+        for it in items:
+            fn = it.get("design") or it.get("img")
+            if fn:
+                out.append({"url": "%s/%s" % (d, fn), "name": fn, "dish": it.get("name") or ""})
+        return out
+    except Exception:
+        return []
+
+
 def _rich_caption(suf, dish, tag):
     """店別モジュールの caption_for(料理名) から“アプリ内と同じしっかりした本文”を作り、
     予約導線＋店の定番タグを添えて1本の投稿案にする。失敗したら None。"""
@@ -414,8 +434,16 @@ def build_proposals(sid_ui, suf, stats, posts):
             vitems = store_voice.build(suf, store_name, stats, 30, _start, slots, "prop_%s" % sid_ui)
             if vitems:
                 _thumbs = [p["thumb"] for p in posts if p.get("thumb")][:10]
+                _designs = _feed_designs(sid_ui)   # 既存のデザイン済みフィード画像(fd_*.jpg)＝完成画像
+                _di = 0
                 for _k, _it in enumerate(vitems):
-                    if not _it.get("thumb") and _thumbs:
+                    if _it.get("kind") == "post" and _designs:
+                        _d = _designs[_di % len(_designs)]
+                        _di += 1
+                        _it["thumb"] = _d["url"]
+                        _it["photoName"] = _d["name"]   # 写真の自動選択（店の撮影＋デザイン済み）
+                        _it["imgId"] = _d["name"]        # 完成画像＝このデザイン画像（焼き直し不要）
+                    elif not _it.get("thumb") and _thumbs:
                         _it["thumb"] = _thumbs[_k % len(_thumbs)]
                 return vitems
     except Exception:
