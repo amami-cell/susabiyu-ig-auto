@@ -73,11 +73,11 @@
       <button id="btnCompose" class="h-9 rounded-lg bg-slate-900 px-3 font-bold text-white hover:bg-slate-700 md:px-4">＋<span class="hidden sm:inline"> 投稿を作る</span></button>
     </div>
     <nav id="tabs" class="flex overflow-x-auto xscroll rounded-lg bg-slate-100 p-0.5 mb-1" role="tablist">
-      <a data-tab="sns"      href="#sns"          class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-bold md:px-4 flex items-center gap-1.5">① 投稿状況</a>
-      <a data-tab="plan"     href="#sns/plan"     class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-bold md:px-4 flex items-center gap-1.5">② 提案 <span data-badge="plan" class="hidden rounded-full bg-violet-600 px-1.5 text-[11px] text-white tnum"></span></a>
-      <a data-tab="posts"    href="#sns/posts"    class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-bold md:px-4 flex items-center gap-1.5">③ 予約・投稿 <span data-badge="posts" class="hidden rounded-full bg-indigo-600 px-1.5 text-[11px] text-white tnum"></span></a>
-      <a data-tab="seika"    href="#sns/seika"    class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-bold md:px-4 flex items-center gap-1.5">④ 成果</a>
-      <a data-tab="accounts" href="#sns/accounts" class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] font-bold md:px-4 flex items-center gap-1.5">アカウント <span data-badge="accounts" class="text-[11px] font-bold text-slate-400"></span></a>
+      <a data-tab="sns"      href="#sns"          class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">① 投稿状況</a>
+      <a data-tab="plan"     href="#sns/plan"     class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">② 提案 <span data-badge="plan" class="hidden rounded-full bg-violet-600 px-1.5 text-[11px] text-white tnum"></span></a>
+      <a data-tab="posts"    href="#sns/posts"    class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">③ 予約・投稿 <span data-badge="posts" class="hidden rounded-full bg-indigo-600 px-1.5 text-[11px] text-white tnum"></span></a>
+      <a data-tab="seika"    href="#sns/seika"    class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">④ 成果</a>
+      <a data-tab="accounts" href="#sns/accounts" class="tab shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-bold md:px-4 flex items-center gap-1.5">アカウント <span data-badge="accounts" class="text-[11px] font-bold text-slate-400"></span></a>
     </nav>
   </div>
 </header>
@@ -452,10 +452,10 @@ function renderCards(rows){
 }
 function renderAvg(rows){ const lk=[],sv=[],cm=[]; rows.forEach(r=>{ if(r.hLikes!=null)lk.push(r.hLikes); if(r.hSaved!=null)sv.push(r.hSaved); if(r.hCom!=null)cm.push(r.hCom); });
   const m=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'—';
-  document.getElementById('avg14').innerHTML=`<span class="text-rose-500">♥ ${m(lk)}</span><span class="text-pink-500">🔖 ${m(sv)}</span><span class="text-sky-500">💬 ${m(cm)}</span>`;
+  document.getElementById('avg14').innerHTML=`<span class="text-rose-600">♥ ${m(lk)}</span><span class="text-indigo-700">🔖 ${m(sv)}</span><span class="text-sky-700">💬 ${m(cm)}</span>`;
   const nJ=nowJST(); document.getElementById('btnRefresh').title=`7:30〜23:30 の毎時30分に自動で取り直します（最後 ${nJ.getUTCMonth()+1}/${nJ.getUTCDate()}(${WK[nJ.getUTCDay()]}) ${String(nJ.getUTCHours()).padStart(2,'0')}:30）`; }
 const SORTS=[{k:'likes',label:'いいねが多い順'},{k:'old',label:'最後の投稿が古い順'},{k:'few',label:'14日の本数が少ない順'}];
-function renderSortPills(){ const host=document.getElementById('sortPills'); host.innerHTML=''; SORTS.forEach(s=>{ const on=UI.sort===s.k; const b=document.createElement('button'); b.className='text-[12px] font-semibold px-2.5 py-1 rounded-lg '+(on?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'); b.textContent=s.label; b.onclick=()=>{ UI.sort=s.k; renderSNS(); }; host.appendChild(b); }); }
+function renderSortPills(){ const host=document.getElementById('sortPills'); host.innerHTML=''; SORTS.forEach(s=>{ const on=UI.sort===s.k; const b=document.createElement('button'); b.className='text-[12px] font-semibold px-2.5 py-1 rounded-full '+(on?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'); b.textContent=s.label; b.onclick=()=>{ UI.sort=s.k; renderSNS(); }; host.appendChild(b); }); }
 function sortRows(rows){ const conn=rows.filter(r=>r.connected),un=rows.filter(r=>!r.connected); const fc=r=>r.feed14.length+r.st14.length;
   if(UI.sort==='likes') conn.sort((a,b)=>(b.hLikes||-1)-(a.hLikes||-1)); else if(UI.sort==='old') conn.sort((a,b)=>(a.lastMs||0)-(b.lastMs||0)); else conn.sort((a,b)=>fc(a)-fc(b));
   return conn.concat(un); }
@@ -479,11 +479,11 @@ function storeRow(r){ const s=r.store;
   const reserveTd=r.reserveN?`<span class="inline-block text-[11px] font-bold bg-indigo-100 text-indigo-700 rounded-full px-2 py-0.5 tnum">${r.reserveN}</span>`:'<span class="text-slate-200">—</span>';
   const planTd=r.planN?`<button onclick="event.stopPropagation(); gotoPlan('${s.id}')" class="text-[11px] font-bold bg-fuchsia-100 text-fuchsia-700 rounded-full px-2 py-0.5 tnum hover:bg-fuchsia-200" title="提案を見る">${r.planN}</button>`:'<span class="text-slate-200">—</span>';
   const mL=r.hLikes!=null?r.hLikes.toFixed(1):'—',mS=r.hSaved!=null?r.hSaved.toFixed(1):'—',mC=r.hCom!=null?r.hCom.toFixed(1):'—'; const open=UI.open===s.id;
-  const main=`<tr class="border-b border-slate-100 hover:bg-slate-50 cursor-pointer ${open?'bg-violet-50':''}" onclick="toggleOpen('${s.id}')"><td class="px-2 text-center"><input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleSel('${s.id}')" class="rounded border-slate-300"></td><td class="px-3 py-2"><div class="flex items-center gap-1.5"><span class="font-bold text-slate-700 truncate max-w-[150px]" title="${s.name} @${s.handle}">${s.name}</span>${igMark}</div></td><td class="px-1.5 py-2"><span class="inline-block text-[11px] font-bold rounded-full px-2 py-0.5 ${last.cls}">${last.t}</span></td><td class="px-1 py-2"><div class="flex gap-0.5">${heat}</div></td><td class="px-1.5 text-center tnum" title="フィード ${fN}本・ストーリーズ ${stN}本"><span class="font-bold">${fN}</span>${stN?`<span class="text-fuchsia-500 text-[11px]">+${stN}</span>`:''}</td><td class="px-1.5 text-center tnum text-rose-500 font-semibold">${mL}</td><td class="px-1.5 text-center tnum text-slate-600">${mS}</td><td class="px-1.5 text-center tnum text-sky-500 font-semibold">${mC}</td><td class="px-1.5 text-center">${reserveTd}</td><td class="px-1.5 text-center">${planTd}</td><td class="px-1.5 text-center">${latestTd}</td></tr>`;
+  const main=`<tr class="border-b border-slate-100 hover:bg-slate-50 cursor-pointer ${open?'bg-violet-50':''}" onclick="toggleOpen('${s.id}')"><td class="px-2 text-center"><input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleSel('${s.id}')" class="rounded border-slate-300"></td><td class="px-3 py-2"><div class="flex items-center gap-1.5"><span class="font-bold text-slate-700 truncate max-w-[150px]" title="${s.name} @${s.handle}">${s.name}</span>${igMark}</div></td><td class="px-1.5 py-2"><span class="inline-block text-[11px] font-bold rounded-full px-2 py-0.5 ${last.cls}">${last.t}</span></td><td class="px-1 py-2"><div class="flex gap-0.5">${heat}</div></td><td class="px-1.5 text-center tnum" title="フィード ${fN}本・ストーリーズ ${stN}本"><span class="font-bold">${fN}</span>${stN?`<span class="text-fuchsia-500 text-[11px]">+${stN}</span>`:''}</td><td class="px-1.5 text-center tnum text-rose-600 font-semibold">${mL}</td><td class="px-1.5 text-center tnum text-indigo-700">${mS}</td><td class="px-1.5 text-center tnum text-sky-700 font-semibold">${mC}</td><td class="px-1.5 text-center">${reserveTd}</td><td class="px-1.5 text-center">${planTd}</td><td class="px-1.5 text-center">${latestTd}</td></tr>`;
   const detail=open?`<tr class="bg-slate-50/70"><td colspan="11" class="px-4 py-3">${storeDetail(r)}</td></tr>`:''; return main+detail; }
 function storeDetail(r){ const s=r.store; const stories=r.stories.slice(0,40); const feeds=r.posts.slice(0,18);
   const prof=`<a href="https://www.instagram.com/${s.handle}/" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-full px-2.5 py-1 hover:bg-slate-100">📷 @${s.handle} ↗</a>`;
-  let sh=''; if(stories.length){ sh=`<div class="mt-3"><div class="text-[12px] font-bold text-fuchsia-600 mb-1.5">ストーリーズ ${r.stories.length}</div><div class="flex gap-2 xscroll pb-1">`+stories.map(st=>{ const dj=jstDate(new Date(st.at).getTime()); return `<a href="${st.url}" target="_blank" rel="noreferrer" class="shrink-0 w-[84px]"><div class="relative w-[84px] h-[149px] rounded-lg overflow-hidden ring-1 ring-fuchsia-300"><img src="${st.thumb}" class="w-full h-full object-cover">${st.type==='VIDEO'?'<span class="absolute top-1 right-1 text-white text-xs">▶</span>':''}</div><div class="text-[10px] text-slate-500 mt-0.5 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}</div><div class="text-[10px] text-slate-500 tnum" title="閲覧数・返信">👁${st.views} 💬${st.replies}</div></a>`; }).join('')+`</div></div>`; }
+  let sh=''; if(stories.length){ sh=`<div class="mt-3"><div class="text-[12px] font-bold text-fuchsia-600 mb-1.5">ストーリーズ ${r.stories.length}</div><div class="flex gap-2 xscroll pb-1">`+stories.map(st=>{ const dj=jstDate(new Date(st.at).getTime()); return `<a href="${st.url}" target="_blank" rel="noreferrer" class="shrink-0 w-16"><div class="relative w-16 h-[113px] rounded-lg overflow-hidden ring-1 ring-fuchsia-300"><img src="${st.thumb}" class="w-full h-full object-cover">${st.type==='VIDEO'?'<span class="absolute top-1 right-1 text-white text-xs">▶</span>':''}</div><div class="text-[10px] text-slate-500 mt-0.5 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}</div><div class="text-[10px] text-slate-500 tnum" title="閲覧数・返信">👁${st.views} 💬${st.replies}</div></a>`; }).join('')+`</div></div>`; }
   let fh=''; if(feeds.length){ fh=`<div class="mt-3"><div class="text-[12px] font-bold text-slate-600 mb-1.5">フィード</div><div class="grid grid-cols-4 sm:grid-cols-6 gap-2">`+feeds.map(p=>{ const dj=jstDate(new Date(p.at).getTime()); return `<a href="${p.url}" target="_blank" rel="noreferrer" class="group" title="${(p.caption||'').replace(/"/g,'')}"><div class="relative aspect-square rounded-lg overflow-hidden bg-white ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400"><img src="${p.thumb}" class="w-full h-full object-cover">${p.type==='CAROUSEL_ALBUM'?'<span class="absolute top-1 right-1 text-white text-xs">❏</span>':''}</div><div class="text-[10px] text-slate-500 mt-0.5 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}(${WK[dj.getUTCDay()]})</div><div class="text-[10px] text-slate-500 tnum">♥${p.likes} 🔖${p.saved} 💬${p.comments}</div></a>`; }).join('')+`</div></div>`; } else fh='<div class="mt-3 text-slate-400">—</div>';
   return prof+sh+fh; }
 function renderSNS(){ const rows=computeAll(); renderCards(rows); let view=UI.filter?rows.filter(r=>r.bucket===UI.filter):rows; renderAvg(view); renderSortPills();
@@ -496,8 +496,8 @@ window.toggleSel=function(id){ if(UI.selected.has(id)) UI.selected.delete(id); e
 window.gotoPlan=function(id){ PLAN_SELECT=id; location.hash='#sns/plan'; };
 function updateBadges(rows){ const plan=rows.reduce((a,r)=>a+r.planN,0); const posts=rows.reduce((a,r)=>a+r.reserveN,0); const conn=rows.filter(r=>r.connected).length;
   const setB=(sel,txt,cls)=>{ const e=document.querySelector(`[data-badge="${sel}"]`); if(!e)return; if(txt){ e.textContent=txt; e.className=cls; e.hidden=false; e.classList.remove('hidden'); } else { e.hidden=true; e.classList.add('hidden'); } };
-  setB('plan',plan||'', 'text-[11px] font-bold bg-fuchsia-100 text-fuchsia-700 rounded-full px-1.5');
-  setB('posts',posts||'', 'text-[11px] font-bold bg-indigo-100 text-indigo-700 rounded-full px-1.5');
+  setB('plan',plan||'', 'text-[11px] font-bold bg-violet-600 text-white rounded-full px-1.5');
+  setB('posts',posts||'', 'text-[11px] font-bold bg-indigo-600 text-white rounded-full px-1.5');
   const ab=document.querySelector('[data-badge="accounts"]'); if(ab){ const total=computeAll().length; ab.textContent=`${conn}/${total}`; ab.title='連携済み店 / 店'; } }
 
 /* 選択系ボタン */
@@ -614,7 +614,7 @@ function renderPlanDetail(id){
         ${spanSeg}
         <div class="flex-1"></div>
         ${chip('OK',ps.ok,'bg-emerald-100 text-emerald-700')}${chip('NG',ps.ng,'bg-rose-100 text-rose-700')}${chip('未定',ps.open,'bg-slate-100 text-slate-600')}${chip('予約済',ps.booked,'bg-indigo-100 text-indigo-700')}
-        ${REAL?'':`<button onclick="planCreateOne('${id}')" class="text-[12px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-2 py-1 hover:bg-slate-100" title="この店だけ、すぐ作る（1〜2分）。NG にした案は避けます">↻作り直す</button>`}
+        ${REAL?'':`<button onclick="planRemake('${id}')" class="text-[12px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-2 py-1 hover:bg-slate-100" title="この店だけ、すぐ作る（1〜2分）。NG にした案は避けます">↻作り直す</button>`}
       </div>
       <div class="grid xl:grid-cols-2 gap-3 mt-2">${cards}</div>
       <div class="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100 sticky bottom-0 bg-white">
@@ -658,19 +658,24 @@ window.planMark=(id,i,m)=>{ const it=PLANS[id].items[i]; if(it.booked) return;
 function planScheduleReal(id,i){
   const it=PLANS[id].items[i]; const s=STORE_MASTER.find(x=>x.id===id); if(!s) return;
   const whenTxt=(it.at||'').slice(0,16).replace('T',' ');   // "YYYY-MM-DD HH:MM"(JST)
-  if(!confirm(`この提案を予約します。\n店：${s.name}\n日時：${whenTxt}\n\n⚠ 予約時刻に本番Instagramへ自動投稿されます。よろしいですか？`)) return;
-  const acct = (id==='sanjo') ? '' : id;   // 予約投稿タブ J列（空=三条）
-  jsonp({ api:'schedule', account:acct, when:whenTxt, kind:'feed', media:(it.thumb||''), caption:(it.caption||''), hashtags:'', name:(it.theme||'') })
-    .then(r=>{ if(r && r.ok){ it.booked=true; it.mark='ok'; renderPlanDetail(id); refreshPlanCounts();
-        alert('予約しました。'+whenTxt+' に自動投稿されます。（③予約・投稿に反映されます）'); }
-      else { alert('予約に失敗しました：'+((r&&r.error)||'不明')); } })
-    .catch(e=>alert('予約に失敗しました：'+e.message+'\n（デプロイ後に有効になります）')); }
+  uiConfirm({ title:'この提案を予約します',
+    lines:[`店：<b>${s.name}</b>`, `日時：<b>${whenTxt}</b>`, `⚠ 予約時刻に本番 Instagram へ自動投稿されます。`, `予約後は ③予約・投稿 で取り消せます。`],
+    okText:'予約する', okClass:'bg-emerald-600 hover:bg-emerald-700',
+    onOk:()=>{ const acct = (id==='sanjo') ? '' : id;   // 予約投稿タブ J列（空=三条）
+      jsonp({ api:'schedule', account:acct, when:whenTxt, kind:'feed', media:(it.thumb||''), caption:(it.caption||''), hashtags:'', name:(it.theme||'') })
+        .then(r=>{ if(r && r.ok){ it.booked=true; it.mark='ok'; renderPlanDetail(id); refreshPlanCounts();
+            alert('予約しました。'+whenTxt+' に自動投稿されます。（③予約・投稿に反映されます）'); }
+          else { alert('予約に失敗しました：'+((r&&r.error)||'不明')); } })
+        .catch(e=>alert('予約に失敗しました：'+e.message+'\n（デプロイ後に有効になります）')); } }); }
 window.planAllOk=(id)=>{ PLANS[id].items.slice(0,PLAN_SPAN).forEach(it=>{ if(!it.booked && it.mark==='') it.mark='ok'; }); renderPlanDetail(id); refreshPlanCounts(); };
 window.planBook=(id)=>{ const n=PLANS[id].items.slice(0,PLAN_SPAN).filter(it=>it.mark==='ok'&&!it.booked).length; if(!n) return;
-  PLANS[id].items.slice(0,PLAN_SPAN).forEach(it=>{ if(it.mark==='ok'&&!it.booked){ it.booked=true; } });
-  RES=buildReservations();
-  alert(`【テスト・予約】${PLANS[id].store.name} の ${n}件を予約しました。\n※モックです。実際のInstagram予約はしていません。`);
-  renderPlanDetail(id); refreshPlanCounts(); };
+  uiConfirm({ title:'OK の提案を予約します',
+    lines:[`<b>${(PLANS[id].store||{}).name||id}</b> の <b>${n}件</b>を予約します。`,
+           (MON&&!MON._mock)?`⚠ 予約時刻に本番 Instagram へ自動投稿されます。`:`※モック：実際のInstagram予約はしません。`,
+           `予約後は ③予約・投稿 で個別に取り消せます。`],
+    okText:`${n}件を予約`, okClass:'bg-emerald-600 hover:bg-emerald-700',
+    onOk:()=>{ PLANS[id].items.slice(0,PLAN_SPAN).forEach(it=>{ if(it.mark==='ok'&&!it.booked){ it.booked=true; } });
+      RES=buildReservations(); renderPlanDetail(id); refreshPlanCounts(); } }); };
 window.planEditTime=(id,i)=>{ const it=PLANS[id].items[i]; const cur=new Date(new Date(it.at).getTime()+JST_OFF); const pad=n=>String(n).padStart(2,'0');
   const val=`${cur.getUTCFullYear()}-${pad(cur.getUTCMonth()+1)}-${pad(cur.getUTCDate())}T${pad(cur.getUTCHours())}:${pad(cur.getUTCMinutes())}`;
   const nv=prompt('投稿日時（YYYY-MM-DDTHH:MM）',val); if(nv){ const d=new Date(nv+':00+09:00'); if(!isNaN(d)){ it.at=d.toISOString(); renderPlanDetail(id); refreshPlanCounts(); } } };
@@ -688,9 +693,18 @@ window.planCreateOne=(id)=>{ const btn=document.getElementById('planOneBtn'); if
       items.push({id:'pi_'+id+'_n'+i,at:at.toISOString(),kind:isStory?'story':'post',theme,why:'過去の反応と今の予約状況から、来店理由を作る',caption:`こんにちは😊${s.name}です‼️\n${theme}。\nご予約はプロフィールから🙇🏻‍♂️\n#${id} #グルメ #おすすめ #今夜ごはん #乾杯`,photoName:'DSC_'+(3000+Math.floor(r()*900))+'.jpg',thumb:svgThumb(id+'new'+i+Date.now(),s.name),mark:'',booked:false}); }
     PLANS[id]={store:s,at:new Date().toISOString(),by:'天見　真悟',yen:17,days,count,photos:24,hint:PLAN_UI.hint,items}; renderPlan(); }, 1200); };
 window.planBulkCreate=()=>{ const ids=[...UI.selected]; if(!ids.length) return; const n=ids.length;
-  alert(`【まとめて作成（モック）】${n}店の提案を作成開始しました。\n期間:${PLAN_UI.period}日 / 本数:${PLAN_UI.count} / 伝えたいこと:${PLAN_UI.hint||'（なし）'}\n\nほぼ1時間以内に完成予定。画面を閉じても進みます。`);
-  // モック：即席で生成
-  ids.forEach(id=>{ if(!PLANS[id]) planCreateOne(id); }); };
+  const yen=8*n; const periodTxt={7:'1週',14:'2週',30:'1か月'}[PLAN_UI.period]||(PLAN_UI.period+'日');
+  const names=ids.map(id=>(STORE_MASTER.find(x=>x.id===id)||{}).name||id);
+  const hasEx=ids.filter(id=>PLANS[id]&&(PLANS[id].items||[]).some(it=>!it.mark&&!it.booked)).length;
+  uiConfirm({ title:'提案をまとめて作ります',
+    lines:[`<b>${n}店</b> × <b>${PLAN_UI.count}本</b>（${periodTxt}）`,
+           `半額・ほとんど1時間以内 ／ AI の料金の目安 <b>約${yen}円</b>`,
+           PLAN_UI.hint?`伝えたいこと：${PLAN_UI.hint}`:''],
+    detailHtml:`<details class="text-[12px] text-slate-500 border border-slate-200 rounded-lg px-2.5 py-1.5"><summary class="cursor-pointer font-semibold">選んだ ${n} 店</summary><div class="mt-1.5 max-h-40 overflow-auto space-y-0.5">${names.map(x=>`<div>・${x}</div>`).join('')}</div></details>`
+      +(hasEx?`<div class="mt-2 text-[12px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">既に提案がある ${hasEx} 店は、今の未定の案が新しい案に置き換わります。</div>`:''),
+    okText:'作る', okClass:'bg-violet-700 hover:bg-violet-800',
+    onOk:()=>{ ids.forEach(id=>planCreateOne(id));   // モック：即席で生成（置換含む）
+      alert(`【まとめて作成（モック）】${n}店の提案を作成開始しました。ほぼ1時間以内に完成予定。画面を閉じても進みます。`); } }); };
 function refreshPlanCounts(){ // ①や上部サマリーの数字と連動
   renderSummary(); updateBadges(computeAll());
   // 店リスト側の件数だけ更新（軽量化のため全再描画せず）
@@ -759,8 +773,8 @@ function renderPosts(){
   const fdays=windowDaysFuture(14); const byDay={}; fdays.forEach(d=>byDay[d.str]=0);
   all.filter(r=>r.state==='reserved').forEach(r=>{ const k=ymd(jstDate(new Date(r.at).getTime())); if(byDay[k]!==undefined) byDay[k]++; });
   const maxB=Math.max(1,...Object.values(byDay));
-  const bars=fdays.map(d=>{ const v=byDay[d.str]; const dj=jstDate(d.ms); const col=d.dow===6?'text-sky-500':(d.dow===0||isHoliday(d.str))?'text-rose-500':'text-slate-400';
-    return `<div class="flex flex-col items-center gap-1 flex-1 min-w-0"><div class="text-[10px] font-bold tnum ${v?'text-indigo-600':'text-slate-300'}">${v||''}</div><div class="w-full max-w-[16px] bg-indigo-400 rounded-t" style="height:${v?Math.round(v/maxB*52)+4:2}px"></div><div class="text-[9px] ${col} tnum">${dj.getUTCDate()}</div></div>`; }).join('');
+  const bars=fdays.map(d=>{ const v=byDay[d.str]; const dj=jstDate(d.ms); const wknd=(d.dow===6||d.dow===0||isHoliday(d.str)); const col=d.dow===6?'text-sky-500':(d.dow===0||isHoliday(d.str))?'text-rose-500':'text-slate-400'; const bcol=wknd?'bg-rose-400':'bg-indigo-400';
+    return `<div class="flex flex-col items-center gap-1 flex-1 min-w-0"><div class="text-[10px] font-bold tnum ${v?'text-indigo-600':'text-slate-300'}">${v||''}</div><div class="w-full max-w-[16px] ${bcol} rounded-t" style="height:${v?Math.round(v/maxB*52)+4:2}px"></div><div class="text-[9px] ${col} tnum">${dj.getUTCDate()}</div></div>`; }).join('');
   // 予約が無い店
   const noRes=STORE_MASTER.filter(s=>inDept(s)&&s.connected&&reservedFuture(s.id)===0);
 
@@ -801,8 +815,16 @@ function renderPosts(){
 }
 window.postsTab=t=>{ POSTS_UI.tab=t; renderPosts(); };
 window.postsSort=k=>{ if(POSTS_UI.sort===k){ POSTS_UI.dir=POSTS_UI.dir==='asc'?'desc':'asc'; } else { POSTS_UI.sort=k; POSTS_UI.dir='asc'; } renderPosts(); };
-window.resNow=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; alert(`【テスト・今すぐ出す】${storeName(r.storeId)}\n※モックです。実際のInstagramには投稿していません。`); };
-window.resDelete=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; if(!confirm(`この${r.state==='posted'?'記録':'予約'}を消しますか？`)) return; RES=RES.filter(x=>x.id!==id); closeCompose(); renderActive(); };
+window.resNow=id=>{ const r=RES.find(x=>x.id===id); if(!r) return;
+  uiConfirm({ title:'今すぐ投稿します', lines:[`<b>${storeName(r.storeId)}</b> を今すぐ Instagram に出します。`, `※モック：実際のInstagramには投稿しません。`, `この操作は取り消せません。`],
+    okText:'今すぐ出す', okClass:'bg-emerald-600 hover:bg-emerald-700',
+    onOk:()=>alert(`【テスト・今すぐ出す】${storeName(r.storeId)}\n※モックです。`) }); };
+window.resDelete=id=>{ const r=RES.find(x=>x.id===id); if(!r) return;
+  uiConfirm({ title:(r.state==='posted'?'記録を消します':'予約を消します'),
+    lines:[`<b>${storeName(r.storeId)}</b> の${r.state==='posted'?'投稿記録':'予約'}を消します。`,
+           r.state==='posted'?'※Instagram上の投稿は消えません（一覧の記録のみ）。':'予約時刻の自動投稿は行われなくなります。'],
+    okText:'消す', okClass:'bg-red-600 hover:bg-red-700',
+    onOk:()=>{ RES=RES.filter(x=>x.id!==id); closeCompose(); renderActive(); } }); };
 window.openResDetail=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const s=STORE_MASTER.find(x=>x.id===r.storeId); const past=new Date(r.at).getTime()<Date.now();
   const pill=r.state==='reserved'?'<span class="text-[11px] font-bold bg-sky-100 text-sky-700 rounded-full px-2 py-0.5">予約</span>':r.state==='posted'?'<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">投稿済み</span>':'<span class="text-[11px] font-bold bg-red-100 text-red-700 rounded-full px-2 py-0.5">失敗</span>';
   document.getElementById('modalRoot').innerHTML=`<div class="fixed inset-0 z-50 bg-black/40 grid place-items-center p-3" id="composeBg"><div class="bg-white w-full max-w-[640px] rounded-2xl shadow-2xl overflow-hidden">
@@ -865,7 +887,7 @@ function renderSeika(){
   const weeks=[]; for(let w=3;w>=0;w--){ const to=now-w*7*864e5, from=now-(w+1)*7*864e5; let n=0,likes=0; rows.forEach(r=>{ const a=aggWin(r,from,to); n+=a.n; likes+=a.likes; }); weeks.push({n,likes,label:`${w+1}週前`}); }
   weeks.reverse(); // 直近が右
   const wN=Math.max(1,...weeks.map(w=>w.n)), wL=Math.max(1,...weeks.map(w=>w.likes));
-  const weekBars=weeks.map(w=>`<div class="flex-1 flex flex-col items-center gap-1"><div class="flex items-end gap-1 h-[90px]"><div class="w-4 bg-sky-400 rounded-t" style="height:${Math.round(w.n/wN*80)+4}px" title="本数 ${w.n}"></div><div class="w-4 bg-rose-400 rounded-t" style="height:${Math.round(w.likes/wL*80)+4}px" title="♥ ${w.likes}"></div></div><div class="text-[10px] text-slate-500 tnum">${w.n}本/♥${w.likes}</div></div>`).join('');
+  const weekBars=weeks.map(w=>`<div class="flex-1 flex flex-col items-center gap-1"><div class="flex items-end gap-1 h-[90px]"><div class="w-4 bg-indigo-500 rounded-t" style="height:${Math.round(w.n/wN*80)+4}px" title="本数 ${w.n}"></div><div class="w-4 bg-rose-400 rounded-t" style="height:${Math.round(w.likes/wL*80)+4}px" title="♥ ${w.likes}"></div></div><div class="text-[10px] text-slate-500 tnum">${w.n}本/♥${w.likes}</div></div>`).join('');
   // 本数別（28日）
   const groups={lo:{st:0,likes:0,reach:0,fol:0},mid:{st:0,likes:0,reach:0,fol:0},hi:{st:0,likes:0,reach:0,fol:0}};
   rows.forEach(r=>{ const a=aggWin(r,d28,now); const perWeek=a.n/4; const g=perWeek<1?'lo':perWeek<3?'mid':'hi'; groups[g].st++; groups[g].likes+=a.likes/4; groups[g].reach+=a.reach/4; groups[g].fol+=folInc(r,28); });
@@ -901,9 +923,9 @@ function renderSeika(){
   const monBars=monKeys.map((k,i)=>`<div class="flex-1 flex flex-col items-center gap-0.5"><div class="flex items-end gap-0.5 h-[64px]"><div class="w-3 bg-slate-400 rounded-t" style="height:${Math.round(monViews[i]/mvMax*56)+2}px" title="見られた数 ${monViews[i].toLocaleString()}"></div><div class="w-3 bg-sky-400 rounded-t" style="height:${Math.round(monN[i]/mnMax*56)+2}px" title="本数 ${monN[i]}"></div></div><div class="text-[9px] text-slate-400">${k.slice(5)}月</div></div>`).join('');
 
   document.getElementById('seikaRoot').innerHTML=`
-   <div class="bg-white border border-slate-200 rounded-xl p-4" title="投稿・ストーリーズ・リール・プロフィールが見られた回数の合計（Instagramのインサイト）">
+   <div class="bg-gradient-to-br from-sky-50 to-white border border-sky-200 rounded-2xl p-4" title="投稿・ストーリーズ・リール・プロフィールが見られた回数の合計（Instagramのインサイト）">
      <div class="flex items-end gap-3 flex-wrap">
-       <div><div class="text-[12px] font-semibold text-slate-400">👁 ${tm.slice(5)}月 見られた数</div><div class="text-3xl font-extrabold tnum">${viewsTM.toLocaleString()}<span class="text-base font-bold text-slate-400">回</span></div></div>
+       <div><div class="text-[12px] font-semibold text-slate-400">👁 ${tm.slice(5)}月 見られた数</div><div class="text-5xl font-extrabold tnum">${viewsTM.toLocaleString()}<span class="text-base font-bold text-slate-400">回</span></div></div>
        <div class="text-[12px] text-slate-400 mb-1">前月 ${viewsPM.toLocaleString()}回</div>
        <div class="flex-1 min-w-[160px]"><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><span class="block h-full bg-indigo-500" style="width:${Math.min(100,pctPrev)}%"></span></div><div class="text-[11px] text-slate-400 mt-1">先月の${pctPrev}%（今月はまだ${dayOfMonth}日目）</div></div>
      </div>
@@ -1060,6 +1082,27 @@ function openCompose(){ const connected=STORE_MASTER.filter(s=>s.connected); con
   upd();
 }
 window.closeCompose=function(){ document.getElementById('modalRoot').innerHTML=''; document.onkeydown=null; };
+/* アプリ内 確認モーダル（お金がかかる操作・本番Instagram発火の前に必ず出す。元システムの confirm()/alert() を置換）。 */
+window.uiConfirm=function(opt){
+  const r=document.getElementById('modalRoot2')||(()=>{const d=document.createElement('div');d.id='modalRoot2';document.body.appendChild(d);return d;})();
+  const okCls=opt.okClass||'bg-violet-700 hover:bg-violet-800';
+  r.innerHTML=`<div id="ucBg" class="fixed inset-0 z-[70] bg-black/40 grid place-items-center p-3"><div class="bg-white w-full max-w-[460px] rounded-2xl shadow-2xl p-5">`
+    +`<div class="text-base font-bold text-slate-800 mb-2">${opt.title||'確認'}</div>`
+    +`<div class="text-[13px] text-slate-600 space-y-1 mb-3">${(opt.lines||[]).filter(Boolean).map(l=>`<div>${l}</div>`).join('')}</div>`
+    +(opt.detailHtml||'')
+    +`<div class="flex gap-2 justify-end mt-4"><button id="ucCancel" class="text-[13px] font-semibold text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-100">キャンセル</button>`
+    +`<button id="ucOk" class="text-[13px] font-bold text-white ${okCls} px-4 py-1.5 rounded-lg">${opt.okText||'OK'}</button></div></div></div>`;
+  const close=()=>{ r.innerHTML=''; };
+  document.getElementById('ucCancel').onclick=close;
+  document.getElementById('ucBg').addEventListener('click',e=>{ if(e.target.id==='ucBg') close(); });
+  document.getElementById('ucOk').onclick=()=>{ close(); try{opt.onOk&&opt.onOk();}catch(e){console.error(e);} };
+};
+window.planRemake=(id)=>{ const open=PLANS[id]?(PLANS[id].items||[]).filter(it=>!it.mark&&!it.booked).length:0;
+  uiConfirm({ title:'この店の提案を作り直します',
+    lines:[`<b>${(STORE_MASTER.find(x=>x.id===id)||{}).name||id}</b>`,
+           `1〜2分で新しい案を作ります（AI の料金の目安 約17円）。NG にした案は避けます。`,
+           open?`未定の ${open} 件は新しい案に置き換わります。`:''],
+    okText:'作り直す', onOk:()=>planCreateOne(id) }); };
 function setComposeImg(src,note){ const img=document.getElementById('pImg'); if(!img) return; img.style.backgroundImage=`url('${src}')`; img.style.backgroundSize='cover'; img.style.backgroundPosition='center'; img.textContent=''; const n=document.getElementById('cImgNote'); if(n) n.textContent=note?'付けました':'付けました'; }
 window.setComposeImg=setComposeImg;
 
