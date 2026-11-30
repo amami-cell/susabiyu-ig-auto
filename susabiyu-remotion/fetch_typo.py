@@ -460,6 +460,12 @@ for it in items:
 lines.append("];")
 # サンプル番号（0=本番＝バッジ非表示）。見本レンダリング(render_samples)がテンプレ毎に上書きする。
 lines.append('export const typoSampleNo = 0;')
+# 店別ロゴ拡大率（STORY_LOGO_SCALE＝stores.py の story_logo_scale。既定1＝他店は不変）。
+try:
+    _logo_scale = float(os.environ.get("STORY_LOGO_SCALE", "1") or "1")
+except Exception:
+    _logo_scale = 1.0
+lines.append('export const typoLogoScale = %s;' % repr(round(_logo_scale, 3)))
 # 投稿本文（Instagramキャプション）。ナガグツは料理体系から自動生成、他店は空（従来どおり）。
 _post_cap = ""
 try:
