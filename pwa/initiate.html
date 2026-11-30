@@ -31,8 +31,8 @@
     --a2-50:238 244 250; --a2-100:219 232 243; --a2-200:190 214 234; --a2-300:150 188 219; --a2-400:97 152 197;
     --a2-500:61 124 178; --a2-600:47 107 163; --a2-700:39 90 138; --a2-800:31 72 111; --a2-900:24 55 85;
   }
-  html,body{ background:var(--panel); color:var(--ink); }
-  body{ font-family:Inter,"Noto Sans JP",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  html{ background:var(--panel); }
+  body{ color:var(--ink); font-family:Inter,"Noto Sans JP",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
   .tnum{ font-variant-numeric: tabular-nums; }
   .xscroll{ overflow-x:auto; scrollbar-width:thin; }
   .xscroll::-webkit-scrollbar{ height:6px; }
@@ -44,11 +44,11 @@
   .cell-ring:hover{ box-shadow:0 0 0 2px #818cf8; }
 </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 font-sans text-slate-800">
 
 <!-- ===================== ヘッダー ===================== -->
 <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-  <div class="max-w-[1180px] mx-auto px-3 sm:px-4">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-4">
     <div class="flex items-center gap-3 py-2.5">
       <div class="logoplate h-7 sm:h-8 shrink-0" aria-label="株式会社イニシエート">
         <svg viewBox="0 0 460 170" role="img" aria-label="株式会社イニシエート initiate Co., Ltd." font-family="'Noto Sans JP',sans-serif">
@@ -82,7 +82,7 @@
   </div>
 </header>
 
-<main class="max-w-[1180px] mx-auto px-3 sm:px-4 py-4">
+<main class="max-w-[1440px] mx-auto px-3 sm:px-4 py-4">
 
   <!-- 更新帯（他の人が更新したとき） -->
   <div id="updateBanner" hidden class="mb-3 flex items-center gap-2 bg-orange-50 border border-orange-200 text-orange-800 rounded-xl px-3 py-2 text-[13px]">
@@ -101,13 +101,13 @@
   <!-- ===================== ① 投稿状況 ===================== -->
   <section id="view-sns" class="view">
     <div id="statCards" class="flex gap-2.5 xscroll pb-1"></div>
-    <div class="mt-3 flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 shadow-sm">
+    <div class="mt-3 flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5">
       <span class="text-[11px] font-bold text-slate-400 shrink-0">14日平均</span>
       <div id="avg14" class="flex items-center gap-4 text-sm font-semibold tnum" title="14日の平均（いいね・保存・コメント）"></div>
       <div class="flex-1"></div>
       <button id="btnRefresh" class="shrink-0 w-8 h-8 grid place-items-center rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-500" title="7:30〜23:30 の毎時30分に自動で取り直します">↻</button>
     </div>
-    <div class="mt-3 bg-white border border-slate-200 rounded-xl shadow-sm">
+    <div class="mt-3 bg-white border border-slate-200 rounded-xl">
       <div class="flex flex-wrap items-center gap-2 px-3 py-2.5 border-b border-slate-100">
         <div id="sortPills" class="flex items-center gap-1.5"></div>
         <div class="flex-1"></div>
@@ -144,7 +144,7 @@
 <div id="modalRoot"></div>
 <div id="tourRoot"></div>
 
-<footer class="max-w-[1180px] mx-auto px-4 py-8 text-center text-[11px] text-slate-400">
+<footer class="max-w-[1440px] mx-auto px-4 py-8 text-center text-[11px] text-slate-400">
   © initiate Co., Ltd ｜ SNS投稿 総合管理（社内）
 </footer>
 
@@ -395,7 +395,7 @@ function renderSummary(){
      <div class="text-xl font-extrabold tnum mt-0.5">${val}<span class="text-xs font-bold text-slate-400 ml-0.5">${sub||''}</span></div></div>`;
 
   document.getElementById('summary').innerHTML=`
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5">
+   <div class="bg-white border border-slate-200 rounded-xl p-3.5">
      <div class="flex items-center gap-2 mb-2.5">
        <h2 class="text-sm font-extrabold tracking-tight">総合ページ（イニシエート）</h2>
        <span class="text-[11px] text-slate-400">今日の状況</span>
@@ -532,7 +532,7 @@ function planRealPanel(){
       <b>② 提案（自動下書き・無料の文例エンジン）</b>：各店の<b>実数値＋店別文例</b>から投稿の下書き案を自動生成します。
       <b class="text-rose-600">OK/NGは“確認のみ”で、本番Instagramには投稿しません</b>（実投稿は従来の レンダー→確認アプリ→自動投稿）。この下書きを参考に確認アプリで承認してください。</div>
     <div class="grid lg:grid-cols-[300px_1fr] gap-3">
-      <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-2.5"><div class="yscroll max-h-[560px] divide-y divide-slate-100">${listHtml}</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-2.5"><div class="yscroll max-h-[560px] divide-y divide-slate-100">${listHtml}</div></div>
       <div id="planDetail"></div>
     </div>`;
 }
@@ -554,7 +554,7 @@ function renderPlan(){
   const fpill=(k,l,n)=>`<button onclick="planFilter('${k}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-full ${PLAN_UI.filter===k?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${l} ${n}</button>`;
   root.innerHTML=`
    <!-- まとめて作る -->
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5">
+   <div class="bg-white border border-slate-200 rounded-xl p-3.5">
      <div class="flex flex-wrap items-center gap-2">
        <span class="text-[12px] font-bold text-slate-500">まとめて作る</span>
        <div class="inline-flex bg-slate-100 rounded-lg p-0.5">${seg(7,'1週')}${seg(14,'2週')}${seg(30,'1か月')}</div>
@@ -569,7 +569,7 @@ function renderPlan(){
 
    <div class="grid lg:grid-cols-[320px_1fr] gap-3 mt-3">
      <!-- 店リスト -->
-     <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-2.5">
+     <div class="bg-white border border-slate-200 rounded-xl p-2.5">
        <div class="flex flex-wrap items-center gap-1.5 mb-2">
          ${fpill('linked','連携済み店',cntLinked)}${fpill('has','提案がある店',cntHas)}${fpill('no','提案が無い店',cntNo)}${fpill('all','全店',cntAll)}
        </div>
@@ -599,7 +599,7 @@ function renderPlanDetail(id){
   const host=document.getElementById('planDetail'); if(!host) return;
   const s=STORE_MASTER.find(x=>x.id===id); const pl=PLANS[id];
   const REAL=!!(MON&&!MON._mock);
-  if(!pl){ host.innerHTML=`<div class="bg-white border border-slate-200 rounded-xl shadow-sm p-8 text-center">
+  if(!pl){ host.innerHTML=`<div class="bg-white border border-slate-200 rounded-xl p-8 text-center">
       <div class="text-5xl mb-2">✨</div><div class="font-bold">${s?s.name:''} の提案はまだありません</div>
       ${REAL?'<div class="text-[12px] text-slate-400 mt-2">次回の自動生成（文例）で下書きが入ります。</div>':`<button onclick="planCreateOne('${id}')" id="planOneBtn" class="mt-3 text-[13px] font-bold text-white bg-[var(--btn)] rounded-lg px-4 py-2">✨この店だけすぐ作る</button><div class="text-[11px] text-slate-400 mt-2">実測：1店・1週6本で約50秒・17円</div>`}</div>`; return; }
   const ps=planStats(id); const at=jstDate(new Date(pl.at).getTime());
@@ -607,13 +607,13 @@ function renderPlanDetail(id){
   const cards=pl.items.slice(0,PLAN_SPAN).map((it,i)=>planCard(id,it,i)).join('');
   const spanBtn=(n,l)=>`<button onclick="planSpan(${n})" class="rounded-md px-2.5 py-1 text-[12px] font-bold ${PLAN_SPAN===n?'bg-white text-slate-900 shadow-sm':'text-slate-500 hover:text-slate-800'}">${l}</button>`;
   const spanSeg=`<div class="inline-flex rounded-lg bg-slate-100 p-0.5" title="毎日1フィード。予約する期間を選びます">${spanBtn(7,'1週間')}${spanBtn(30,'1ヶ月（毎日）')}</div>`;
-  host.innerHTML=`<div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5">
+  host.innerHTML=`<div class="bg-white border border-slate-200 rounded-xl p-3.5">
       <div class="flex flex-wrap items-center gap-2 mb-1">
         <span class="font-bold">${s.name}</span><span class="text-[12px] text-emerald-600 font-semibold">● @${s.handle}</span>
         <span class="text-[11px] text-slate-400">毎日1フィード・${PLAN_SPAN===7?'1週間':'1ヶ月'}（${PLAN_SPAN}日分）</span>
         ${spanSeg}
         <div class="flex-1"></div>
-        ${chip('OK',ps.ok,'bg-emerald-100 text-emerald-700')}${chip('NG',ps.ng,'bg-rose-100 text-rose-700')}${chip('未定',ps.open,'bg-slate-100 text-slate-600')}${chip('予約済',ps.booked,'bg-sky-100 text-sky-700')}
+        ${chip('OK',ps.ok,'bg-emerald-100 text-emerald-700')}${chip('NG',ps.ng,'bg-rose-100 text-rose-700')}${chip('未定',ps.open,'bg-slate-100 text-slate-600')}${chip('予約済',ps.booked,'bg-indigo-100 text-indigo-700')}
         ${REAL?'':`<button onclick="planCreateOne('${id}')" class="text-[12px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-2 py-1 hover:bg-slate-100" title="この店だけ、すぐ作る（1〜2分）。NG にした案は避けます">↻作り直す</button>`}
       </div>
       <div class="grid xl:grid-cols-2 gap-3 mt-2">${cards}</div>
@@ -628,23 +628,24 @@ function planCard(id,it,i){
   const img = it.thumb
     ? `<img src="${it.thumb}" class="w-full ${isStory?'aspect-[9/16]':'aspect-square'} object-cover">`
     : `<div class="w-full ${isStory?'aspect-[9/16]':'aspect-square'} bg-slate-100 grid place-items-center text-slate-400 text-[12px] gap-1"><div>📁端末から</div><div>🌐媒体から</div><div>📷店の写真</div></div>`;
-  const markCls = it.booked? '' : it.mark==='ok'?'ring-2 ring-emerald-400':it.mark==='ng'?'opacity-40':'';
+  const bdCls = it.booked?'border-indigo-200':it.mark==='ok'?'border-emerald-500':'border-slate-200';
+  const markCls = it.booked?'opacity-60':it.mark==='ok'?'ring-2 ring-emerald-500':it.mark==='ng'?'opacity-40':'';
   const okBtn = it.booked
-    ? `<div class="flex-1 text-center text-[12px] font-bold text-sky-700 bg-sky-50 rounded-lg py-1.5">✔ 予約済</div>`
+    ? `<div class="flex-1 text-center text-[12px] font-bold text-indigo-700 bg-indigo-50 rounded-lg py-1.5">✔ 予約済</div>`
     : `<button onclick="planMark('${id}',${i},'ok')" class="flex-1 text-[13px] font-bold rounded-lg py-1.5 ${it.mark==='ok'?'bg-emerald-600 text-white':'border border-emerald-300 text-emerald-700 hover:bg-emerald-50'}">👍 OK</button>
        <button onclick="planMark('${id}',${i},'ng')" class="flex-1 text-[13px] font-bold rounded-lg py-1.5 ${it.mark==='ng'?'bg-rose-600 text-white':'border border-rose-200 text-rose-600 hover:bg-rose-50'}">👎 NG</button>`;
-  return `<div class="border border-slate-200 rounded-xl overflow-hidden ${markCls}">
+  return `<div class="border ${bdCls} rounded-xl overflow-hidden ${markCls}">
     <div class="grid grid-cols-[108px_1fr] gap-0">
       <div class="relative bg-slate-50 border-r border-slate-100">
-        ${isStory?'<span class="absolute top-1 left-1 z-10 text-[9px] font-bold text-white bg-fuchsia-500 rounded px-1">ストーリー</span>':''}
+        ${isStory?'<span class="absolute top-1 left-1 z-10 text-[10px] font-bold text-pink-700 bg-pink-50 rounded px-1">ストーリー</span>':''}
         <button onclick="pickPlanPhoto('${id}',${i})" class="block w-full" title="写真を選び直す">${img}</button>
         <div class="px-1.5 py-1 text-[18px] text-slate-500 bg-white">♡ 💬 ➤</div>
       </div>
       <div class="p-2.5">
         <button onclick="planEditTime('${id}',${i})" class="w-full flex items-center justify-between text-left ${past?'bg-slate-100 text-slate-500':'bg-slate-800 text-white'} rounded-lg px-2 py-1 text-[12px]" title="押して日時を直す">
           <span class="tnum">${fmtJP(t)}</span>${past?'<span class="text-rose-500 font-bold">過去</span>':''}</button>
-        <div class="mt-1.5 flex items-center gap-1.5"><span class="font-bold text-[13px]">${it.theme}</span>${isStory?'<span class="text-[10px] font-bold text-fuchsia-600 bg-fuchsia-50 rounded-full px-1.5">ストーリー</span>':''}</div>
-        <div class="mt-1.5 text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2 py-1.5">💡 ${it.why}</div>
+        <div class="mt-1.5 flex items-center gap-1.5"><span class="font-bold text-[13px] text-slate-800">${it.theme}</span>${isStory?'<span class="text-[11px] font-bold text-pink-700 bg-pink-100 rounded-full px-1.5">ストーリー</span>':''}</div>
+        <div class="mt-1.5 text-xs font-bold leading-relaxed text-violet-800 bg-violet-50 rounded-md px-2 py-1">💡 ${it.why}</div>
         <button onclick="planEditBody('${id}',${i})" class="mt-1.5 w-full text-left text-[12px] text-slate-700 whitespace-pre-wrap leading-relaxed" title="押して直す" id="pbody_${id}_${i}">${it.caption.replace(/</g,'&lt;')}</button>
         <div class="flex gap-1.5 mt-2">${okBtn}</div>
       </div>
@@ -697,7 +698,7 @@ function refreshPlanCounts(){ // ①や上部サマリーの数字と連動
 }
 
 /* ====== ③④アカウント（順次実装・枠） ====== */
-function stub(title,lines){ return `<div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm"><div class="inline-block text-[11px] font-bold tracking-wider text-fuchsia-600 border border-fuchsia-200 bg-fuchsia-50 rounded-full px-3 py-1 mb-3">実装中</div><h2 class="text-lg font-bold mb-1">${title}</h2><p class="text-sm text-slate-500 leading-7">${lines}</p></div>`; }
+function stub(title,lines){ return `<div class="bg-white border border-slate-200 rounded-xl p-6"><div class="inline-block text-[11px] font-bold tracking-wider text-fuchsia-600 border border-fuchsia-200 bg-fuchsia-50 rounded-full px-3 py-1 mb-3">実装中</div><h2 class="text-lg font-bold mb-1">${title}</h2><p class="text-sm text-slate-500 leading-7">${lines}</p></div>`; }
 /* ---- 予約データ（モック。②の予約済みと連動） ---- */
 function buildReservations(){
   // 実データ：monitor の ops（承認待ち由来）があればそれを使う
@@ -764,7 +765,7 @@ function renderPosts(){
   const noRes=STORE_MASTER.filter(s=>inDept(s)&&s.connected&&reservedFuture(s.id)===0);
 
   root.innerHTML=`
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm">
+   <div class="bg-white border border-slate-200 rounded-xl">
      <div class="flex flex-wrap items-center gap-2 px-3 py-2.5 border-b border-slate-100">
        ${tabBtn('reserved','予約',cnt.reserved)}${tabBtn('posted','投稿済み',cnt.posted)}${tabBtn('failed','失敗',cnt.failed)}${tabBtn('all','すべて',all.length)}
        <div class="flex-1"></div>
@@ -787,11 +788,11 @@ function renderPosts(){
    </div>
 
    <div class="grid lg:grid-cols-[1fr_300px] gap-3 mt-3">
-     <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5">
+     <div class="bg-white border border-slate-200 rounded-xl p-3.5">
        <div class="text-[12px] font-bold text-slate-500 mb-2">これからの14日（予約本数）</div>
        <div class="flex items-end gap-1 h-[76px]">${bars}</div>
      </div>
-     <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5">
+     <div class="bg-white border border-slate-200 rounded-xl p-3.5">
        <div class="flex items-center justify-between mb-2"><div class="text-[12px] font-bold text-slate-500">予約が無い店 ${noRes.length}</div><button onclick="UI.selected=new Set(${JSON.stringify(noRes.map(s=>s.id))}); location.hash='#sns/plan'" class="text-[11px] font-bold text-white bg-[var(--btn)] rounded-lg px-2 py-1">✨提案へ</button></div>
        <div class="yscroll max-h-[180px] space-y-1">${noRes.map(s=>`<div class="flex items-center gap-2 text-[13px]"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="truncate">${s.name}</span></div>`).join('')||'<div class="text-slate-400 text-[12px]">なし（すべて予約あり）</div>'}</div>
      </div>
@@ -900,7 +901,7 @@ function renderSeika(){
   const monBars=monKeys.map((k,i)=>`<div class="flex-1 flex flex-col items-center gap-0.5"><div class="flex items-end gap-0.5 h-[64px]"><div class="w-3 bg-slate-400 rounded-t" style="height:${Math.round(monViews[i]/mvMax*56)+2}px" title="見られた数 ${monViews[i].toLocaleString()}"></div><div class="w-3 bg-sky-400 rounded-t" style="height:${Math.round(monN[i]/mnMax*56)+2}px" title="本数 ${monN[i]}"></div></div><div class="text-[9px] text-slate-400">${k.slice(5)}月</div></div>`).join('');
 
   document.getElementById('seikaRoot').innerHTML=`
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-4" title="投稿・ストーリーズ・リール・プロフィールが見られた回数の合計（Instagramのインサイト）">
+   <div class="bg-white border border-slate-200 rounded-xl p-4" title="投稿・ストーリーズ・リール・プロフィールが見られた回数の合計（Instagramのインサイト）">
      <div class="flex items-end gap-3 flex-wrap">
        <div><div class="text-[12px] font-semibold text-slate-400">👁 ${tm.slice(5)}月 見られた数</div><div class="text-3xl font-extrabold tnum">${viewsTM.toLocaleString()}<span class="text-base font-bold text-slate-400">回</span></div></div>
        <div class="text-[12px] text-slate-400 mb-1">前月 ${viewsPM.toLocaleString()}回</div>
@@ -914,18 +915,18 @@ function renderSeika(){
      ${kpi('👤 フォロワー（28日）',(folC>=0?'+':'')+folC,'',`<span class="text-[11px] font-bold rounded-full px-1.5 ${folC>=0?'bg-emerald-100 text-emerald-700':'bg-red-100 text-red-700'}">28日</span>`)}
    </div>
    <div class="grid lg:grid-cols-2 gap-3 mt-3">
-     <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5"><div class="text-[12px] font-bold text-slate-500 mb-2">週ごと（本数=青・♥=赤）</div><div class="flex items-end gap-3">${weekBars}</div></div>
-     <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5"><div class="text-[12px] font-bold text-slate-500 mb-1">出す本数で、こう変わる（1店あたり28日平均）</div>${grow('lo','週1未満')}${grow('mid','週1〜2')}${grow('hi','週3以上')}<div class="text-[11px] text-slate-400 mt-1">💡 本数の多い店は♥が大きい傾向</div></div>
+     <div class="bg-white border border-slate-200 rounded-xl p-3.5"><div class="text-[12px] font-bold text-slate-500 mb-2">週ごと（本数=青・♥=赤）</div><div class="flex items-end gap-3">${weekBars}</div></div>
+     <div class="bg-white border border-slate-200 rounded-xl p-3.5"><div class="text-[12px] font-bold text-slate-500 mb-1">出す本数で、こう変わる（1店あたり28日平均）</div>${grow('lo','週1未満')}${grow('mid','週1〜2')}${grow('hi','週3以上')}<div class="text-[11px] text-slate-400 mt-1">💡 本数の多い店は♥が大きい傾向</div></div>
    </div>
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5 mt-3">
+   <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3">
      <div class="text-[12px] font-bold text-slate-500 mb-2">♥が多かった投稿（28日）</div>
      <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">${top8.map((o,i)=>`<a href="${o.p.url}" target="_blank" rel="noreferrer" class="group relative" title="${o.s.name}"><img src="${o.p.thumb}" class="aspect-square w-full rounded-lg object-cover ring-1 ring-slate-200">${i<3?`<span class="absolute -top-1 -left-1 w-4 h-4 grid place-items-center text-[9px] font-bold text-white rounded-full ${i===0?'bg-amber-400':i===1?'bg-slate-400':'bg-orange-700'}">${i+1}</span>`:''}<div class="text-[10px] text-center text-rose-500 font-bold tnum">♥${o.p.likes}</div><div class="text-[9px] text-center text-slate-400 truncate">${o.s.name}</div></a>`).join('')}</div>
    </div>
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5 mt-3">
+   <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3">
      <div class="flex items-center gap-2 mb-2"><div class="text-[12px] font-bold text-slate-500">店ごと（14日）</div><div class="flex-1"></div>${sortBtn('views','👁今月')}${sortBtn('grow','♥の伸び')}${sortBtn('likes','♥')}${sortBtn('n','本数')}${sortBtn('fol','フォロワー増')}</div>
      <div class="xscroll"><table class="w-full text-[12px]"><thead><tr class="text-left text-[11px] text-slate-400 border-b border-slate-100"><th class="px-2 py-1 font-semibold">店</th><th class="px-2 py-1 font-semibold">今月の見られた数</th><th class="px-2 py-1 font-semibold">本数</th><th class="px-2 py-1 font-semibold">♥</th><th class="px-2 py-1 font-semibold">伸び</th><th class="px-2 py-1 font-semibold">👁見た人</th><th class="px-2 py-1 font-semibold">👤</th></tr></thead><tbody>${tableRows}</tbody></table></div>
    </div>
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5 mt-3"><div class="text-[12px] font-bold text-slate-500 mb-2">月ごと（見られた数=灰・本数=青）</div><div class="flex items-end gap-3">${monBars}</div></div>`;
+   <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3"><div class="text-[12px] font-bold text-slate-500 mb-2">月ごと（見られた数=灰・本数=青）</div><div class="flex items-end gap-3">${monBars}</div></div>`;
 }
 window.seikaSort=k=>{ SEIKA_UI.sort=k; renderSeika(); };
 
@@ -948,7 +949,7 @@ function renderAccounts(){
     return `<tr class="border-b border-slate-100"><td class="px-3 py-2 font-semibold text-slate-700 text-[13px]" style="min-width:160px">${s.name}</td><td class="px-3 py-2 text-[12px] text-slate-500 whitespace-nowrap">${s.area||'—'}</td><td class="px-3 py-2">${ig}</td></tr>`;
   }).join('');
   root.innerHTML=`
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-3.5">
+   <div class="bg-white border border-slate-200 rounded-xl p-3.5">
      <div class="flex flex-wrap items-center gap-2">
        <input id="accSearch" value="${ACC_UI.q.replace(/"/g,'&quot;')}" type="search" placeholder="店名で絞る" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm w-[180px]">
        <label class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-600"><input type="checkbox" ${ACC_UI.onlyUn?'checked':''} onchange="ACC_UI.onlyUn=this.checked; renderAccounts()" class="rounded border-slate-300">○未接続だけ</label>
@@ -961,7 +962,7 @@ function renderAccounts(){
        <button onclick="alert('【テスト】Facebookから読み直す（モック）')" class="text-sky-600 font-semibold">↻Facebookから読み直す</button><button onclick="alert('【テスト】Facebookでつなぎ直す（モック）')" class="text-sky-600 font-semibold">fFacebookでつなぎ直す</button>
      </div>
    </div>
-   <div class="bg-white border border-slate-200 rounded-xl shadow-sm mt-3">
+   <div class="bg-white border border-slate-200 rounded-xl mt-3">
      <div class="flex items-center gap-2 px-3 py-2 border-b border-slate-100"><span class="font-bold text-[13px] text-slate-700">${UI.dept}</span><span class="h-1.5 w-24 rounded-full bg-slate-200 overflow-hidden"><span class="block h-full bg-emerald-500" style="width:${Math.round(conn/total*100)}%"></span></span><span class="text-[11px] font-semibold text-slate-500 tnum">${conn} / ${total}</span></div>
      <div class="xscroll"><table class="w-full"><thead><tr class="text-left text-[11px] text-slate-400 border-b border-slate-100"><th class="px-3 py-1.5 font-semibold">店</th><th class="px-3 py-1.5 font-semibold">エリア</th><th class="px-3 py-1.5 font-semibold">Instagram</th></tr></thead><tbody>${rowsHtml||'<tr><td colspan="3" class="text-center text-slate-400 py-6 text-[13px]">該当なし</td></tr>'}</tbody></table></div>
    </div>`;
