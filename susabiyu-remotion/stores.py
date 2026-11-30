@@ -379,6 +379,9 @@ def render_props(store):
         "handle": store["handle"],
         "region": store["region"],
         "theme": store.get("theme", ""),
+        # 左サイドレール（雑誌テンプレPageE）の縦書きラベル。空=既定「NAGAGUTSU · MEAT BAR」に
+        # フォールバック（ナガグツ本体は従来どおり）。他店は自店名で店舗横断の NAGAGUTSU 表記を防ぐ。
+        "railLabel": store.get("rail_label", ""),
         # 地名(region)のフォント倍率。既定1＝他店は従来どおり。長い/小さい地名の店だけ大きくする。
         "regionScale": store.get("region_scale", 1),
         # 縦書き料理名（短冊/お品書き）のフォントpxと、2列折り返しの閾値（文字数）。
