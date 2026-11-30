@@ -306,7 +306,8 @@ def _appeal_for(name):
     for keys, pool in _APPEAL_RULES:
         if any(k in d for k in keys):
             return _pick(pool, _seed(name) // 3)
-    return _pick(_APPEAL_DEFAULT, 0)
+    # 既定も料理名シードで散らす（以前は 0 固定＝未分類品が全部同じ文になっていた）。
+    return _pick(_APPEAL_DEFAULT, _seed(name))
 
 
 def _dish_tags(name):
@@ -357,13 +358,27 @@ def post_caption(names, handle=""):
         return ""
     lead = names[0]
     s = _seed(lead)
+    nm = name_broken(lead) or clean(lead)
     opener = _pick(_OPENERS, s)
-    # 本文は「料理の説明(desc)＋アピール(appeal)」で厚みを出す。ただし同カテゴリだと言い回しが
-    # 被ることがあるので、似すぎる時だけ appeal の一文に絞る（重複回避＋単調回避の両立）。
-    dsc = desc_for(lead).strip()
+    # 本文は「料理の説明(desc)＋アピール(appeal)」で厚みを出す。
+    #   ・desc_for が _DISH_DESC の手書き（料理名入り・具体的）なら desc＋appeal。
+    #   ・desc がカテゴリ/既定フォールバックだと appeal と話題が丸かぶりするので、
+    #     desc は捨てて「本日は、〇〇。」で料理名を立て＋appeal の1本にする
+    #     （＝何の投稿か明確にしつつ、同じ話題の重複を避ける）。
+    dsc = desc_for(lead).strip()                      # これで _DISH_DESC_N が構築される
     apl = _appeal_for(lead).strip()
-    body = apl if (not dsc or _too_similar(dsc, apl)) else (dsc + " " + apl)
+    hand = bool(_DISH_DESC_N) and (_norm(lead) in _DISH_DESC_N)
+    if hand:
+        name_shown = bool(nm) and (_norm(nm) in _norm(dsc))
+        core = dsc if _too_similar(dsc, apl) else (dsc + " " + apl)
+        body = core if name_shown else ("本日は、%s。\n%s" % (nm, core))
+    else:
+        body = "本日は、%s。\n%s" % (nm, apl)
+    # 締めは冒頭と決め台詞（例「昼サケ、夜メシ」）が重複しないものを選ぶ。
     closer = _pick(_CLOSERS, s // 2)
+    if "昼サケ" in opener and "昼サケ" in closer:
+        alts = [c for c in _CLOSERS if "昼サケ" not in c]
+        closer = _pick(alts, s // 2) if alts else closer
     head = "\n\n".join([p for p in (opener, body, closer) if p])
 
     tags = []
