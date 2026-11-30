@@ -147,8 +147,8 @@ STORES = {
         "tab_suffix": "_arata",
         "folders": {
             "food": "1pW7KYmF2GCp7gp_lfubuFU_NcUwdXlvx",         # 「ARATA 画像」（CI読取可／ロゴは配下ロゴフォルダ。料理写真は投入待ち）
-            "music_uptempo": "1t0WsEon0ZGzB1q_C_U7CtVF_0303G2l0",  # 音楽はナガグツと共用
-            "music_normal": "1t0WsEon0ZGzB1q_C_U7CtVF_0303G2l0",
+            "music_uptempo": "1PCxLK3DJfpm7UV-S_YqFRGxlXgS141Ff",  # ARATA 音楽（ナガグツからコピー済み。親直下にアップテンポ/ノーマル）
+            "music_normal": "1PCxLK3DJfpm7UV-S_YqFRGxlXgS141Ff",
         },
         "patterns": YOSHOKU_PATTERNS,
         "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
@@ -172,8 +172,8 @@ STORES = {
         "tab_suffix": "_umami",
         "folders": {
             "food": "1-y6UxIoQ0qO2u5udvq5rr8J-NmNFBzOb",         # 「CRAFTMAN UMAMI 画像」（CI読取可／料理写真は投入待ち）
-            "music_uptempo": "1t0WsEon0ZGzB1q_C_U7CtVF_0303G2l0",
-            "music_normal": "1t0WsEon0ZGzB1q_C_U7CtVF_0303G2l0",
+            "music_uptempo": "1iFJWLVAR75zzYNPKIYwmlrvaBySsDnRQ",  # UMAMI 音楽（ナガグツからコピー済み。親直下にアップテンポ/ノーマル）
+            "music_normal": "1iFJWLVAR75zzYNPKIYwmlrvaBySsDnRQ",
         },
         "patterns": YOSHOKU_PATTERNS,
         "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
