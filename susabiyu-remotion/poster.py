@@ -495,7 +495,7 @@ def ig_post(token, url, is_video):
         # code 1「unknown error」は多くの場合IGが image_url を取得できていない＝ホスト起因。
         print("[POST] media作成ERROR:", c["error"], "| url=", url); return ""
     cid = c["id"]
-    for _ in range(30):
+    for _ in range(48):   # 動画は処理に時間がかかる＝最大約240秒待つ（9007「not ready」回避）
         # status だけでなく status(詳細文)も取得＝ERROR時にIGの実エラー(例 2207026 動画仕様NG)を残す。
         s = req.get(f"{B}/{cid}", params={"fields": "status_code,status", "access_token": token}).json()
         sc = s.get("status_code")
@@ -504,10 +504,9 @@ def ig_post(token, url, is_video):
         if sc == "ERROR":
             print("[POST] status error 詳細=", s.get("status"), "| 全体=", s); return ""
         time.sleep(5)
-    p = req.post(f"{B}/{uid}/media_publish", data={"creation_id": cid, "access_token": token}).json()
-    if "error" in p:
-        print("[POST] publish ERROR:", p["error"]); return ""
-    pid = p.get("id", "")
+    pid = _media_publish_retry(B, uid, cid, token)
+    if not pid:
+        return ""
     print("[POST] done!", pid); return pid
 
 def _wait_finished(B, cid, token, tries=60):
@@ -520,6 +519,27 @@ def _wait_finished(B, cid, token, tries=60):
             print("[POST] status error", s); return False
         time.sleep(5)
     return True   # 画像は基本すぐ。念のためタイムアウトでも公開を試みる
+
+
+def _media_publish_retry(B, uid, cid, token, tries=6, wait=15):
+    """media_publish を叩く。コンテナ処理未完（9007 / subcode 2207027 / not ready / transient）は
+    数十秒ごとに待って再試行する（動画ストーリーで「処理が終わる前に公開を叩いて9007」を解消）。
+    恒久エラーは即中断。成功でメディアID、解消しなければ '' を返す（＝今回は見送り＝枠pendingのまま）。"""
+    for i in range(tries):
+        p = req.post(f"{B}/{uid}/media_publish", data={"creation_id": cid, "access_token": token}).json()
+        if "error" not in p:
+            return p.get("id", "")
+        err = p.get("error", {}) or {}
+        code = err.get("code"); sub = err.get("error_subcode")
+        msg = (err.get("error_user_msg") or err.get("message") or "").lower()
+        not_ready = (code == 9007 or sub == 2207027 or err.get("is_transient")
+                     or "not ready" in msg or "not available" in msg)
+        if not_ready and i < tries - 1:
+            print("[POST] publish 未完(9007 not ready)→%ds待って再試行 %d/%d" % (wait, i + 1, tries))
+            time.sleep(wait); continue
+        print("[POST] publish ERROR:", err); return ""
+    print("[POST] publish 9007が解消せず（コンテナ処理未完）→ 今回は見送り（次の起動で再試行）")
+    return ""
 
 
 def ig_post_carousel(token, urls, caption=""):
@@ -583,7 +603,7 @@ def ig_post_media(token, url, kind, caption=""):
     if "error" in c:
         print("[POST] media作成ERROR:", c["error"], "| url=", url); return ""
     cid = c["id"]
-    # 動画は処理待ち（数十秒）がある。画像は基本すぐ FINISHED。
+    # 動画は処理待ち（数十秒〜数分）がある。画像は基本すぐ FINISHED。
     for _ in range(60):
         s = req.get(f"{B}/{cid}", params={"fields": "status_code", "access_token": token}).json()
         sc = s.get("status_code")
@@ -592,10 +612,9 @@ def ig_post_media(token, url, kind, caption=""):
         if sc == "ERROR":
             print("[POST] status error", s); return ""
         time.sleep(5)
-    p = req.post(f"{B}/{uid}/media_publish", data={"creation_id": cid, "access_token": token}).json()
-    if "error" in p:
-        print("[POST] publish ERROR:", p["error"]); return ""
-    pid = p.get("id", "")
+    pid = _media_publish_retry(B, uid, cid, token)
+    if not pid:
+        return ""
     print("[POST] done!", pid); return pid
 
 def line_notify(text):
