@@ -183,7 +183,14 @@ def line_redo_limit_notify(sh, dt, pattern, cap):
 
 
 def _notify_post_failure(dt, pattern, cap, err):
-    """\u6295\u7a3f\u304c\uff08\u30ea\u30c8\u30e9\u30a4\u3057\u3066\u3082\uff09\u5931\u6557\u3057\u305f\u6642\u306b\u3001\u9ed9\u3063\u3066\u672a\u6295\u7a3f\u306b\u305b\u305aLINE\u3067\u77e5\u3089\u305b\u308b\u3002"""
+    """\u6295\u7a3f\u304c\uff08\u30ea\u30c8\u30e9\u30a4\u3057\u3066\u3082\uff09\u5931\u6557\u3057\u305f\u6642\u306b\u3001\u9ed9\u3063\u3066\u672a\u6295\u7a3f\u306b\u305b\u305aLINE\u3067\u77e5\u3089\u305b\u308b\u3002
+    \u305f\u3060\u3057\u540c\u3058\u67a0\u306e\u5931\u6557\u901a\u77e5\u306f\u672c\u65e51\u56de\u3060\u3051\uff08\u6bce\u56de\u306e\u30b9\u30d1\u30e0\u3092\u9632\u3050\u3002\u6295\u7a3f\u306e\u518d\u8a66\u884c\u306f\u7d99\u7d9a\uff09\u3002"""
+    slotkey = "%s_%04d%02d%02d_%02d_%s" % (STORE_ACCOUNT or "default", dt.year, dt.month, dt.day, dt.hour, pattern)
+    try:
+        if poster.fail_notified_today(slotkey):
+            print("[NOTIFY] \u672c\u65e5\u3053\u306e\u67a0\u306e\u5931\u6557\u901a\u77e5\u306f\u9001\u4fe1\u6e08\u307f\u2192\u91cd\u8907\u901a\u77e5\u3057\u306a\u3044:", slotkey); return
+    except Exception as _e:
+        print("[NOTIFY] \u5931\u6557\u901a\u77e5\u306e\u91cd\u8907\u30c1\u30a7\u30c3\u30af\u5931\u6557(\u7d99\u7d9a):", _e)
     try:
         patja = prepare.PAT_JA.get(pattern, pattern)
     except Exception:
@@ -200,6 +207,10 @@ def _notify_post_failure(dt, pattern, cap, err):
         poster.line_notify("\n".join(lines))
     except Exception as e:
         print("LINE\u901a\u77e5\u5931\u6557(\u7d99\u7d9a):", e)
+    try:
+        poster.mark_fail_notified(slotkey)
+    except Exception as _e2:
+        print("[NOTIFY] \u5931\u6557\u901a\u77e5\u30de\u30fc\u30af\u306b\u5931\u6557(\u7d99\u7d9a):", _e2)
 
 
 def do_redo(sh, rownum, row, dt, creds):
