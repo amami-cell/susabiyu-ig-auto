@@ -560,10 +560,16 @@ def _wait_finished(B, cid, token, tries=60):
     return True   # 画像は基本すぐ。念のためタイムアウトでも公開を試みる
 
 
+_LAST_TRANSIENT_SKIP = False   # 直近のpublishが「9007=コンテナ処理未完」で見送りになったか（通知抑止に使う）
+
+
 def _media_publish_retry(B, uid, cid, token, tries=6, wait=15):
     """media_publish を叩く。コンテナ処理未完（9007 / subcode 2207027 / not ready / transient）は
     数十秒ごとに待って再試行する（動画ストーリーで「処理が終わる前に公開を叩いて9007」を解消）。
-    恒久エラーは即中断。成功でメディアID、解消しなければ '' を返す（＝今回は見送り＝枠pendingのまま）。"""
+    恒久エラーは即中断。成功でメディアID、解消しなければ '' を返す（＝今回は見送り＝枠pendingのまま）。
+    9007が最後まで解消しなかった時は _LAST_TRANSIENT_SKIP=True にし、呼び出し側が『静かに見送り（通知なし）』にできるようにする。"""
+    global _LAST_TRANSIENT_SKIP
+    _LAST_TRANSIENT_SKIP = False
     for i in range(tries):
         p = req.post(f"{B}/{uid}/media_publish", data={"creation_id": cid, "access_token": token}).json()
         if "error" not in p:
@@ -573,11 +579,14 @@ def _media_publish_retry(B, uid, cid, token, tries=6, wait=15):
         msg = (err.get("error_user_msg") or err.get("message") or "").lower()
         not_ready = (code == 9007 or sub == 2207027 or err.get("is_transient")
                      or "not ready" in msg or "not available" in msg)
-        if not_ready and i < tries - 1:
-            print("[POST] publish 未完(9007 not ready)→%ds待って再試行 %d/%d" % (wait, i + 1, tries))
-            time.sleep(wait); continue
+        if not_ready:
+            if i < tries - 1:
+                print("[POST] publish 未完(9007 not ready)→%ds待って再試行 %d/%d" % (wait, i + 1, tries))
+                time.sleep(wait); continue
+            print("[POST] publish 9007が解消せず（コンテナ処理未完）→ 今回は静かに見送り（次の起動で再試行）")
+            _LAST_TRANSIENT_SKIP = True
+            return ""
         print("[POST] publish ERROR:", err); return ""
-    print("[POST] publish 9007が解消せず（コンテナ処理未完）→ 今回は見送り（次の起動で再試行）")
     return ""
 
 
@@ -668,6 +677,8 @@ def line_notify(text):
         print("[LINE]", e)
 
 def post(media, is_video, phrase="", slot="", pattern="", account=""):
+    global _LAST_TRANSIENT_SKIP
+    _LAST_TRANSIENT_SKIP = False
     # account 未指定（既定＝三条）は従来どおり fresh_token()（挙動不変）。
     # account 指定時は店舗別トークン（IG_ACCESS_TOKEN_<ACCOUNT> / AcctTokens）で投稿。
     token = fresh_token_for(account) if account else fresh_token()
@@ -685,6 +696,10 @@ def post(media, is_video, phrase="", slot="", pattern="", account=""):
         line_notify(f"[自動投稿] {kind}を投稿しました\n{phrase}")
         record_history(slot, pattern, is_video, pid, url)
         return True
+    if _LAST_TRANSIENT_SKIP:
+        # 9007=コンテナ処理未完。失敗ではなく一時的な未完なので通知せず静かに見送る（次回再試行）。
+        print("[POST] 9007未完のため今回は見送り（静かにスキップ・通知なし）")
+        return "SKIP"
     return False
 
 if __name__ == "__main__":

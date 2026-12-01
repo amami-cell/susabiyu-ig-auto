@@ -462,6 +462,8 @@ def main():
                 if fresh is not None and len(fresh) > 7 and str(fresh[7]) == "posted":
                     print("\u4ed6\u30c8\u30ea\u30ac\u30fc\u304c\u65e2\u306b\u6295\u7a3f\u6e08 -> \u30b9\u30ad\u30c3\u30d7"); return
                 ok = poster.post(media, is_video, caption, slot, pattern, account=STORE_ACCOUNT)
+                if ok == "SKIP":
+                    print("[POST] \u30b3\u30f3\u30c6\u30ca\u51e6\u7406\u672a\u5b8c(9007)\u2192\u9759\u304b\u306b\u30b9\u30ad\u30c3\u30d7\uff08\u67a0pending\u306e\u307e\u307e\u30fb\u901a\u77e5\u306a\u3057\u30fb\u6b21\u56de\u518d\u8a66\u884c\uff09"); return
                 if not ok:
                     raise RuntimeError("IG\u6295\u7a3fAPI\u304c\u5931\u6557\u3092\u8fd4\u3057\u307e\u3057\u305f")
                 posted = True
