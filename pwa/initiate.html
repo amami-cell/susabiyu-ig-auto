@@ -1222,20 +1222,43 @@ window.setComposeImg=setComposeImg;
 
 /* ====== 使い方ツアー（9ステップ） ====== */
 const TOUR=[
- '📸 SNS投稿でできること：各店の Instagram を、ポータルからまとめて動かします。①投稿状況で止まっている店を見つける ②AIの提案にOKを出す ③予約した時刻に自動で投稿、の順に使います。',
- '🧭 タブは流れの順：①投稿状況 → ②提案 → ③予約・投稿。タブ横の数字：紫＝OK待ちの提案、⏳＝AIが作成中、青＝これからの予約、赤!＝失敗、灰＝連携済み店。',
- '🏢 営業部で絞る：どのタブも、選んだ営業部の店だけになります（初期はイニシエート）。',
- '① 投稿状況：最後の投稿が🟢24時間以内／🟡3日以内／🔴4日以上／🟤35日なし。押すとその店だけ。右は14日の♥・🔖・💬の平均。7:30〜23:30の毎時30分に自動で取り直します（↻ですぐ）。',
- '② AIに提案をまとめて頼む：期間・1店あたりの本数・伝えたいことを選んで押すだけ。店の数字・媒体ページの分析・これまでの反応と文体・撮影データの写真から、AIが投稿を考えます。まとめて頼むと料金は半額、ほぼ1時間以内。画面を閉じても進みます。',
- '③ 予約・投稿：予約の時刻から5分以内に自動でInstagramに出ます。行を押すと中身が開き、今すぐ出す・直す・消すができます。失敗したものは理由が出ます。',
- '＋ 1本だけ手で作る：店・写真・文（「✨AIで3通り」も）・いつ を選んで予約か今すぐ。販促画像の編集の「📸Instagramへ」からも、ここに入ります。',
- '🔗 アカウント（本部）：店とInstagramの結びつけ。「🔗店名で自動で結ぶ」と、行ごとの「Instagramを選ぶ」。トークンは「⚙設定」（本部だけ）。',
- '⚠️ 気をつけること：ハッシュタグは1投稿5個まで。出した投稿はInstagramのアプリで直してください。予約・今すぐ出すは、本物のInstagramにそのまま出ます（このアプリはテスト中モックです）。'
+ {tab:'sns',          t:'#summary',          h:'📸 SNS投稿でできること：各店の Instagram を、ポータルからまとめて動かします。①投稿状況で止まっている店を見つける ②AIの提案にOKを出す ③予約した時刻に自動で投稿、の順に使います。'},
+ {tab:'sns',          t:'#tabs',             h:'🧭 タブは流れの順：①投稿状況 → ②提案 → ③予約・投稿。タブ横の数字：紫＝OK待ちの提案、⏳＝AIが作成中、青＝これからの予約、赤!＝失敗、灰＝連携済み店。'},
+ {tab:'sns',          t:'#deptChips',        h:'🏢 営業部で絞る：どのタブも、選んだ営業部の店だけになります（初期はイニシエート）。'},
+ {tab:'sns',          t:'#statCards',        h:'① 投稿状況：最後の投稿が🟢24時間以内／🟡3日以内／🔴4日以上／🟤35日なし。押すとその状態の店だけに絞り込み。右は14日の♥・🔖・💬の平均。7:30〜23:30の毎時30分に自動で取り直します（↻ですぐ）。'},
+ {tab:'sns',          t:'#snsTable',         h:'📅 14日のマス：1日1マスで直近14日の投稿を表示。🟩フィード／🟪ストーリーズ、2本以上は数字。マスを押すとその日の投稿をInstagramで開きます。'},
+ {tab:'sns',          t:'#btnSelectStalled', h:'✅ 提案する店を選ぶ：チェックで店を選びます。「予約も提案も無く24時間以上止まっている店」はこのボタンでまとめて選べます。選んだら「✨選んだN店の提案を作る」へ。'},
+ {tab:'sns/plan',     t:'#view-plan',        h:'② AIに提案をまとめて頼む：期間・1店あたりの本数・伝えたいことを選んで押すだけ。店の数字・媒体ページの分析・これまでの反応と文体・撮影データの写真から、AIが投稿を考えます。まとめて頼むと料金は半額、ほぼ1時間以内。画面を閉じても進みます。'},
+ {tab:'sns/posts',    t:'#view-posts',       h:'③ 予約・投稿：予約の時刻から5分以内に自動でInstagramに出ます。行を押すと中身が開き、今すぐ出す・直す・消すができます。失敗したものは理由が出ます。'},
+ {tab:'sns/posts',    t:'#btnCompose',       h:'＋ 1本だけ手で作る：店・写真・文（「✨AIで3通り」も）・いつ を選んで予約か今すぐ。販促画像の編集の「📸Instagramへ」からも、ここに入ります。'},
+ {tab:'sns/accounts', t:'#view-accounts',    h:'🔗 アカウント（本部）：店とInstagramの結びつけ。「🔗店名で自動で結ぶ」と、行ごとの「Instagramを選ぶ」。トークンは「⚙設定」（本部だけ）。'},
+ {tab:'sns/accounts', t:'',                  h:'⚠️ 気をつけること：ハッシュタグは1投稿5個まで。出した投稿はInstagramのアプリで直してください。予約・今すぐ出すは、本物のInstagramにそのまま出ます（このアプリはテスト中モックです）。'}
 ];
 let tourI=0;
 function openTour(){ tourI=0; drawTour(); }
-function drawTour(){ const r=document.getElementById('tourRoot'); r.innerHTML=`<div class="fixed inset-0 z-[60] bg-black/50 grid place-items-center p-4" id="tourBg"><div class="bg-white rounded-2xl shadow-2xl max-w-[440px] w-full p-5"><div class="text-[11px] font-bold text-slate-400 mb-2">使い方 ${tourI+1}/9</div><div class="text-[15px] leading-7">${TOUR[tourI]}</div><div class="flex items-center gap-2 mt-4"><button onclick="closeTour()" class="text-[12px] text-slate-400">閉じる</button><div class="flex-1"></div>${tourI>0?'<button onclick="tourStep(-1)" class="text-[13px] font-semibold px-3 py-1.5 rounded-lg bg-slate-100">戻る</button>':''}<button onclick="tourStep(1)" class="text-[13px] font-bold text-white bg-[var(--btn)] px-3 py-1.5 rounded-lg">${tourI<8?'次へ':'はじめる'}</button></div></div></div>`; document.getElementById('tourBg').addEventListener('click',e=>{ if(e.target.id==='tourBg') closeTour(); }); }
-window.tourStep=d=>{ tourI+=d; if(tourI>8){ closeTour(); try{localStorage.setItem('tour:sns','1');}catch(e){} return;} drawTour(); };
+function drawTour(){
+  const step=TOUR[tourI]; const need=step.tab && location.hash.replace(/^#/,'')!==step.tab;
+  if(need){ location.hash='#'+step.tab; }   // ステップに応じてタブを自動で切り替える
+  setTimeout(()=>{
+    const r=document.getElementById('tourRoot'); const el=step.t?document.querySelector(step.t):null;
+    let hole='', dark='<div class="absolute inset-0 bg-black/55"></div>', tip='left:50%;top:50%;transform:translate(-50%,-50%);';
+    if(el){ try{ el.scrollIntoView({block:'center'}); }catch(_){}
+      const b=el.getBoundingClientRect(); const p=6; const x=b.left-p,y=b.top-p,w=b.width+p*2,h=b.height+p*2;
+      hole=`<div style="position:fixed;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,0.55);border:2px solid #fff;pointer-events:none;"></div>`;
+      dark='';
+      const tipW=440, left=Math.max(12,Math.min(x,window.innerWidth-tipW-12)); const below=y+h+12, tipH=220;
+      tip = (below+tipH<window.innerHeight) ? `left:${left}px;top:${below}px;` : `left:${left}px;top:${Math.max(12,y-tipH-8)}px;`;
+    }
+    r.innerHTML=`<div id="tourBg" class="fixed inset-0 z-[80]">${dark}${hole}
+      <div class="absolute bg-white rounded-2xl shadow-2xl w-[min(440px,92vw)] p-5" style="${tip}">
+        <div class="text-[11px] font-bold text-slate-400 mb-2">使い方 ${tourI+1}/${TOUR.length}</div>
+        <div class="text-[15px] leading-7">${step.h}</div>
+        <div class="flex items-center gap-2 mt-4"><button onclick="closeTour()" class="text-[12px] text-slate-400">閉じる</button><div class="flex-1"></div>${tourI>0?'<button onclick="tourStep(-1)" class="text-[13px] font-semibold px-3 py-1.5 rounded-lg bg-slate-100">戻る</button>':''}<button onclick="tourStep(1)" class="text-[13px] font-bold text-white bg-[var(--btn)] px-3 py-1.5 rounded-lg">${tourI<TOUR.length-1?'次へ':'はじめる'}</button></div>
+      </div></div>`;
+    document.getElementById('tourBg').addEventListener('click',e=>{ if(e.target.id==='tourBg') closeTour(); });
+  }, need?150:0);
+}
+window.tourStep=d=>{ tourI+=d; if(tourI<0)tourI=0; if(tourI>TOUR.length-1){ closeTour(); try{localStorage.setItem('tour:sns','1');}catch(e){} return;} drawTour(); };
 window.closeTour=()=>{ document.getElementById('tourRoot').innerHTML=''; };
 
 /* ====== 写真選びモーダル（5-2・compose＆提案カード共通） ====== */
