@@ -1,5 +1,5 @@
 ﻿# -*- coding: utf-8 -*-
-import os, sys, time, datetime
+import os, sys, time, datetime, json
 import requests as req
 
 try:
@@ -11,7 +11,7 @@ except Exception:
 
 IGB = "https://graph.instagram.com/v23.0"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) susabiyu-ig-bot/1.0"
-TOK_CELL = "Config!B10"; DATE_CELL = "Config!B12"; ALERT_CELL = "Config!B13"
+TOK_CELL = "Config!B10"; DATE_CELL = "Config!B12"; ALERT_CELL = "Config!B13"; FAILNOTIFY_CELL = "Config!B14"
 REFRESH_EVERY_DAYS = 7   # 20日→7日。毎週こまめに更新してトークンを長生きさせる
 HIST_TAB = "投稿履歴"
 
@@ -266,6 +266,45 @@ def alert_token_dead(detail=""):
                 body={"values": [[today]]}).execute()
         except Exception:
             pass
+
+
+def _failnotify_load(sh):
+    today = datetime.date.today().strftime("%Y-%m-%d")
+    try:
+        raw = _cell(sh, FAILNOTIFY_CELL) or ""
+        data = json.loads(raw) if raw else {}
+    except Exception:
+        data = {}
+    if data.get("date") != today:
+        data = {"date": today, "keys": []}
+    if not isinstance(data.get("keys"), list):
+        data["keys"] = []
+    return data
+
+
+def fail_notified_today(slotkey):
+    """本日この枠の『投稿失敗通知』を既に送ったか（承認シートのセルで管理）。
+    送信済みなら True＝再通知しない（毎回スパム防止）。投稿の再試行自体は別途続く。"""
+    sh = _sheets() if (HAS_G and SHEET_ID) else None
+    if not sh:
+        return False
+    return slotkey in _failnotify_load(sh)["keys"]
+
+
+def mark_fail_notified(slotkey):
+    """本日この枠は失敗通知済み、と記録する（翌日になると自動リセット）。"""
+    sh = _sheets() if (HAS_G and SHEET_ID) else None
+    if not sh:
+        return
+    data = _failnotify_load(sh)
+    if slotkey not in data["keys"]:
+        data["keys"].append(slotkey)
+    try:
+        sh.values().update(spreadsheetId=SHEET_ID, range=FAILNOTIFY_CELL, valueInputOption="RAW",
+            body={"values": [[json.dumps(data, ensure_ascii=False)]]}).execute()
+    except Exception:
+        pass
+
 
 def fresh_token(validate=True):
     base = TOKEN
