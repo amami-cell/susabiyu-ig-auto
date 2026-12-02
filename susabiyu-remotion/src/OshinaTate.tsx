@@ -1,9 +1,11 @@
 import { AbsoluteFill, Img, Audio, staticFile, useCurrentFrame, interpolate, Easing } from "remotion";
 import { loadFont } from "@remotion/google-fonts/ShipporiMincho";
+import { loadFont as loadBrush } from "@remotion/google-fonts/YujiSyuku";
 import { typoPhotos, typoMusic } from "./typoData";
 import { kanjiNum } from "./fit";
 
 const { fontFamily: mincho } = loadFont();
+const { fontFamily: brush } = loadBrush();
 const PAPER = "#efe7d6";
 const INK = "#2a241c";
 const SEAL = "#b4402f";
@@ -66,7 +68,7 @@ const wrapDish = (nm: string, max: number): string => {
   return nm.slice(0, best) + "\n" + nm.slice(best);
 };
 
-export const OshinaTate: React.FC<{ storeName?: string; handle?: string; region?: string; regionScale?: number; nameSize?: number; nameWrap?: number }> = ({ storeName = "すさび湯 河原町三条店", handle = "@susabiyu_sanjyo", region = "京都・河原町三条", regionScale = 1, nameSize = 40, nameWrap = 0 }) => {
+export const OshinaTate: React.FC<{ storeName?: string; handle?: string; region?: string; regionScale?: number; nameSize?: number; nameWrap?: number; tail?: string; tailText?: string; tailLogo?: string }> = ({ storeName = "すさび湯 河原町三条店", handle = "@susabiyu_sanjyo", region = "京都・河原町三条", regionScale = 1, nameSize = 40, nameWrap = 0, tail = "", tailText = "", tailLogo = "" }) => {
   const f = useCurrentFrame();
   const titleO = interpolate(f, [4, 20], [0, 1], clamp);
   const ruleW = interpolate(f, [12, 32], [0, 1], { ...clamp, easing: Easing.out(Easing.ease) });
@@ -108,6 +110,43 @@ export const OshinaTate: React.FC<{ storeName?: string; handle?: string; region?
           </div>
         );
       })}
+
+      {/* 空きコマ（写真が奇数で最後の1枠が余る時）に、キャッチ or ロゴを差し込む。
+          tail="text"=筆文字キャッチ / "logo"=店舗ロゴ / ""=何も入れない(既定・三条は従来どおり空き)。 */}
+      {(() => {
+        const slots = ROWS * COLS;
+        if (!tail || N >= slots) return null;
+        const i = N;                       // 最初の空きコマ
+        const col = i % COLS;
+        const x = PAD + (COLS - 1 - col) * (CW + GAP);
+        const row = Math.floor(i / COLS);
+        const y = GRID_TOP + row * (CH + GAP);
+        const a = INTRO + N * STEP;         // 最後の写真の次に出る
+        const o = interpolate(f, [a, a + 18], [0, 1], clamp);
+        const s = interpolate(f, [a, a + 22], [0.9, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+        const frame: React.CSSProperties = { position: "absolute", left: x, top: y, width: CW, height: CH, opacity: o, transform: "scale(" + s + ")", borderRadius: 14, overflow: "hidden", border: "6px solid #fff", boxShadow: "0 16px 36px rgba(0,0,0,0.28)" };
+        if (tail === "logo") {
+          return (
+            <div style={{ ...frame, background: "radial-gradient(120% 100% at 30% 15%, #fdf7e8, #ece0c4)", display: "flex", alignItems: "center", justifyContent: "center", padding: 34 }}>
+              <Img src={staticFile(tailLogo || "storelogo.jpg")} style={{ width: "88%", height: "auto", objectFit: "contain", filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.18))" }} />
+            </div>
+          );
+        }
+        // text: 「昼飲み、夜サケ」を筆文字で縦2列（短冊風）に
+        const parts = (tailText || "").split(/[、,]/).map((t) => t.trim()).filter(Boolean);
+        const cols = parts.length ? parts : [tailText];
+        return (
+          <div style={{ ...frame, background: "radial-gradient(130% 120% at 28% 18%, #3c2c17 0%, #1a130b 70%)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>
+            <span style={{ fontFamily: mincho, color: GOLD, fontSize: 15, letterSpacing: 7 }}>KOMATSUBARA</span>
+            <div style={{ display: "flex", flexDirection: "row-reverse", gap: 10, alignItems: "flex-start" }}>
+              {cols.map((t, k) => (
+                <span key={k} style={{ color: "#f6ead0", fontFamily: brush, fontSize: 66, letterSpacing: 4, lineHeight: 1.08, writingMode: "vertical-rl", textShadow: "0 3px 10px rgba(0,0,0,0.55)" } as React.CSSProperties}>{t}</span>
+              ))}
+            </div>
+            <div style={{ width: 54, height: 54, marginTop: 6, borderRadius: 8, border: "3px solid " + GOLD, color: GOLD, fontFamily: mincho, fontSize: 24, display: "flex", alignItems: "center", justifyContent: "center" }}>旬</div>
+          </div>
+        );
+      })()}
 
       {/* 屋号 */}
       <div style={{ position: "absolute", bottom: 96, left: 0, width: "100%", textAlign: "center", opacity: footO }}>
