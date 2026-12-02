@@ -286,9 +286,10 @@ STORES = {
         },
         # こまつ原は「1品だけ」の回を出さない（オーナー要望）。1品フィーチャー型
         #   (taishuhito/taishushun/taishunoren) は使わず、複数品が同時に見える型だけに限定する。
-        #   oshinatate/taishutanzaku＝お品書き/短冊（複数品を一覧表示・地名対応・確認済み）、
-        #   taishukaiten＝回転レーン（全品が流れて複数品が見える）。三条の FOOD_ONLY_PATTERNS は不変＝無影響。
-        "patterns": ["oshinatate", "taishutanzaku", "taishukaiten"],
+        #   oshinatate/taishutanzaku＝お品書き/短冊（複数品を一覧表示・地名対応・レンダ確認済み）。
+        #   ※taishukaiten(回転レーン)は tempo フェッチで画像デコード不良を起こし不採用。
+        #   三条の FOOD_ONLY_PATTERNS は不変＝無影響。
+        "patterns": ["oshinatate", "taishutanzaku"],
         # 「画像」配下の非料理サブフォルダは料理として使わない（ロゴ/外観内観/音楽/集合/ドリンク）。
         #   ※「コース」は除外に入れない：こまつ原の料理カテゴリ「ランチ・コース」が部分一致で
         #     丸ごと消える（_excluded は部分一致判定）のを防ぐため。コース集合写真の単独フォルダは無い。
