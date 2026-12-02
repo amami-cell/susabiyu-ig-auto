@@ -290,6 +290,11 @@ STORES = {
         #   ※taishukaiten(回転レーン)は tempo フェッチで画像デコード不良を起こし不採用。
         #   三条の FOOD_ONLY_PATTERNS は不変＝無影響。
         "patterns": ["oshinatate", "taishutanzaku"],
+        # お品書き(oshinatate)は写真7枚＝2×4の最後の1枠が余る。そこに「昼飲み、夜サケ」を
+        #   筆文字の“木目抜き”で入れる（札/枠/周辺文字なし＝フォントだけ）。木目素材=public/komatsu_wood.jpg。
+        "oshina_tail": "text",
+        "oshina_tail_text": "昼飲み、夜サケ",
+        "oshina_tail_wood": "komatsu_wood.jpg",
         # 「画像」配下の非料理サブフォルダは料理として使わない（ロゴ/外観内観/音楽/集合/ドリンク）。
         #   ※「コース」は除外に入れない：こまつ原の料理カテゴリ「ランチ・コース」が部分一致で
         #     丸ごと消える（_excluded は部分一致判定）のを防ぐため。コース集合写真の単独フォルダは無い。
@@ -393,6 +398,13 @@ def render_props(store):
         #   既定 40 / 0（=折り返さない）＝他店は従来どおり。長い料理名の店だけ縮小＋折返しする。
         "nameSize": store.get("dish_name_size", 40),
         "nameWrap": store.get("dish_name_wrap", 0),
+        # お品書き(OshinaTate)で写真が奇数＝最後の1枠が余る時に差し込む内容。
+        #   tail="text"=筆文字キャッチを木目抜きで（札/枠/周辺文字なし）／"logo"=店舗ロゴ／""=空きのまま。
+        #   既定 "" ＝他店(三条等)は従来どおり空き＝無影響。tailWood は木目抜きに使うpublic画像。
+        "tail": store.get("oshina_tail", ""),
+        "tailText": store.get("oshina_tail_text", ""),
+        "tailLogo": store.get("oshina_tail_logo", ""),
+        "tailWood": store.get("oshina_tail_wood", ""),
     }
 
 
