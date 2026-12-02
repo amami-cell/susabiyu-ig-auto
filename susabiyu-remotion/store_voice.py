@@ -683,6 +683,85 @@ def _why(stats):
     return out
 
 
+# ── 全店共通：季節の宴会カレンダー（業態別）。月替り＋同月内でも本文が変わる。 ──
+#   店ごとに書き分けず、季節の訴求(_SEASON)×業態の売り(_BIZ_BANQUET)から決定論で生成する。
+#   こまつ原は自前 "banquet" を持つので下記は使わない（上書き）。ndanda は絵文字を外して使う。
+_SEASON = {
+    1:  ("新年会",        "新年のお集まり・新年会のご予約を承ります", ["#新年会"]),
+    2:  ("鍋の宴",        "寒い季節は、あたたかい鍋とお酒で温まる宴を", ["#鍋"]),
+    3:  ("歓送迎会",      "異動・卒業の季節、送別会・歓迎会のご予約を承ります", ["#歓送迎会"]),
+    4:  ("歓迎会・お花見", "新生活の歓迎会や、お花見帰りの一席にどうぞ", ["#歓迎会", "#お花見"]),
+    5:  ("初夏の宴",      "新生活がひと段落、仲間と初夏の一杯はいかがですか", ["#歓迎会"]),
+    6:  ("気軽に一杯",    "雨の季節も、ふらっと気軽に一杯どうぞ", ["#飲み会"]),
+    7:  ("暑気払い",      "暑い日は、冷たい一杯で暑気払いの宴を", ["#暑気払い"]),
+    8:  ("夏の宴・お盆",  "夏の打ち上げやお盆の集まりに、ぜひ", ["#夏の宴"]),
+    9:  ("実りの秋",      "秋の味覚で、ちょっと一献いかがですか", ["#秋の味覚"]),
+    10: ("秋の宴",        "秋の夜長は、お酒とおつまみでゆっくりと", ["#秋の宴"]),
+    11: ("忘年会（早割）", "忘年会シーズン、ご予約はお早めにどうぞ", ["#忘年会"]),
+    12: ("忘年会",        "年末のご宴会のご予約を承っております", ["#忘年会"]),
+}
+_BIZ_BANQUET = {
+    "izakaya":   (["#宴会", "#大衆酒場"],       ["自慢の料理とお酒で、わいわい楽しい夜に🍻", "旬の一品からお酒まで、気軽に盛り上がれます🍻"]),
+    "sushi":     (["#宴会", "#寿司"],           ["新鮮なネタの盛り合わせとお酒で、みんなでワイワイ🍣", "握りたてのお寿司と一杯で、楽しい一席を🍣"]),
+    "french":    (["#ワイン", "#ビストロ"],      ["本格フレンチとワインで乾杯、取り分けて楽しめます🥂", "料理とワインで、ちょっと贅沢なご宴会を🍷"]),
+    "craftbeer": (["#クラフトビール", "#ビール"], ["樽生クラフトビールの飲み比べとおつまみで🍺", "お好みの一杯と料理で、乾杯のひとときを🍺"]),
+}
+_BANQUET_CLOSE = ["少人数から団体様まで、お気軽にご相談ください。",
+                  "人気の日程から埋まります、ご予約はお早めに。"]
+# カフェ・スイーツ業態は宴会ではなく「季節の新作スイーツ」で回す。
+_CAFE_SEASON = {
+    1:  ("新春スイーツ",        "新しい年の始まりに、甘いごほうびはいかがですか🍰"),
+    2:  ("冬のあったかスイーツ", "寒い日は、あたたかいドリンクとスイーツでほっと☕"),
+    3:  ("春の新作スイーツ",     "春の新作スイーツが登場、お花見帰りにもどうぞ🌸"),
+    4:  ("いちごスイーツ",       "旬のいちごを使った、春のスイーツはいかが🍓"),
+    5:  ("初夏のひんやり",       "だんだん暑い季節、ひんやりスイーツで一息を🍨"),
+    6:  ("梅雨のカフェ時間",     "雨の日は、カフェでゆっくりスイーツ時間を☕"),
+    7:  ("夏のひんやりパフェ",   "暑い夏は、ひんやり冷たいパフェでクールダウン🍧"),
+    8:  ("真夏のごほうび",       "夏のお出かけ帰りに、冷たいスイーツでひと休み🍨"),
+    9:  ("実りの秋スイーツ",     "秋の味覚を使った、季節のスイーツが登場🌰"),
+    10: ("ハロウィンスイーツ",   "秋の夜長に、見た目も楽しい季節のスイーツを🎃"),
+    11: ("温かいデザート",       "肌寒い季節は、あたたかいデザートとドリンクで☕"),
+    12: ("クリスマススイーツ",   "一年のごほうびに、華やかな季節のスイーツを🎄"),
+}
+
+def _banquet_for(kind, mon):
+    """業態×月 → (表示ラベル, [本文2種], [タグ])。cafeは季節スイーツ、それ以外は宴会。"""
+    if kind == "cafe":
+        lab, lead = _CAFE_SEASON.get(mon) or _CAFE_SEASON[12]
+        pool = [lead + "\nこだわりのドリンクと一緒にどうぞ☕\nお買い物の合間に、ほっとひと息を。",
+                lead + "\nお気に入りの一杯と、ゆっくりカフェ時間を☕\nおひとりでも、気軽にお立ち寄りください。"]
+        return ("季節のスイーツ（%s）" % lab, pool, ["#スイーツ", "#カフェ", "#季節限定"])
+    btags, bizlines = _BIZ_BANQUET.get(kind) or _BIZ_BANQUET["izakaya"]
+    lab, lead, stags = _SEASON.get(mon) or _SEASON[12]
+    pool = [lead + "。\n" + bizlines[0] + "\n" + _BANQUET_CLOSE[0],
+            lead + "。\n" + bizlines[1] + "\n" + _BANQUET_CLOSE[1]]
+    return ("宴会・予約（%s）" % lab, pool, (stags + btags)[:3])
+
+# 各店の業態（VOICEに明示プロファイルがある店）。FALLBACK店は FALLBACK[suf][0] を使う。
+STORE_KIND = {
+    "susabiyu": "sushi", "sannomiya": "sushi", "karasuma": "sushi", "sanjo": "sushi",
+    "taishusushi": "sushi", "temmabashi": "sushi", "shinjuku": "sushi", "kabukicho": "sushi",
+    "gifuyatenjin": "izakaya", "gifuya": "izakaya", "hiyoko": "izakaya", "kumatori": "izakaya",
+    "arata": "izakaya", "ndanda": "izakaya", "taidai": "izakaya", "tanukiya": "izakaya", "chachan": "izakaya",
+    "nagagutsu": "french", "gold": "french", "goldohatsu": "french", "goldyokohama": "french", "goldporta": "french",
+    "umami": "craftbeer", "lucua": "cafe", "kadoma": "cafe",
+}
+
+_EMOJI_RE = None
+def _strip_emoji(s):
+    import re as _re
+    global _EMOJI_RE
+    if _EMOJI_RE is None:
+        _EMOJI_RE = _re.compile("[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF←-⇿⬀-⯿️☀-⛿☀♨]")
+    return _re.sub(_EMOJI_RE, "", s).replace("  ", " ")
+
+def _store_kind(suf):
+    if suf in STORE_KIND:
+        return STORE_KIND[suf]
+    fb = FALLBACK.get(suf)
+    return fb[0] if fb else "izakaya"
+
+
 def build(suf, store_name, stats, count, start_dt, slots, id_prefix):
     """店の声プロファイルから count 本（投稿 count-1 ＋ストーリー1）の提案を作る。
     返り値は initiate_monitor の items 形（id/at/kind/theme/why/caption/photoName/thumb/mark/booked）。"""
@@ -697,13 +776,15 @@ def build(suf, store_name, stats, count, start_dt, slots, id_prefix):
         order = list(THEME_ORDER)
         if _mon() in (11, 12):
             order = ["忘年会", "看板", "席個室", "忘年会", "口コミ", "営業ランチ"]
-    banquet = prof.get("banquet")
+    banquet = prof.get("banquet")   # 自前(こまつ原)優先。無ければ業態別の共通カレンダーを使う。
+    kind = _store_kind(suf)
     feed_hour = slots[len(slots) // 2] if slots else 18
     lunch_hour = slots[0] if slots else 11
     # ストーリーは約6本に1本（＝毎週1本）。4本目・10本目…の位置に置き、残りは投稿。
     items = []
     bi = 0  # body rotation per theme
     si = 0  # story rotation
+    qi = 0  # 宴会(季節)枠の文面ローテ＝宴会が回るたびに2種を交互に出す
     for i in range(count):
         at = (start_dt + datetime.timedelta(days=i)).replace(
             hour=(lunch_hour if i % 2 == 0 else feed_hour), minute=0, second=0, microsecond=0)
@@ -716,12 +797,19 @@ def build(suf, store_name, stats, count, start_dt, slots, id_prefix):
                           "caption": cap, "photoName": "", "thumb": "", "mark": "", "booked": False})
             continue
         theme = order[i % len(order)]
-        if theme == "宴会" and banquet:
-            # 季節の宴会（月→文面）。同じ月でも bi ローテで文面が変わる＝毎回同じにならない。
-            label, pool, btags = banquet.get(_mon()) or banquet.get(12)
-            body = pool[bi % len(pool)]
+        if theme in ("宴会", "忘年会"):
+            # 宴会枠は全店で季節替り。こまつ原は自前banquet、他店は業態別の共通カレンダー。
+            #   同じ月でも bi ローテで文面(2種)が入れ替わる＝毎回同じにならない。
+            if banquet:
+                label, pool, btags = banquet.get(_mon()) or banquet.get(12)
+                theme_disp = "宴会・予約（%s）" % label
+            else:
+                theme_disp, pool, btags = _banquet_for(kind, _mon())
+            body = pool[qi % len(pool)]
+            qi += 1
+            if suf == "ndanda":   # 絵文字なし運用の店
+                body = _strip_emoji(body)
             ttags = list(btags)[:3]
-            theme_disp = "宴会・予約（%s）" % label
         else:
             bodies = prof["bodies"].get(theme) or prof["bodies"].get("看板")
             body = bodies[bi % len(bodies)]
