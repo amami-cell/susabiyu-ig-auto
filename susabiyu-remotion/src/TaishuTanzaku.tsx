@@ -74,7 +74,7 @@ const wrapDish = (nm: string, max: number): string => {
   return nm.slice(0, best) + "\n" + nm.slice(best);
 };
 
-export const TaishuTanzaku: React.FC<{ storeName?: string; handle?: string; region?: string; regionScale?: number; nameSize?: number; nameWrap?: number }> = ({ storeName = "すさび湯三条", handle = "@susabiyu_sanjyo", region = "京都・河原町三条", regionScale = 1, nameSize = 40, nameWrap = 0 }) => {
+export const TaishuTanzaku: React.FC<{ storeName?: string; handle?: string; region?: string; regionScale?: number; nameSize?: number; nameWrap?: number; tail?: string; tailText?: string; tailWood?: string }> = ({ storeName = "すさび湯三条", handle = "@susabiyu_sanjyo", region = "京都・河原町三条", regionScale = 1, nameSize = 40, nameWrap = 0, tail = "", tailText = "", tailWood = "" }) => {
   const f = useCurrentFrame();
   const titleO = interpolate(f, [4, 18], [0, 1], clamp);
   const titleS = interpolate(f, [4, 14], [1.7, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
@@ -130,6 +130,41 @@ export const TaishuTanzaku: React.FC<{ storeName?: string; handle?: string; regi
           </div>
         );
       })}
+
+      {/* 空きコマ（写真が奇数で最後の1枠が余る時）に、キャッチを“フォントだけ・木目抜き”で差し込む。
+          お品書き(OshinaTate)と同一仕様。tail="text"時のみ・既定""は空き（三条は従来どおり）。
+          木壁の暗い地なので、読みやすさ用に淡い光彩を足す。 */}
+      {(() => {
+        if (tail !== "text") return null;
+        const slots = ROWS * COLS;
+        if (N >= slots) return null;
+        const i = N;
+        const col = i % COLS;
+        const x = PAD + (COLS - 1 - col) * (CW + GAP);
+        const row = Math.floor(i / COLS);
+        const y = GRID_TOP + row * (CH + GAP);
+        const a = INTRO + N * STEP;
+        const o = interpolate(f, [a, a + 12], [0, 1], clamp);
+        const s = interpolate(f, [a, a + 14], [1.4, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+        const parts = (tailText || "").split(/[、,]/).map((t) => t.trim()).filter(Boolean);
+        const cols = parts.length ? parts : [tailText];
+        const woodSrc = staticFile(tailWood || "storelogo.jpg");
+        return (
+          <div style={{ position: "absolute", left: x, top: y, width: CW, height: CH, opacity: o, transform: "scale(" + s + ")", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ display: "flex", flexDirection: "row-reverse", gap: 18 }}>
+              {cols.map((t, k) => (
+                <span key={k} style={{
+                  fontFamily: fude, fontSize: 118, letterSpacing: 2, lineHeight: 1.0, writingMode: "vertical-rl",
+                  backgroundImage: "url(" + woodSrc + ")", backgroundSize: "180% auto", backgroundPosition: "center",
+                  WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent",
+                  WebkitTextStroke: "1px rgba(30,18,6,0.5)",
+                  filter: "drop-shadow(0 0 10px rgba(0,0,0,0.6)) drop-shadow(0 2px 4px rgba(0,0,0,0.5)) drop-shadow(0 0 2px rgba(255,245,225,0.5))",
+                } as React.CSSProperties}>{t}</span>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 屋号 */}
       <div style={{ position: "absolute", bottom: 78, left: 0, width: "100%", textAlign: "center", opacity: footO }}>
