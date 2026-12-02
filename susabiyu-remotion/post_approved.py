@@ -213,6 +213,39 @@ def _notify_post_failure(dt, pattern, cap, err):
         print("[NOTIFY] \u5931\u6557\u901a\u77e5\u30de\u30fc\u30af\u306b\u5931\u6557(\u7d99\u7d9a):", _e2)
 
 
+def _cap_video_size(path, limit_mb=18):
+    """投稿動画がjsDelivrの配信上限(約20MB)を超えると403で配信できず投稿が失敗する。
+    超えていたら解像度・尺はそのまま、ビットレートだけ落として確実に収める
+    （ストーリー用途なので体感画質の差はほぼ無い）。失敗しても元ファイルのまま継続。"""
+    import subprocess, json as _json
+    try:
+        sz = os.path.getsize(path)
+    except Exception:
+        return
+    if sz <= limit_mb * 1024 * 1024:
+        return
+    dur = 30.0
+    try:
+        out = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                       "-of", "json", path])
+        dur = max(float(_json.loads(out)["format"]["duration"]), 1.0)
+    except Exception:
+        pass
+    target = int(limit_mb * 8 * 1024 * 1024 * 0.86 / dur)   # bps。音声分の余白を見て0.86掛け
+    tmp = path + ".cap.mp4"
+    try:
+        subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", path,
+                               "-c:v", "libx264", "-b:v", str(target),
+                               "-maxrate", str(int(target * 1.25)), "-bufsize", str(int(target * 2)),
+                               "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                               "-c:a", "aac", "-b:a", "128k", tmp])
+        os.replace(tmp, path)
+        print("[RENDER] 20MB超のため再エンコードで圧縮: %.1fMB -> %.1fMB"
+              % (sz / 1048576.0, os.path.getsize(path) / 1048576.0))
+    except Exception as e:
+        print("[RENDER] サイズ圧縮に失敗(継続):", e)
+
+
 def do_redo(sh, rownum, row, dt, creds):
     """1件の作り直しを実行。上限到達なら現内容で確定(pending)。main/scan共用。"""
     def col(n):
@@ -452,7 +485,8 @@ def main():
             if not posted:
                 run("python " + fetch + cf)
                 if is_video:
-                    run("npx remotion render " + comp + " out/post.mp4 --crf 18 --timeout 120000 --concurrency 1" + PROPS_ARG)
+                    run("npx remotion render " + comp + " out/post.mp4 --crf 23 --timeout 120000 --concurrency 1" + PROPS_ARG)
+                    _cap_video_size("out/post.mp4")   # 20MB超はjsDelivr 403で配信不可→確実に20MB未満へ収める
                 else:
                     run("npx remotion still " + comp + " out/post.png" + PROPS_ARG)
                 if DRY:
