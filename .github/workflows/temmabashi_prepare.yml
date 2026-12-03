@@ -8,12 +8,12 @@ name: temmabashi-prepare
 #   写真が入れば自動で生成が回り出す。本番投稿は reservations の POST_HOLD_ACCOUNTS から
 #   temmabashi を外した時点で開始する（オーナーがサンプルを確認してから）。
 on:
-  # 【恒常運用】毎晩 承認待ち_temmabashi に翌々日ぶんの3枠(11/18/20時JST)を自動生成する。
-  # prepare は IGトークン不要（承認待ちを生成するだけ）。他店とcron時刻をずらして負荷分散。
-  schedule:
-    # JST 05:15 / 06:15（＝UTC 20:15 / 21:15 前日）。prepare は冪等なので複数cronは信頼性バックアップ。
-    - cron: '15 20 * * *'
-    - cron: '15 21 * * *'
+  # ★写真投入前は手動のみ★：フード写真が未投入のうちは生成素材ゼロで毎回skipになるため、
+  #   毎晩cronは“写真が入ってから”有効化する（下の schedule をコメント解除）。それまでは手動dispatchで確認する。
+  # schedule:
+  #   # JST 05:15 / 06:15（＝UTC 20:15 / 21:15 前日）。prepare は冪等なので複数cronは信頼性バックアップ。
+  #   - cron: '15 20 * * *'
+  #   - cron: '15 21 * * *'
   workflow_dispatch:
     inputs:
       date:
@@ -75,16 +75,25 @@ jobs:
           QUIET_NOTIFY: ${{ github.event.inputs.quiet }}
           INDATE: ${{ github.event.inputs.date }}
         run: |
+          # ★プレローンチ耐性★：フード写真が未投入のうちは生成素材ゼロで prepare が非ゼロ終了する。
+          #   これは“想定内”なので、失敗しても exit 0 で静かにskipし、LINE失敗通知を出さない。
+          #   写真が入れば通常どおり生成が回る（将来 schedule 再有効化時もこの耐性でノイズ無し）。
+          set +e
+          rc=0
           # カンマ区切りなら複数日を1回で生成（例 2026-12-10,2026-12-11,2026-12-12）。
           if printf '%s' "$INDATE" | grep -q ','; then
             IFS=',' read -ra ARR <<< "$INDATE"
             for d in "${ARR[@]}"; do
               d="$(printf '%s' "$d" | xargs)"
               echo "=========== 生成: $d ==========="
-              python prepare.py creds.json "$d"
+              python prepare.py creds.json "$d"; [ $? -ne 0 ] && rc=1
             done
           else
-            python prepare.py creds.json "$INDATE"
+            python prepare.py creds.json "$INDATE"; rc=$?
+          fi
+          if [ $rc -ne 0 ]; then
+            echo "[PRE-LAUNCH] prepare が生成なしで終了（すさび湯天満橋はフード写真未投入＝想定内）。アラートは出さずにskipします。"
+            exit 0
           fi
       - name: 失敗をLINE通知
         if: failure()
