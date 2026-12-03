@@ -457,9 +457,13 @@ def build_proposals(sid_ui, suf, stats, posts):
                     if _is_enkai and _enkai:
                         # 当月の宴会カード→無ければ先頭。客席/コース写真で宴会テーマを後押し。
                         _d = next((e for e in _enkai if e.get("month") == _mon_now), _enkai[0])
-                    elif _is_seki and _seki:
-                        # 席・個室テーマ→内観(客席)写真の席カードを巡回で割り当てる。
-                        _d = _seki[_si % len(_seki)]; _si += 1
+                    elif _is_seki:
+                        # 席・個室テーマ→内観(客席)写真の席カード。内観が無ければ“写真なし”にして
+                        #   料理を出さない（席個室に料理が当たる事故を防ぐ＝ユーザー指摘の修正）。
+                        if _seki:
+                            _d = _seki[_si % len(_seki)]; _si += 1
+                        else:
+                            _d = None
                     elif _designs:
                         _d = _designs[_di % len(_designs)]; _di += 1
                     else:
