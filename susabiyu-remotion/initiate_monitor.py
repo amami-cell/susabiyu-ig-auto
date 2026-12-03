@@ -38,6 +38,7 @@ STORE_MAP = [
     ("chachan",      "chachan"),
     ("tanukiya",     "tanukiya"),
     ("shinjuku",     "shinjuku"),
+    ("temmabashi",   "temmabashi"),
     ("gifuya",       "gifuya"),
     ("goldohatsu",   "goldohatsu"),
     ("sannomiya",    "sannomiya"),
