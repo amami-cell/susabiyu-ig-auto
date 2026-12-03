@@ -312,6 +312,37 @@ STORES = {
         "slots_holiday": [11, 18, 20],
         "slots_weekday": [11, 18, 20],
     },
+    # ── すさび湯 天満橋店（大阪・天満橋／寿司・大衆酒場）。三条/梅田本店と同じ和の大衆 food-only 方式 ──
+    #   IGアカウント @susabiyu_tenmabashi（トークン＝Secret IG_ACCESS_TOKEN_TEMMABASHI・登録済み）。
+    #   ※画像フォルダ「すさび湯 天満橋 画像」は構成のみでフード写真が未投入のため、
+    #     写真が入るまで prepare は実質no-op（素材ゼロ＝生成しない）。投稿は reservations の
+    #     READY/HOLD ガードで安全にスキップ。写真投入→生成→承認→HOLD解除で本番化する。
+    "temmabashi": {
+        "account": "temmabashi",
+        "store_name": "すさび湯 天満橋店",
+        "handle": "@susabiyu_tenmabashi",
+        "region": "大阪・天満橋",
+        "sheet_id": SANJO_SHEET_ID,       # 同一スプレッドシートを接尾辞タブで共用
+        "tab_suffix": "_temmabashi",
+        "folders": {
+            # 「すさび湯 天満橋 画像」フォルダ（配下 フード/ドリンク/外観内観/コース/ロゴ の2階層）。
+            #   food_flat=True の再帰収集でフード配下を拾い、非料理カテゴリは exclude_cats で除外。
+            "food": "1g3gUv20c_KPw9m-WGNg7RnCXzMpvGsJk",
+            # 天満橋は音楽フォルダ未整備のため、無音回避で暫定的にぎふやBGMを間借り（曲が入ったら差し替え）。
+            "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_",
+            "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_",
+        },
+        # 和の大衆 food-only（他店フォルダ混入ゼロ・region prop 対応の複数品型を含む）。
+        "patterns": ["oshinatate", "taishutanzaku", "taishuhito", "taishushun", "taishunoren", "noren"],
+        # 「画像」配下の非料理サブフォルダは料理として使わない。
+        "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
+        "food_flat": True,                # 「画像」直下は フード/ドリンク… のサブ構成＝再帰収集
+        "phrases_file": "phrases_type_sushi.json",   # 専用文言が無いので寿司業態テンプレを使用
+        "fallback_phrase": "天満橋の夜は、すさび湯で一貫。",
+        "pwa_url": "https://amami-cell.github.io/susabiyu-media/app/temmabashi.html",
+        "slots_holiday": [11, 18, 20],
+        "slots_weekday": [11, 18, 20],
+    },
 }
 
 # fetch_*.py が読む Drive フォルダ環境変数（未設定なら各スクリプトの既定＝三条）。
