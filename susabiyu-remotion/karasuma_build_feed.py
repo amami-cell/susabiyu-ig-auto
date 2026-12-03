@@ -191,6 +191,8 @@ def main():
 
     items = []
     seen = set()
+    os.makedirs(os.path.join(OUT_DIR, "ph"), exist_ok=True)
+    _photos = []   # 確認アプリの写真ピッカー用（料理の実サムネ）
     n = 0
     for f in imgs:
         name = _clean(f["name"])
@@ -205,6 +207,18 @@ def main():
         while not done:
             _, done = dl.next_chunk()
         buf.close()
+        try:   # 写真ピッカー用：料理の実サムネ(360webp)＋投稿用フル(<=1080jpg)
+            _im = Image.open(local).convert("RGB")
+            _ff = _im.copy()
+            if max(_ff.size) > 1080:
+                _ff.thumbnail((1080, 1350), Image.LANCZOS)
+            _ff.save(os.path.join(OUT_DIR, "ph", "food_%03d.jpg" % n), "JPEG", quality=86)
+            _th = _im.copy(); _th.thumbnail((360, 450), Image.LANCZOS)
+            _th.save(os.path.join(OUT_DIR, "ph", "food_%03d.webp" % n), "WEBP", quality=72, method=6)
+            _photos.append({"name": name, "thumb": "ph/food_%03d.webp" % n,
+                            "full": "ph/food_%03d.jpg" % n, "cat": "料理"})
+        except Exception:
+            pass
         for suffix, design_default in (("j", fd.FONT_TATE_J), ("k", fd.FONT_TATE_K)):
             key = "feed_%03d_%s" % (n, suffix)
             jpg = os.path.join(OUT_DIR, key + ".jpg")
@@ -234,7 +248,9 @@ def main():
     feed = {"items": items, "count": len(items)}
     with open(os.path.join(OUT_DIR, "feed.json"), "w", encoding="utf-8") as fh:
         json.dump(feed, fh, ensure_ascii=False, indent=1)
-    print("[KARASUMA][BUILD] %d料理 -> %d画像 / %s" % (n, len(items), OUT_DIR))
+    with open(os.path.join(OUT_DIR, "photos.json"), "w", encoding="utf-8") as fh:
+        json.dump({"store": "karasuma", "cats": {"料理": _photos}}, fh, ensure_ascii=False, indent=1)
+    print("[KARASUMA][BUILD] %d料理 -> %d画像 / photos.json 料理=%d / %s" % (n, len(items), len(_photos), OUT_DIR))
 
 
 if __name__ == "__main__":
