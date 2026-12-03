@@ -137,6 +137,24 @@ function P_ENKAI(img, label) {
  <img class="logo sh" src="${LOGO}"></div>`;
 }
 
+// 席・個室カード：内観(客席)写真＋「席・個室のご案内」。②提案の席個室テーマに割り当てる（theme=席）。
+//   料理ではなく店内写真を主役にするのが肝（席個室に料理が出る事故を無くす）。
+function P_SEKI(img) {
+  return HEAD + `<style>.sh{filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+.scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.30)0%,rgba(0,0,0,0)32%,rgba(0,0,0,0)50%,rgba(0,0,0,.66)100%)}
+.loc{position:absolute;top:46px;right:48px;writing-mode:vertical-rl;font-family:'Mb';font-weight:700;font-size:60px;letter-spacing:5px}
+.lab{position:absolute;left:58px;bottom:226px;font-family:'G';font-weight:900;font-size:150px;line-height:.98;border-bottom:10px solid #d8b25a;padding-bottom:12px}
+.sub{position:absolute;left:62px;bottom:154px;font-family:'Mb';font-weight:700;font-size:56px;letter-spacing:2px}
+.note{position:absolute;left:62px;bottom:98px;font-family:'Mb';font-weight:700;font-size:40px;letter-spacing:1px;opacity:.95}
+.logo{position:absolute;right:46px;bottom:60px;width:360px}</style>
+<div class=stage><img class=cover src="${img}"><div class=scrim></div>
+ <div class="loc sh">大阪・梅田</div>
+ <div class="lab sh">席・個室</div>
+ <div class="sub sh">ゆったり寛げるお席をご用意</div>
+ <div class="note sh">カウンター・テーブル・個室／ご予約承ります</div>
+ <img class="logo sh" src="${LOGO}"></div>`;
+}
+
 (async () => {
   const feedPath = path.join(DIR, 'feed.json');
   const feed = JSON.parse(fs.readFileSync(feedPath, 'utf8'));
@@ -157,11 +175,15 @@ function P_ENKAI(img, label) {
     if (!fs.existsSync(src)) { console.log('[FD] 写真なしスキップ', img); miss++; continue; }
     // 宴会カード（theme=宴会）＝季節見出しの専用デザイン。出力名は fd_enkai_<month>.jpg で衝突回避。
     const isEnkai = it.theme === '宴会';
+    const isSeki = it.theme === '席';
     let html, outName;
     if (isEnkai) {
       const lab = ENKAI_SEASON[it.month] || '忘年会';
       html = P_ENKAI('file://' + src, lab);
       outName = 'fd_' + (it.enkai || ('enkai_' + (it.month || 'x'))) + '.jpg';
+    } else if (isSeki) {
+      html = P_SEKI('file://' + src);
+      outName = 'fd_' + (it.seki || ('seki_' + (h(src) % 90))) + '.jpg';
     } else {
       const pat = (h(slug + 'p') % 5) + 1; dist[pat]++;
       html = PATS[pat - 1]('file://' + src, it.name || '', slug);
