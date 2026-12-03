@@ -344,7 +344,7 @@ STORES = {
     "kabukicho": {
         "account": "kabukicho",
         "store_name": "すさび湯 歌舞伎町店",
-        "handle": "",                     # IGハンドル未確認（トークン登録時に設定）。空＝屋号下は地名のみ表示
+        "handle": "@susabiyu_kabukicho",  # tokencheck で確認（IG_ACCESS_TOKEN_KABUKICHO 登録済み）
         "region": "東京・歌舞伎町",
         "sheet_id": SANJO_SHEET_ID,
         "tab_suffix": "_kabukicho",
@@ -363,7 +363,7 @@ STORES = {
     "shinjuku": {
         "account": "shinjuku",
         "store_name": "すさび湯 新宿東口店",
-        "handle": "",                     # IGハンドル未確認（トークン登録時に設定）
+        "handle": "@susabiyu.shinjyuku",  # tokencheck で確認（IG_ACCESS_TOKEN_SHINJUKU 登録済み）
         "region": "東京・新宿東口",
         "sheet_id": SANJO_SHEET_ID,
         "tab_suffix": "_shinjuku",
