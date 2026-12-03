@@ -116,6 +116,27 @@ function P5(img, name, slug) {
 }
 const PATS = [P1, P2, P3, P4, P5];
 
+// 宴会カード：鍋/コース写真＋季節の大見出し（新年会/歓送迎会/忘年会…）＋大衆食堂ロゴ。
+//   ②提案の宴会テーマに割り当てる専用デザイン（theme=宴会 の item だけ使う）。
+const ENKAI_SEASON = { 1: '新年会', 2: '鍋の宴', 3: '歓送迎会', 4: '歓迎会', 5: '初夏の宴', 6: '気軽に一杯',
+  7: '暑気払い', 8: '夏の宴', 9: '実りの秋', 10: '秋の宴', 11: '忘年会', 12: '忘年会' };
+function P_ENKAI(img, label) {
+  const fs_ = label.length >= 4 ? 150 : 188;
+  return HEAD + `<style>.sh{filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
+.scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.30)0%,rgba(0,0,0,0)32%,rgba(0,0,0,0)50%,rgba(0,0,0,.66)100%)}
+.loc{position:absolute;top:46px;right:48px;writing-mode:vertical-rl;font-family:'Mb';font-weight:700;font-size:60px;letter-spacing:5px}
+.lab{position:absolute;left:58px;bottom:226px;font-family:'G';font-weight:900;font-size:${fs_}px;line-height:.98;border-bottom:10px solid #d8b25a;padding-bottom:12px}
+.sub{position:absolute;left:62px;bottom:154px;font-family:'Mb';font-weight:700;font-size:60px;letter-spacing:2px}
+.note{position:absolute;left:62px;bottom:98px;font-family:'Mb';font-weight:700;font-size:40px;letter-spacing:1px;opacity:.95}
+.logo{position:absolute;right:46px;bottom:60px;width:360px}</style>
+<div class=stage><img class=cover src="${img}"><div class=scrim></div>
+ <div class="loc sh">大阪・梅田</div>
+ <div class="lab sh">${esc(label)}</div>
+ <div class="sub sh">ご宴会のご予約承ります</div>
+ <div class="note sh">少人数〜団体様まで</div>
+ <img class="logo sh" src="${LOGO}"></div>`;
+}
+
 (async () => {
   const feedPath = path.join(DIR, 'feed.json');
   const feed = JSON.parse(fs.readFileSync(feedPath, 'utf8'));
@@ -134,8 +155,18 @@ const PATS = [P1, P2, P3, P4, P5];
     const slug = m ? m[1] : (it.slug || crypto.createHash('md5').update(it.name || img).digest('hex').slice(0, 10));
     const src = path.join(DIR, img);
     if (!fs.existsSync(src)) { console.log('[FD] 写真なしスキップ', img); miss++; continue; }
-    const pat = (h(slug + 'p') % 5) + 1; dist[pat]++;
-    const html = PATS[pat - 1]('file://' + src, it.name || '', slug);
+    // 宴会カード（theme=宴会）＝季節見出しの専用デザイン。出力名は fd_enkai_<month>.jpg で衝突回避。
+    const isEnkai = it.theme === '宴会';
+    let html, outName;
+    if (isEnkai) {
+      const lab = ENKAI_SEASON[it.month] || '忘年会';
+      html = P_ENKAI('file://' + src, lab);
+      outName = 'fd_' + (it.enkai || ('enkai_' + (it.month || 'x'))) + '.jpg';
+    } else {
+      const pat = (h(slug + 'p') % 5) + 1; dist[pat]++;
+      html = PATS[pat - 1]('file://' + src, it.name || '', slug);
+      outName = 'fd_' + slug + '.jpg';
+    }
     try {
       // file:// のサブリソース(写真/ロゴ/フォント)を読ませるため、DIR配下に一時HTMLを
       // 書いて file:// origin で goto する（setContent=about:blank だと file:// が弾かれる）。
@@ -144,10 +175,10 @@ const PATS = [P1, P2, P3, P4, P5];
       await page.goto('file://' + tmp, { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(80);
-      const out = path.join(DIR, 'fd_' + slug + '.jpg');
+      const out = path.join(DIR, outName);
       await page.screenshot({ path: out, type: 'jpeg', quality: 90 });
-      it.design = 'fd_' + slug + '.jpg';
-      it.design_id = 'q' + pat;
+      it.design = outName;
+      it.design_id = isEnkai ? 'enkai' : ('q' + ((h(slug + 'p') % 5) + 1));
       ok++;
       if (ok % 30 === 0) console.log('[FD] 焼き', ok);
     } catch (e) {
