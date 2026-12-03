@@ -96,7 +96,8 @@ def _fuda(base, lines, x, top=44, w=96, rot=-6, big_idx=None, fill=SHU):
     return ww
 
 
-def render_feed(src, out, headline, dishname, reco=False, quality=92, scheme="shu"):
+def render_feed(src, out, headline, dishname, reco=False, quality=92, scheme="shu",
+                store_label="河原町三条店", price_label="ドリンク全品170円!!"):
     col = SCHEMES.get(scheme, SHU)       # 短冊の色（色違いパターン）
     src_im = src if isinstance(src, Image.Image) else Image.open(src)
     base = _cover(src_im, W, H)          # 4:5に覆う＋照明ムラ補正（ぎふや実績の処理）
@@ -104,9 +105,11 @@ def render_feed(src, out, headline, dishname, reco=False, quality=92, scheme="sh
 
     _put_logo(base)
 
-    # 右上：縦リボン短冊2枚（見本feed1と同じ並び＝左「ドリンク全品170円!!」／右「河原町三条店」）
-    _fuda(base, ["河原町三条店"], x=W - 150, top=44, rot=-6, fill=col)
-    _fuda(base, ["ドリンク全品170円!!"], x=W - 258, top=36, rot=-6, fill=col)
+    # 右上：縦リボン短冊2枚（見本feed1と同じ並び＝左「価格キャッチ」／右「店名」）。
+    #   店名＝store_label、価格キャッチ＝price_label（店別に差し替え）。price_label 空なら店名のみ。
+    _fuda(base, [store_label], x=W - 150, top=44, rot=-6, fill=col)
+    if price_label:
+        _fuda(base, [price_label], x=W - 258, top=36, rot=-6, fill=col)
 
     draw = ImageDraw.Draw(base)
 

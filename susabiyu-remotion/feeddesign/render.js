@@ -67,7 +67,7 @@ function P1(img, name, slug) {
   return HEAD + `<style>.sh{filter:drop-shadow(0 2px 6px rgba(0,0,0,.42))}
 .hero{position:absolute;top:24px;right:40px;writing-mode:vertical-rl;font-family:'G';font-weight:900;font-size:${fs_}px;line-height:1;text-shadow:0 3px 10px rgba(0,0,0,.4)}
 .loc{position:absolute;left:132px;bottom:72px;font-family:'Noto Serif CJK JP',serif;font-weight:700;font-size:96px;border-bottom:7px solid #fff;padding-bottom:8px;text-shadow:0 2px 7px rgba(0,0,0,.5)}</style>
-<div class=stage><img class=cover src="${img}"><div class="hero sh">${esc(c)}</div><span class="loc sh">大阪/梅田</span></div>`;
+<div class=stage><img class=cover src="${img}"><div class="hero sh">${esc(c)}</div><span class="loc sh">大阪・梅田</span></div>`;
 }
 function P2(img, name, slug) {
   const rn = esc(name); const fs_ = name.length >= 9 ? 72 : 84; const tag = pick(['こまつ原名物', '梅田の味', '大衆の一品'], slug + 't');
@@ -99,7 +99,7 @@ function P4(img, name, slug) {
 .loc{position:absolute;top:44px;left:44px;background:rgba(165,78,126,.52);padding:10px 32px 16px;font-family:'Noto Serif CJK JP',serif;font-weight:700;font-size:92px;letter-spacing:2px;line-height:1.05}
 .lbox{position:absolute;right:44px;bottom:44px;background:rgba(165,78,126,.52);padding:30px 48px}
 .lbox img{width:420px;display:block}</style>
-<div class=stage><img class=cover src="${img}"><div class=loc>大阪/梅田</div><div class=lbox><img src="${LOGO}"></div></div>`;
+<div class=stage><img class=cover src="${img}"><div class=loc>大阪・梅田</div><div class=lbox><img src="${LOGO}"></div></div>`;
 }
 function P5(img, name, slug) {
   const hero = pick(P5HERO, slug + 'c');
