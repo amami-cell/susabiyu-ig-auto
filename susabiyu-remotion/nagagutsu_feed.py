@@ -379,6 +379,18 @@ def main():
             it["design"] = d["design"]
             it["design_id"] = d.get("design_id", "")   # ぎふや型(PIL)は design_id を持たない
         items.append(it)
+    # こまつ原：宴会カード（鍋/コース写真を再利用し、季節見出しで②提案の宴会テーマに割り当てる）。
+    #   デザインは render.js が theme=宴会 を P_ENKAI で焼く（fd_enkai_<month>.jpg）。写真が無ければ無追加。
+    if ACCOUNT == "komatsubara" and dishes:
+        _ES = {1: "新年会", 2: "鍋の宴", 3: "歓送迎会", 4: "歓迎会", 5: "初夏の宴", 6: "気軽に一杯",
+               7: "暑気払い", 8: "夏の宴", 9: "実りの秋", 10: "秋の宴", 11: "忘年会", 12: "忘年会"}
+        _pool = [d for d in dishes if ("鍋" in str(d.get("cat") or "") or "コース" in str(d.get("cat") or ""))] or dishes
+        for _m in range(1, 13):
+            _d = _pool[(_m - 1) % len(_pool)]
+            items.append({"img": _d["img"], "name": "ご宴会・" + _ES[_m], "title": "ご宴会・" + _ES[_m],
+                          "cap": "", "tags": "", "reco": False,
+                          "theme": "宴会", "month": _m, "enkai": "enkai_%02d" % _m})
+        print("[FEED] こまつ原 宴会カード 12件を追加（鍋/コース写真を再利用）")
     feed = {"store": ACCOUNT, "count": len(items), "items": items}
     with open(os.path.join(OUT_DIR, "feed.json"), "w", encoding="utf-8") as fp:
         json.dump(feed, fp, ensure_ascii=False, indent=1)
