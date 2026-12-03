@@ -64,6 +64,38 @@ def _webp(src_jpg):
         im2.save(out, "WEBP", quality=q, method=6)
 
 
+# 宴会カード：料理ではなく「客席(内観)・コース写真」＋季節の見出し。②提案の宴会テーマに割り当てる。
+#   月→見出しは store_voice の季節カレンダーに合わせる（12ヶ月ぶん焼いておき、提案側で当月を選ぶ）。
+_ENKAI_SEASON = {1: "新年会", 2: "鍋の宴", 3: "歓送迎会", 4: "歓迎会", 5: "初夏の宴", 6: "気軽に一杯",
+                 7: "暑気払い", 8: "夏の宴", 9: "実りの秋", 10: "秋の宴", 11: "忘年会", 12: "忘年会"}
+
+
+def _enkai_photos():
+    """宴会カード用の客席(内観)＋コース写真（三条の実データ）。ぎふや混入フォルダは除外。"""
+    inter = sorted(glob.glob(os.path.join(PHOTO_DIR, "*内観*.jpg")))
+    course = sorted(glob.glob(os.path.join(PHOTO_DIR, "event_コース*.jpg")))
+    return [p for p in (inter + course) if GIFUYA_FOLDER not in os.path.basename(p)]
+
+
+def _build_enkai(items):
+    """12ヶ月ぶんの宴会カードを焼いて items に追加（theme=宴会・month=各月）。写真が無ければ何もしない。"""
+    pool = _enkai_photos()
+    if not pool:
+        print("[SUSABIYU] 宴会カード用の客席/コース写真なし→スキップ")
+        return
+    for m in range(1, 13):
+        lab = _ENKAI_SEASON[m]
+        src = pool[(m - 1) % len(pool)]
+        key = "feed_enkai_%02d" % m
+        jpg = os.path.join(OUT_DIR, key + ".jpg")
+        render_feed(src, jpg, lab, "ご宴会のご予約承ります", reco=False,
+                    store_label=STORE_LABEL, price_label="少人数〜団体様OK")
+        _webp(jpg)
+        items.append({"img": key + ".jpg", "name": "ご宴会・" + lab, "cap": "", "tags": "",
+                      "reco": False, "theme": "宴会", "month": m})
+        print("[SUSABIYU] built 宴会 %s (%s) <- %s" % (key, lab, os.path.basename(src)))
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     photos = _index_photos()
@@ -88,6 +120,7 @@ def main():
             "reco": bool(it.get("reco")),
         })
         print("[SUSABIYU] built", key, it["name"], "<-", os.path.basename(src))
+    _build_enkai(items)   # 宴会カード（客席/コース写真・季節見出し）を末尾に追加
     feed = {"items": items, "count": len(items)}
     with open(os.path.join(OUT_DIR, "feed.json"), "w", encoding="utf-8") as f:
         json.dump(feed, f, ensure_ascii=False, indent=1)
