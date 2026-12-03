@@ -717,6 +717,14 @@ _BIZ_BANQUET = {
 }
 _BANQUET_CLOSE = ["少人数から団体様まで、お気軽にご相談ください。",
                   "人気の日程から埋まります、ご予約はお早めに。"]
+# 宴会以外のテーマ用の補足1行。本文が3行以下の店に足して、宴会文(4行)と同じボリュームに揃える。
+#   業態非依存・絵文字なし（んだんだ等も使えるよう）。既に4行以上の店(こまつ原/カフェ)には足さない。
+_THEME_SUB = {
+    "看板":     ["季節によって内容が変わることもあるので、ぜひお店で。", "一度は味わってほしい、自信の一品です。"],
+    "席個室":   ["ご予約いただければ、確実にお席をご用意できます。", "空席状況はお気軽にお問い合わせください。"],
+    "営業ランチ": ["詳しい営業時間はプロフィールをご覧ください。", "定休日もプロフィールからご確認いただけます。"],
+    "口コミ":   ["またお会いできるのを楽しみにしています。", "これからも心を込めてお迎えします。"],
+}
 # カフェ・スイーツ業態は宴会ではなく「季節の新作スイーツ」で回す。
 _CAFE_SEASON = {
     1:  ("新春スイーツ",        "新しい年の始まりに、甘いごほうびはいかがですか🍰"),
@@ -795,6 +803,7 @@ def build(suf, store_name, stats, count, start_dt, slots, id_prefix):
     bi = 0  # body rotation per theme
     si = 0  # story rotation
     qi = 0  # 宴会(季節)枠の文面ローテ＝宴会が回るたびに2種を交互に出す
+    ti = 0  # 宴会以外の補足1行ローテ
     for i in range(count):
         at = (start_dt + datetime.timedelta(days=i)).replace(
             hour=(lunch_hour if i % 2 == 0 else feed_hour), minute=0, second=0, microsecond=0)
@@ -823,6 +832,12 @@ def build(suf, store_name, stats, count, start_dt, slots, id_prefix):
         else:
             bodies = prof["bodies"].get(theme) or prof["bodies"].get("看板")
             body = bodies[bi % len(bodies)]
+            # 本文が3行以下なら補足1行を足して4行に（宴会文と同ボリューム）。既に長い店は据え置き。
+            if body.count("\n") < 3:
+                subs = _THEME_SUB.get(theme)
+                if subs:
+                    body = body + "\n" + subs[ti % len(subs)]
+                    ti += 1
             ttags = prof["theme_tags"].get(theme, [])[:3]
             theme_disp = THEME_JP.get(theme, theme)
         bi += 1
