@@ -393,7 +393,8 @@ def _feed_designs(sid_ui):
         for it in items:
             fn = it.get("design") or it.get("img")
             if fn:
-                out.append({"url": "%s/%s" % (d, fn), "name": fn, "dish": it.get("name") or ""})
+                out.append({"url": "%s/%s" % (d, fn), "name": fn, "dish": it.get("name") or "",
+                            "theme": it.get("theme") or "", "month": it.get("month")})
         return out
     except Exception:
         return []
@@ -435,15 +436,30 @@ def build_proposals(sid_ui, suf, stats, posts):
             vitems = store_voice.build(suf, store_name, stats, 30, _start, slots, "prop_%s" % sid_ui)
             if vitems:
                 _thumbs = [p["thumb"] for p in posts if p.get("thumb")][:10]
-                _designs = _feed_designs(sid_ui)   # 既存のデザイン済みフィード画像(fd_*.jpg)＝完成画像
+                _alldes = _feed_designs(sid_ui)   # 既存のデザイン済みフィード画像(fd_*.jpg)＝完成画像
+                # 宴会カード（theme=宴会）と通常（料理）を分離。宴会テーマの提案には“当月の宴会カード
+                #   （客席/コース写真）”を割り当て、他テーマは従来どおり料理画像を巡回で割り当てる。
+                _enkai = [x for x in _alldes if x.get("theme") == "宴会"]
+                _designs = [x for x in _alldes if x.get("theme") != "宴会"] or _alldes
+                _mon_now = store_voice._mon()
                 _di = 0
                 for _k, _it in enumerate(vitems):
-                    if _it.get("kind") == "post" and _designs:
-                        _d = _designs[_di % len(_designs)]
-                        _di += 1
+                    if _it.get("kind") != "post":
+                        if not _it.get("thumb") and _thumbs:
+                            _it["thumb"] = _thumbs[_k % len(_thumbs)]
+                        continue
+                    _is_enkai = ("宴会" in (_it.get("theme") or "")) or ("忘年会" in (_it.get("theme") or ""))
+                    if _is_enkai and _enkai:
+                        # 当月の宴会カード→無ければ先頭。客席/コース写真で宴会テーマを後押し。
+                        _d = next((e for e in _enkai if e.get("month") == _mon_now), _enkai[0])
+                    elif _designs:
+                        _d = _designs[_di % len(_designs)]; _di += 1
+                    else:
+                        _d = None
+                    if _d:
                         _it["thumb"] = _d["url"]
-                        _it["photoName"] = _d["name"]   # 写真の自動選択（店の撮影＋デザイン済み）
-                        _it["imgId"] = _d["name"]        # 完成画像＝このデザイン画像（焼き直し不要）
+                        _it["photoName"] = _d["name"]
+                        _it["imgId"] = _d["name"]
                     elif not _it.get("thumb") and _thumbs:
                         _it["thumb"] = _thumbs[_k % len(_thumbs)]
                 return vitems
@@ -498,7 +514,8 @@ def build_proposals(sid_ui, suf, stats, posts):
 #   店が増えて feed.json / *_prepare.yml / *_lp.html ができれば、次回生成で自動的に✓になる。
 _PROG_FEEDDIR = {"sanjo": "susabiyu", "karasuma": "karasuma", "goldporta": "goldporta",
                  "nagagutsu": "nagagutsu", "komatsubara": "komatsubara", "gifuyatenjin": "gifuya",
-                 "arata": "arata", "umami": "umami"}
+                 "arata": "arata", "umami": "umami",
+                 "temmabashi": "temmabashi", "kabukicho": "kabukicho", "shinjuku": "shinjuku"}
 _PROG_STORYWF = {"sanjo": "prepare.yml", "karasuma": "karasuma_prepare.yml",
                  "goldporta": "goldporta_prepare.yml", "nagagutsu": "nagagutsu_prepare.yml",
                  "komatsubara": "komatsubara_prepare.yml", "gifuyatenjin": "gifuya_prepare.yml",
