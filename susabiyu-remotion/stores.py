@@ -312,11 +312,15 @@ STORES = {
         "slots_holiday": [11, 18, 20],
         "slots_weekday": [11, 18, 20],
     },
-    # ── すさび湯 天満橋店（大阪・天満橋／寿司・大衆酒場）。三条/梅田本店と同じ和の大衆 food-only 方式 ──
-    #   IGアカウント @susabiyu_tenmabashi（トークン＝Secret IG_ACCESS_TOKEN_TEMMABASHI・登録済み）。
-    #   ※画像フォルダ「すさび湯 天満橋 画像」は構成のみでフード写真が未投入のため、
-    #     写真が入るまで prepare は実質no-op（素材ゼロ＝生成しない）。投稿は reservations の
-    #     READY/HOLD ガードで安全にスキップ。写真投入→生成→承認→HOLD解除で本番化する。
+    # ── すさび湯 天満橋店 / 歌舞伎町店 / 新宿東口店（寿司・大衆酒場）───────────────────────────
+    #   いずれも三条と同じメニュー・ドリンクのため、写真・音楽は三条のフォルダを“参照”して共用する
+    #   （実体コピーで容量を倍増させない＝無料枠方針。三条に写真/曲が増えれば自動で反映）。
+    #     三条フード = 14oKNgdXee2NrI7Dkmbrlbid4f0_VZ5Cv（fetch_*.py の既定FOOD_FOLDERと同一）
+    #     三条音楽   = 14cZhbA6wkI2nI1kxT6-hp338L5hxJM05（「三条 音楽」。アップ/ノーマルを再帰収集）
+    #   地名だけ各店の region を prop 注入（region-free パターンのみ使用＝三条の地名は焼き込まれない）。
+    #   投稿は reservations の READY（トークン未設定店はスキップ）/HOLD ガードで安全。
+    #   天満橋＝@susabiyu_tenmabashi（IG_ACCESS_TOKEN_TEMMABASHI 登録済み）。
+    #   歌舞伎町/新宿東口＝IGトークン未登録のため当面は承認待ち生成のみ（READYガードで投稿スキップ）。
     "temmabashi": {
         "account": "temmabashi",
         "store_name": "すさび湯 天満橋店",
@@ -325,21 +329,53 @@ STORES = {
         "sheet_id": SANJO_SHEET_ID,       # 同一スプレッドシートを接尾辞タブで共用
         "tab_suffix": "_temmabashi",
         "folders": {
-            # 「すさび湯 天満橋 画像」フォルダ（配下 フード/ドリンク/外観内観/コース/ロゴ の2階層）。
-            #   food_flat=True の再帰収集でフード配下を拾い、非料理カテゴリは exclude_cats で除外。
-            "food": "1g3gUv20c_KPw9m-WGNg7RnCXzMpvGsJk",
-            # 天満橋は音楽フォルダ未整備のため、無音回避で暫定的にぎふやBGMを間借り（曲が入ったら差し替え）。
-            "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_",
-            "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_",
+            "food": "14oKNgdXee2NrI7Dkmbrlbid4f0_VZ5Cv",          # ＝三条フード（同一メニュー）
+            "music_uptempo": "14cZhbA6wkI2nI1kxT6-hp338L5hxJM05",  # ＝三条音楽（親を再帰収集）
+            "music_normal": "14cZhbA6wkI2nI1kxT6-hp338L5hxJM05",
         },
-        # 和の大衆 food-only（他店フォルダ混入ゼロ・region prop 対応の複数品型を含む）。
+        # region prop 対応／地名非依存の和の大衆 food-only パターンのみ（三条の地名は出ない）。
         "patterns": ["oshinatate", "taishutanzaku", "taishuhito", "taishushun", "taishunoren", "noren"],
-        # 「画像」配下の非料理サブフォルダは料理として使わない。
-        "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
-        "food_flat": True,                # 「画像」直下は フード/ドリンク… のサブ構成＝再帰収集
         "phrases_file": "phrases_type_sushi.json",   # 専用文言が無いので寿司業態テンプレを使用
         "fallback_phrase": "天満橋の夜は、すさび湯で一貫。",
         "pwa_url": "https://amami-cell.github.io/susabiyu-media/app/temmabashi.html",
+        "slots_holiday": [11, 18, 20],
+        "slots_weekday": [11, 18, 20],
+    },
+    "kabukicho": {
+        "account": "kabukicho",
+        "store_name": "すさび湯 歌舞伎町店",
+        "handle": "",                     # IGハンドル未確認（トークン登録時に設定）。空＝屋号下は地名のみ表示
+        "region": "東京・歌舞伎町",
+        "sheet_id": SANJO_SHEET_ID,
+        "tab_suffix": "_kabukicho",
+        "folders": {
+            "food": "14oKNgdXee2NrI7Dkmbrlbid4f0_VZ5Cv",          # ＝三条フード（同一メニュー）
+            "music_uptempo": "14cZhbA6wkI2nI1kxT6-hp338L5hxJM05",  # ＝三条音楽
+            "music_normal": "14cZhbA6wkI2nI1kxT6-hp338L5hxJM05",
+        },
+        "patterns": ["oshinatate", "taishutanzaku", "taishuhito", "taishushun", "taishunoren", "noren"],
+        "phrases_file": "phrases_type_sushi.json",
+        "fallback_phrase": "歌舞伎町の夜は、すさび湯で一貫。",
+        "pwa_url": "https://amami-cell.github.io/susabiyu-media/app/kabukicho.html",
+        "slots_holiday": [11, 18, 20],
+        "slots_weekday": [11, 18, 20],
+    },
+    "shinjuku": {
+        "account": "shinjuku",
+        "store_name": "すさび湯 新宿東口店",
+        "handle": "",                     # IGハンドル未確認（トークン登録時に設定）
+        "region": "東京・新宿東口",
+        "sheet_id": SANJO_SHEET_ID,
+        "tab_suffix": "_shinjuku",
+        "folders": {
+            "food": "14oKNgdXee2NrI7Dkmbrlbid4f0_VZ5Cv",          # ＝三条フード（同一メニュー）
+            "music_uptempo": "14cZhbA6wkI2nI1kxT6-hp338L5hxJM05",  # ＝三条音楽
+            "music_normal": "14cZhbA6wkI2nI1kxT6-hp338L5hxJM05",
+        },
+        "patterns": ["oshinatate", "taishutanzaku", "taishuhito", "taishushun", "taishunoren", "noren"],
+        "phrases_file": "phrases_type_sushi.json",
+        "fallback_phrase": "新宿の夜は、すさび湯で一貫。",
+        "pwa_url": "https://amami-cell.github.io/susabiyu-media/app/shinjuku.html",
         "slots_holiday": [11, 18, 20],
         "slots_weekday": [11, 18, 20],
     },
