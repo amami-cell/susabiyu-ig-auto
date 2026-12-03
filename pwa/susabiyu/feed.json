@@ -317,7 +317,106 @@
    "reco": false,
    "theme": "宴会",
    "month": 12
+  },
+  {
+   "img": "feed_seki_00.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_00"
+  },
+  {
+   "img": "feed_seki_01.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_01"
+  },
+  {
+   "img": "feed_seki_02.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_02"
+  },
+  {
+   "img": "feed_seki_03.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_03"
+  },
+  {
+   "img": "feed_seki_04.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_04"
+  },
+  {
+   "img": "feed_seki_05.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_05"
+  },
+  {
+   "img": "banner_01_feed.jpg",
+   "story": "banner_01_story.jpg",
+   "name": "🍺 ドリンク170円バナー A",
+   "cap": "何杯でも、気軽に乾杯。\nドリンク全品170円（税込187円）🍺\n仕事帰りのサク飲みも、じっくり一杯も、大衆寿司酒場すさび湯 三条で。",
+   "tags": "#ドリンク170円 #格安居酒屋 #京都居酒屋 #河原町三条 #すさび湯三条",
+   "reco": false,
+   "banner": true
+  },
+  {
+   "img": "banner_02_feed.jpg",
+   "story": "banner_02_story.jpg",
+   "name": "🍺 ドリンク170円バナー B",
+   "cap": "何杯でも、気軽に乾杯。\nドリンク全品170円（税込187円）🍺\n仕事帰りのサク飲みも、じっくり一杯も、大衆寿司酒場すさび湯 三条で。",
+   "tags": "#ドリンク170円 #格安居酒屋 #京都居酒屋 #河原町三条 #すさび湯三条",
+   "reco": false,
+   "banner": true
+  },
+  {
+   "img": "banner_03_feed.jpg",
+   "story": "banner_03_story.jpg",
+   "name": "🍺 ドリンク170円バナー C",
+   "cap": "何杯でも、気軽に乾杯。\nドリンク全品170円（税込187円）🍺\n仕事帰りのサク飲みも、じっくり一杯も、大衆寿司酒場すさび湯 三条で。",
+   "tags": "#ドリンク170円 #格安居酒屋 #京都居酒屋 #河原町三条 #すさび湯三条",
+   "reco": false,
+   "banner": true
+  },
+  {
+   "img": "banner_04_feed.jpg",
+   "story": "banner_04_story.jpg",
+   "name": "🍺 ドリンク170円バナー D",
+   "cap": "何杯でも、気軽に乾杯。\nドリンク全品170円（税込187円）🍺\n仕事帰りのサク飲みも、じっくり一杯も、大衆寿司酒場すさび湯 三条で。",
+   "tags": "#ドリンク170円 #格安居酒屋 #京都居酒屋 #河原町三条 #すさび湯三条",
+   "reco": false,
+   "banner": true
+  },
+  {
+   "img": "banner_05_feed.jpg",
+   "story": "banner_05_story.jpg",
+   "name": "🍺 ドリンク170円バナー 全品",
+   "cap": "何杯でも、気軽に乾杯。\nドリンク全品170円（税込187円）🍺\n仕事帰りのサク飲みも、じっくり一杯も、大衆寿司酒場すさび湯 三条で。",
+   "tags": "#ドリンク170円 #格安居酒屋 #京都居酒屋 #河原町三条 #すさび湯三条",
+   "reco": false,
+   "banner": true
   }
  ],
- "count": 42
+ "count": 53
 }
