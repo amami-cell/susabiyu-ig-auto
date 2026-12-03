@@ -878,6 +878,80 @@
     "full": "f_ad19ef128c.jpg",
     "cat": "料理"
    }
+  ],
+  "コース": [
+   {
+    "name": "赤味噌.jpg",
+    "thumb": "ph/course_00.webp",
+    "full": "f_course_00.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "にんにく黒醬油.jpg",
+    "thumb": "ph/course_01.webp",
+    "full": "f_course_01.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "白豚骨.jpg",
+    "thumb": "ph/course_02.webp",
+    "full": "f_course_02.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "かすうどん.jpg",
+    "thumb": "ph/course_03.webp",
+    "full": "f_course_03.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "はいからうどん.jpg",
+    "thumb": "ph/course_04.webp",
+    "full": "f_course_04.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "豚鍋コース.jpg",
+    "thumb": "ph/course_05.webp",
+    "full": "f_course_05.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "小鉢定食 餃子.jpg",
+    "thumb": "ph/course_06.webp",
+    "full": "f_course_06.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "小鉢定食 豚鍋.jpg",
+    "thumb": "ph/course_07.webp",
+    "full": "f_course_07.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "名物料理コース.jpg",
+    "thumb": "ph/course_08.webp",
+    "full": "f_course_08.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "小鉢定食 麻婆豆腐.jpg",
+    "thumb": "ph/course_09.webp",
+    "full": "f_course_09.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "小鉢定食 豚キムチ.jpg",
+    "thumb": "ph/course_10.webp",
+    "full": "f_course_10.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "牛すじうどん.jpg",
+    "thumb": "ph/course_11.webp",
+    "full": "f_course_11.jpg",
+    "cat": "コース"
+   }
   ]
  }
 }
