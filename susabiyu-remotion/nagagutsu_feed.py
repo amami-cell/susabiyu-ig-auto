@@ -127,22 +127,29 @@ def _cat_of(name):
     return None
 
 
-def _walk_bycat(drive, root):
-    """店の画像フォルダ直下サブフォルダをカテゴリ別に収集。{カテゴリ: [file,...]}。
-    直下にカテゴリ分けが無い（＝フード直置き）店は {} を返し、呼び出し側は従来どおり無追加。"""
+def _walk_bycat(drive, root, depth=0):
+    """画像フォルダ配下を再帰的にカテゴリ別収集。{カテゴリ: [file,...]}。
+    カテゴリ名のサブフォルダ（内観外観/コース/ドリンク）の画像を集める。料理フォルダや
+    無名フォルダはカテゴリ分けがネストしている場合があるので depth<=2 まで降りて探す
+    （例: 画像→小松原フード→ランチ・コース の2階層ネストを拾う）。"""
     bycat = {}
     for f in _children(drive, root):
         if f["mimeType"] != "application/vnd.google-apps.folder":
             continue
         cat = _cat_of(f.get("name", ""))
-        if not cat:
-            continue
-        imgs = [x for (x, _fo) in _walk(drive, f["id"], [], f.get("name", ""))]
-        imgs = [x for x in imgs if _short_side(x) >= MIN_SIDE]
-        imgs.sort(key=lambda x: x.get("createdTime", ""), reverse=True)
-        if imgs:
-            bycat.setdefault(cat, [])
-            bycat[cat] += imgs
+        if cat and cat != "料理":
+            # 内観外観/コース/ドリンクのフォルダ＝その配下の画像を集める。
+            imgs = [x for (x, _fo) in _walk(drive, f["id"], [], f.get("name", ""))]
+            imgs = [x for x in imgs if _short_side(x) >= MIN_SIDE]
+            imgs.sort(key=lambda x: x.get("createdTime", ""), reverse=True)
+            if imgs:
+                bycat.setdefault(cat, [])
+                bycat[cat] += imgs
+        elif depth < 2:
+            # 料理フォルダ/無名フォルダはネストした内観・コース等を探しに1つ下へ。
+            for c, lst in _walk_bycat(drive, f["id"], depth + 1).items():
+                bycat.setdefault(c, [])
+                bycat[c] += lst
     return bycat
 
 
