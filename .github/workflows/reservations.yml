@@ -48,6 +48,7 @@ jobs:
           IG_ACCESS_TOKEN_GOLDPORTA: ${{ secrets.IG_ACCESS_TOKEN_GOLDPORTA }}
           IG_ACCESS_TOKEN_KARASUMA: ${{ secrets.IG_ACCESS_TOKEN_KARASUMA }}
           IG_ACCESS_TOKEN_KOMATSUBARA: ${{ secrets.IG_ACCESS_TOKEN_KOMATSUBARA }}
+          IG_ACCESS_TOKEN_TEMMABASHI: ${{ secrets.IG_ACCESS_TOKEN_TEMMABASHI }}
           GH_MEDIA_TOKEN: ${{ secrets.GH_MEDIA_TOKEN }}
           GH_MEDIA_REPO: ${{ secrets.GH_MEDIA_REPO }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -73,6 +74,7 @@ jobs:
           IG_ACCESS_TOKEN_GOLDPORTA: ${{ secrets.IG_ACCESS_TOKEN_GOLDPORTA }}
           IG_ACCESS_TOKEN_KARASUMA: ${{ secrets.IG_ACCESS_TOKEN_KARASUMA }}
           IG_ACCESS_TOKEN_KOMATSUBARA: ${{ secrets.IG_ACCESS_TOKEN_KOMATSUBARA }}
+          IG_ACCESS_TOKEN_TEMMABASHI: ${{ secrets.IG_ACCESS_TOKEN_TEMMABASHI }}
           GH_MEDIA_TOKEN: ${{ secrets.GH_MEDIA_TOKEN }}
           GH_MEDIA_REPO: ${{ secrets.GH_MEDIA_REPO }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -195,6 +197,7 @@ jobs:
           IG_ACCESS_TOKEN_NAGAGUTSU: ${{ secrets.IG_ACCESS_TOKEN_NAGAGUTSU }}
           IG_ACCESS_TOKEN_GOLDPORTA: ${{ secrets.IG_ACCESS_TOKEN_GOLDPORTA }}
           IG_ACCESS_TOKEN_KOMATSUBARA: ${{ secrets.IG_ACCESS_TOKEN_KOMATSUBARA }}
+          IG_ACCESS_TOKEN_TEMMABASHI: ${{ secrets.IG_ACCESS_TOKEN_TEMMABASHI }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
           LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -214,12 +217,12 @@ jobs:
           # ★投稿HOLD（最終確認待ち）★：トークンは入っている＝DM監視は動くが、オーナーの
           # 最終確認が済むまで“実投稿だけ”止めたい店をスペース区切りで列挙する。
           # 再開するにはこの値から店アカウントを外す（空＝通常運用）。
-          POST_HOLD_ACCOUNTS: "komatsubara"
+          POST_HOLD_ACCOUNTS: "komatsubara temmabashi"
         run: |
           # 店舗ごとに本日の全枠を順に試す（slots は stores.py 準拠：ぎふや11/17/20・ナガグツ12/18/20・GOLD11/18/20・こまつ原11/18/20）。
           # こまつ原はトークン未設定/承認待ちゼロのうちは post_approved が安全にskip（本番反映はオープン後）。
           D=$(TZ=Asia/Tokyo date +%F)
-          for ENTRY in "gifuyatenjin:11 17 20" "nagagutsu:12 18 20" "goldporta:11 18 20" "komatsubara:11 18 20"; do
+          for ENTRY in "gifuyatenjin:11 17 20" "nagagutsu:12 18 20" "goldporta:11 18 20" "komatsubara:11 18 20" "temmabashi:11 18 20"; do
             export STORE_ACCOUNT="${ENTRY%%:*}"
             SLOTS="${ENTRY##*:}"
             echo "########## 店舗: $STORE_ACCOUNT ##########"
