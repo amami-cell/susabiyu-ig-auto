@@ -22,7 +22,18 @@ from susabiyu_menu import MENU, keys, headline_for
 from susabiyu_feed_design import render_feed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT_DIR = os.path.abspath(os.path.join(HERE, "..", "pwa", "susabiyu"))
+# 店別のフィード：三条と同一メニュー・同一写真(review_photos)で、右上リボンの
+#   「店名」「価格キャッチ」だけ店ごとに差し替える。STORE_ACCOUNT で切替（空＝三条）。
+#   価格キャッチはスプレッドシート各店キャッチに準拠（店別に指定）。
+_ACCT = os.environ.get("STORE_ACCOUNT", "").strip()
+STORE_RIBBONS = {
+    "":           ("河原町三条店", "ドリンク全品170円!!"),
+    "temmabashi": ("天満橋店",     "ドリンク全品170円!!"),   # シートW「…ドリンク170円均一の寿司酒場」
+    "kabukicho":  ("歌舞伎町店",   "寿司一貫150円〜"),        # シート「回らない寿司 一貫150円〜」
+    "shinjuku":   ("新宿東口店",   "ドリンク170円〜"),        # シート紹介文「一貫150円〜、ドリンク170円〜」
+}
+STORE_LABEL, PRICE_LABEL = STORE_RIBBONS.get(_ACCT, STORE_RIBBONS[""])
+OUT_DIR = os.path.abspath(os.path.join(HERE, "..", "pwa", (_ACCT or "susabiyu")))
 PHOTO_DIR = os.path.join(HERE, "review_photos")
 GIFUYA_FOLDER = "1HUtrzFFJiCuazZOhHBW88RVVdrvyh1Ox"   # ぎふや天神フォルダ＝三条では使わない
 WEBP = [("thumb.webp", 360, 72), ("card.webp", 960, 85)]
@@ -66,7 +77,8 @@ def main():
             continue
         key = ks[i]
         jpg = os.path.join(OUT_DIR, key + ".jpg")
-        render_feed(src, jpg, headline_for(i), it["name"], reco=bool(it.get("reco")))
+        render_feed(src, jpg, headline_for(i), it["name"], reco=bool(it.get("reco")),
+                    store_label=STORE_LABEL, price_label=PRICE_LABEL)
         _webp(jpg)
         items.append({
             "img": key + ".jpg",
