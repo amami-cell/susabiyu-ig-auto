@@ -472,6 +472,10 @@ def build_proposals(sid_ui, suf, stats, posts):
                         _it["thumb"] = _d["url"]
                         _it["photoName"] = _d["name"]
                         _it["imgId"] = _d["name"]
+                    elif _is_seki or _is_enkai:
+                        # 席個室/宴会は専用写真(内観/コース)が無ければ“写真なし”＝アプリ側で写真を選ぶ
+                        #   導線にする。料理や直近投稿の無関係画像を当てない（ミスマッチ防止）。
+                        _it["thumb"] = ""; _it["photoName"] = ""
                     elif not _it.get("thumb") and _thumbs:
                         _it["thumb"] = _thumbs[_k % len(_thumbs)]
                 return vitems
