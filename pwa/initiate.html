@@ -1268,23 +1268,40 @@ function drawTour(){
 window.tourStep=d=>{ tourI+=d; if(tourI<0)tourI=0; if(tourI>TOUR.length-1){ closeTour(); try{localStorage.setItem('tour:sns','1');}catch(e){} return;} drawTour(); };
 window.closeTour=()=>{ document.getElementById('tourRoot').innerHTML=''; };
 
-/* ====== 写真選びモーダル（5-2・compose＆提案カード共通） ====== */
-const PHOTO_FOLDERS=['すべて','231024 料理','230919 内観外観','231105 コース','231201 ドリンク'];
-function mockStorePhotos(sid){ const r=mulberry32(hashStr(sid||'x')+3); const a=[]; for(let i=0;i<18;i++){ a.push({ name:'DSC_'+(3000+Math.floor(r()*900))+'.jpg', folder:PHOTO_FOLDERS[1+Math.floor(r()*4)], thumb:svgThumb((sid||'x')+'ph'+i,'📷') }); } return a; }
+/* ====== 写真選びモーダル（5-2・compose＆提案カード共通）＝実写真(photos.json)を読む ====== */
+const FEEDDIR={sanjo:'susabiyu', gifuyatenjin:'gifuya'};   // 店id→配信ディレクトリ（既定はidと同じ）
+const feedDir=id=>FEEDDIR[id]||id;
+const CAT_ORDER=['すべて','料理','内観外観','コース','ドリンク'];
+const _photoCache={};
+async function loadStorePhotos(sid){
+  if(_photoCache[sid]) return _photoCache[sid];
+  const dir=feedDir(sid);
+  try{
+    const r=await fetch(dir+'/photos.json',{cache:'no-store'}); if(!r.ok) throw 0;
+    const j=await r.json(); const cats=j.cats||{}; const out=[];
+    Object.keys(cats).forEach(c=>(cats[c]||[]).forEach(p=>out.push({
+      name:p.name||'', folder:c, thumb:dir+'/'+p.thumb, full:dir+'/'+(p.full||p.thumb) })));
+    _photoCache[sid]=out; return out;
+  }catch(e){ _photoCache[sid]=[]; return []; }
+}
 function mockMediaPhotos(sid){ const r=mulberry32(hashStr(sid||'y')+9); const a=[]; for(let i=0;i<10;i++){ a.push({ src:(i%2?'ホットペッパー':'ぐるなび'), thumb:svgThumb((sid||'y')+'md'+i,'媒') }); } return a; }
-const PICK_UI={ tab:'store', folder:'すべて' };
+const PICK_UI={ tab:'store', folder:'すべて', photos:[] };
 function openPhotoPicker(sid, onPick){
-  PICK_UI.tab='store'; PICK_UI.folder='すべて';
+  PICK_UI.tab='store'; PICK_UI.folder='すべて'; PICK_UI.photos=[];
   const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
   function draw(){
     const s=STORE_MASTER.find(x=>x.id===sid);
     const tabBtn=(k,l)=>`<button onclick="PICK_UI.tab='${k}';window.__pickDraw()" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg ${PICK_UI.tab===k?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-600'}">${l}</button>`;
     let body='';
     if(PICK_UI.tab==='store'){
-      const photos=mockStorePhotos(sid).filter(p=>PICK_UI.folder==='すべて'||p.folder===PICK_UI.folder);
-      const chips=PHOTO_FOLDERS.map(f=>`<button onclick="PICK_UI.folder='${f}';window.__pickDraw()" class="text-[11px] px-2 py-0.5 rounded-full ${PICK_UI.folder===f?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-500'}">${f}</button>`).join('');
-      body=`<div class="flex flex-wrap gap-1 mb-2">${chips}</div><div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${photos.map((p,i)=>`<button onclick="window.__pickPhoto(${i})" class="group"><img src="${p.thumb}" class="aspect-square w-full rounded-lg object-cover ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400"><div class="text-[9px] text-slate-400 truncate">${p.name}</div></button>`).join('')}</div>`;
-      window.__pickPhoto=i=>{ onPick(photos[i].thumb, photos[i].name); closePick(); };
+      const all=PICK_UI.photos||[];
+      const cats=CAT_ORDER.filter(c=>c==='すべて'||all.some(p=>p.folder===c));
+      const photos=all.filter(p=>PICK_UI.folder==='すべて'||p.folder===PICK_UI.folder);
+      const chips=(cats.length>1?cats:['すべて']).map(f=>`<button onclick="PICK_UI.folder='${f}';window.__pickDraw()" class="text-[11px] px-2 py-0.5 rounded-full ${PICK_UI.folder===f?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-500'}">${f}</button>`).join('');
+      body = all.length
+        ? `<div class="flex flex-wrap gap-1 mb-2">${chips}</div><div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${photos.map(p=>`<button onclick="window.__pickPhoto(${all.indexOf(p)})" class="group"><img src="${p.thumb}" loading="lazy" class="aspect-square w-full rounded-lg object-cover ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400"><div class="text-[9px] text-slate-400 truncate">${p.folder}</div></button>`).join('')}</div>`
+        : `<div class="py-10 text-center text-[12px] text-slate-400">この店の写真はまだ取り込まれていません。<br>フィード生成が走ると「店の写真」に自動で並びます。</div>`;
+      window.__pickPhoto=i=>{ onPick(all[i].full||all[i].thumb, all[i].name); closePick(); };
     } else if(PICK_UI.tab==='media'){
       const photos=mockMediaPhotos(sid);
       body=`<div class="text-[11px] text-slate-400 mb-2">ホットペッパー・ぐるなびの店ページから取り込み</div><div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${photos.map((p,i)=>`<button onclick="window.__pickMedia(${i})" class="group relative"><img src="${p.thumb}" class="aspect-square w-full rounded-lg object-cover ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400"><span class="absolute bottom-0 inset-x-0 text-[8px] text-white bg-red-500/80 rounded-b-lg text-center">${p.src}</span></button>`).join('')}</div>`;
@@ -1299,6 +1316,7 @@ function openPhotoPicker(sid, onPick){
     const pf=document.getElementById('pickFile'); if(pf) pf.onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ onPick(rd.result,f.name); closePick(); }; rd.readAsDataURL(f); };
   }
   window.__pickDraw=draw; draw();
+  loadStorePhotos(sid).then(ph=>{ PICK_UI.photos=ph; if(document.getElementById('pickBg')) draw(); });
 }
 window.closePick=function(){ const r=document.getElementById('modalRoot2'); if(r) r.innerHTML=''; };
 window.pickPlanPhoto=(id,i)=>{ const pl=PLANS[id]; openPhotoPicker(id,(src,name)=>{ pl.items[i].thumb=src; pl.items[i].photoName=name; renderPlanDetail(id); }); };

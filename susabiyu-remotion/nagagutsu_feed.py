@@ -109,6 +109,43 @@ def _walk(drive, fid, excl, folder="", depth=0):
     return out
 
 
+# 店の「画像」フォルダ直下サブフォルダ名→カテゴリの正規化。確認アプリのピッカー＆②提案の
+#   テーマ別写真割当に使う。例:「230919 内観外観」→ 内観外観 /「231105 コース」→ コース。
+_CAT_RULES = [("内観", "内観外観"), ("外観", "内観外観"), ("店内", "内観外観"), ("席", "内観外観"),
+              ("個室", "内観外観"), ("コース", "コース"), ("ドリンク", "ドリンク"), ("飲み", "ドリンク"),
+              ("ドリ", "ドリンク"), ("料理", "料理"), ("フード", "料理"), ("food", "料理"), ("メニュー", "料理")]
+_CAT_SKIP = ["ロゴ", "logo", "音楽", "集合", "素材", "ランチメニュー"]   # ピッカーに出さない
+
+
+def _cat_of(name):
+    n = str(name or "")
+    if any(s in n or s.lower() in n.lower() for s in _CAT_SKIP):
+        return None
+    for key, cat in _CAT_RULES:
+        if key in n or key.lower() in n.lower():
+            return cat
+    return None
+
+
+def _walk_bycat(drive, root):
+    """店の画像フォルダ直下サブフォルダをカテゴリ別に収集。{カテゴリ: [file,...]}。
+    直下にカテゴリ分けが無い（＝フード直置き）店は {} を返し、呼び出し側は従来どおり無追加。"""
+    bycat = {}
+    for f in _children(drive, root):
+        if f["mimeType"] != "application/vnd.google-apps.folder":
+            continue
+        cat = _cat_of(f.get("name", ""))
+        if not cat:
+            continue
+        imgs = [x for (x, _fo) in _walk(drive, f["id"], [], f.get("name", ""))]
+        imgs = [x for x in imgs if _short_side(x) >= MIN_SIDE]
+        imgs.sort(key=lambda x: x.get("createdTime", ""), reverse=True)
+        if imgs:
+            bycat.setdefault(cat, [])
+            bycat[cat] += imgs
+    return bycat
+
+
 def _download(drive, fid):
     from googleapiclient.http import MediaIoBaseDownload
     buf = io.BytesIO()
@@ -379,18 +416,54 @@ def main():
             it["design"] = d["design"]
             it["design_id"] = d.get("design_id", "")   # ぎふや型(PIL)は design_id を持たない
         items.append(it)
-    # こまつ原：宴会カード（鍋/コース写真を再利用し、季節見出しで②提案の宴会テーマに割り当てる）。
-    #   デザインは render.js が theme=宴会 を P_ENKAI で焼く（fd_enkai_<month>.jpg）。写真が無ければ無追加。
-    if ACCOUNT == "komatsubara" and dishes:
-        _ES = {1: "新年会", 2: "鍋の宴", 3: "歓送迎会", 4: "歓迎会", 5: "初夏の宴", 6: "気軽に一杯",
-               7: "暑気払い", 8: "夏の宴", 9: "実りの秋", 10: "秋の宴", 11: "忘年会", 12: "忘年会"}
-        _pool = [d for d in dishes if ("鍋" in str(d.get("cat") or "") or "コース" in str(d.get("cat") or ""))] or dishes
+    # ── 店の全カテゴリ写真を収集：確認アプリの写真ピッカー用 photos.json ＋ ②提案のテーマ別
+    #    写真（席・個室／宴会）に使う実写真(内観外観/コース)を用意する。─────────────────────────
+    #    直下にカテゴリ分けが無い店（フード直置き）は bycat={} ＝従来どおり（席/宴会は作らない）。
+    _bycat = {}
+    try:
+        _bycat = _walk_bycat(drive, root)
+    except Exception as _e:
+        print("[FEED] カテゴリ収集スキップ:", _e)
+    os.makedirs(os.path.join(OUT_DIR, "ph"), exist_ok=True)
+    # 「料理」ピッカーは本編の料理写真を使う（二重DLしない）。表示は軽量webp、投稿はフルjpg。
+    _photos = {"料理": [{"name": d["name"], "thumb": d["img"].replace(".jpg", ".thumb.webp"),
+                        "full": d["img"], "cat": "料理"} for d in dishes]}
+    _CAT_PREFIX = {"内観外観": "int", "コース": "course", "ドリンク": "drink"}
+    _raw = {}   # cat -> [相対 f_<prefix>_NN.jpg]（カード焼き用の4:5生写真）
+    for _cat, _prefix in _CAT_PREFIX.items():
+        for _i, _f in enumerate((_bycat.get(_cat) or [])[:12]):
+            try:
+                _im = _save_45(_download(drive, _f["id"]), os.path.join(OUT_DIR, "f_%s_%02d.jpg" % (_prefix, _i)))
+            except Exception:
+                continue
+            _th_rel = "ph/%s_%02d.webp" % (_prefix, _i)
+            _tim = _im.copy(); _tim.thumbnail((360, 450), Image.LANCZOS)
+            _tim.save(os.path.join(OUT_DIR, _th_rel), "WEBP", quality=72, method=6)
+            _raw.setdefault(_cat, []).append("f_%s_%02d.jpg" % (_prefix, _i))
+            _photos.setdefault(_cat, []).append({"name": _f.get("name", ""), "thumb": _th_rel,
+                                                 "full": "f_%s_%02d.jpg" % (_prefix, _i), "cat": _cat})
+    with open(os.path.join(OUT_DIR, "photos.json"), "w", encoding="utf-8") as _fp:
+        json.dump({"store": ACCOUNT, "cats": _photos}, _fp, ensure_ascii=False, indent=1)
+    print("[FEED] photos.json: " + " / ".join("%s=%d" % (k, len(v)) for k, v in _photos.items()))
+
+    # ── ②提案のテーマ別カード：宴会（内観外観＋コース）／席・個室（内観外観）。実写真がある店だけ作る
+    #    （フード直置きで内観が無い店は food をそのまま出さない＝席個室に料理が出る事故を防ぐ）。
+    _ES = {1: "新年会", 2: "鍋の宴", 3: "歓送迎会", 4: "歓迎会", 5: "初夏の宴", 6: "気軽に一杯",
+           7: "暑気払い", 8: "夏の宴", 9: "実りの秋", 10: "秋の宴", 11: "忘年会", 12: "忘年会"}
+    _int = _raw.get("内観外観") or []
+    _enkai_pool = _int + (_raw.get("コース") or [])
+    if _enkai_pool:
         for _m in range(1, 13):
-            _d = _pool[(_m - 1) % len(_pool)]
-            items.append({"img": _d["img"], "name": "ご宴会・" + _ES[_m], "title": "ご宴会・" + _ES[_m],
+            items.append({"img": _enkai_pool[(_m - 1) % len(_enkai_pool)],
+                          "name": "ご宴会・" + _ES[_m], "title": "ご宴会・" + _ES[_m],
                           "cap": "", "tags": "", "reco": False,
                           "theme": "宴会", "month": _m, "enkai": "enkai_%02d" % _m})
-        print("[FEED] こまつ原 宴会カード 12件を追加（鍋/コース写真を再利用）")
+    if _int:
+        for _k in range(min(6, len(_int))):
+            items.append({"img": _int[_k], "name": "席・個室のご案内", "title": "席・個室のご案内",
+                          "cap": "", "tags": "", "reco": False, "theme": "席", "seki": "seki_%02d" % _k})
+    print("[FEED] テーマ別カード: 宴会%d / 席%d（内観%d・コース%d）" % (
+        12 if _enkai_pool else 0, min(6, len(_int)), len(_int), len(_raw.get("コース") or [])))
     feed = {"store": ACCOUNT, "count": len(items), "items": items}
     with open(os.path.join(OUT_DIR, "feed.json"), "w", encoding="utf-8") as fp:
         json.dump(feed, fp, ensure_ascii=False, indent=1)

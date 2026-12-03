@@ -439,19 +439,31 @@ def build_proposals(sid_ui, suf, stats, posts):
                 _alldes = _feed_designs(sid_ui)   # 既存のデザイン済みフィード画像(fd_*.jpg)＝完成画像
                 # 宴会カード（theme=宴会）と通常（料理）を分離。宴会テーマの提案には“当月の宴会カード
                 #   （客席/コース写真）”を割り当て、他テーマは従来どおり料理画像を巡回で割り当てる。
+                # テーマ別に写真プールを分ける：宴会(内観/コース)・席個室(内観)・その他(料理)。
+                #   これで「席・個室」に料理写真が当たる事故を無くす（内観写真を割り当てる）。
                 _enkai = [x for x in _alldes if x.get("theme") == "宴会"]
-                _designs = [x for x in _alldes if x.get("theme") != "宴会"] or _alldes
+                _seki = [x for x in _alldes if x.get("theme") == "席"]
+                _designs = [x for x in _alldes if x.get("theme") not in ("宴会", "席")] or _alldes
                 _mon_now = store_voice._mon()
-                _di = 0
+                _di = 0; _si = 0
                 for _k, _it in enumerate(vitems):
                     if _it.get("kind") != "post":
                         if not _it.get("thumb") and _thumbs:
                             _it["thumb"] = _thumbs[_k % len(_thumbs)]
                         continue
-                    _is_enkai = ("宴会" in (_it.get("theme") or "")) or ("忘年会" in (_it.get("theme") or ""))
+                    _th = _it.get("theme") or ""
+                    _is_enkai = ("宴会" in _th) or ("忘年会" in _th)
+                    _is_seki = ("席" in _th) or ("個室" in _th)
                     if _is_enkai and _enkai:
                         # 当月の宴会カード→無ければ先頭。客席/コース写真で宴会テーマを後押し。
                         _d = next((e for e in _enkai if e.get("month") == _mon_now), _enkai[0])
+                    elif _is_seki:
+                        # 席・個室テーマ→内観(客席)写真の席カード。内観が無ければ“写真なし”にして
+                        #   料理を出さない（席個室に料理が当たる事故を防ぐ＝ユーザー指摘の修正）。
+                        if _seki:
+                            _d = _seki[_si % len(_seki)]; _si += 1
+                        else:
+                            _d = None
                     elif _designs:
                         _d = _designs[_di % len(_designs)]; _di += 1
                     else:
