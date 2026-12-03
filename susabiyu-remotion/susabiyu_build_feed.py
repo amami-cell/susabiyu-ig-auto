@@ -96,6 +96,65 @@ def _build_enkai(items):
         print("[SUSABIYU] built 宴会 %s (%s) <- %s" % (key, lab, os.path.basename(src)))
 
 
+def _build_seki(items):
+    """席・個室カード：内観(客席)写真＋「席・個室のご案内」。②提案の席個室テーマに割り当てる（theme=席）。
+    内観写真が無ければ何もしない（＝席個室は写真なしになる＝料理を出さない）。"""
+    pool = [p for p in sorted(glob.glob(os.path.join(PHOTO_DIR, "*内観*.jpg")))
+            if GIFUYA_FOLDER not in os.path.basename(p)]
+    if not pool:
+        print("[SUSABIYU] 席カード用の内観写真なし→スキップ")
+        return
+    for k in range(min(6, len(pool))):
+        src = pool[k % len(pool)]
+        key = "feed_seki_%02d" % k
+        jpg = os.path.join(OUT_DIR, key + ".jpg")
+        render_feed(src, jpg, "席・個室", "ゆったり寛げるお席をご用意", reco=False,
+                    store_label=STORE_LABEL, price_label="カウンター・個室OK")
+        _webp(jpg)
+        items.append({"img": key + ".jpg", "name": "席・個室のご案内", "cap": "", "tags": "",
+                      "reco": False, "theme": "席", "seki": "seki_%02d" % k})
+        print("[SUSABIYU] built 席 %s <- %s" % (key, os.path.basename(src)))
+
+
+def _ph_thumb(src, outbase):
+    """投稿用フル(<=1080長辺jpg)と軽量サムネ(360webp)を ph/ に作る。返り値=(full相対, thumb相対)。"""
+    im = Image.open(src).convert("RGB")
+    f = im.copy()
+    if max(f.size) > 1080:
+        f.thumbnail((1080, 1350), Image.LANCZOS)
+    f.save(outbase + ".jpg", "JPEG", quality=88)
+    t = im.copy(); t.thumbnail((360, 450), Image.LANCZOS)
+    t.save(outbase + ".webp", "WEBP", quality=72, method=6)
+    return outbase + ".jpg", outbase + ".webp"
+
+
+def _build_photos_json():
+    """確認アプリの写真ピッカー用。review_photos をカテゴリ別に軽量サムネ化し photos.json を書く。"""
+    import glob as _g
+    os.makedirs(os.path.join(OUT_DIR, "ph"), exist_ok=True)
+
+    def _files(pats):
+        out = []
+        for p in pats:
+            out += _g.glob(os.path.join(PHOTO_DIR, p))
+        return [x for x in sorted(set(out)) if GIFUYA_FOLDER not in os.path.basename(x)]
+    cats = {"料理": _files(["food_*.jpg", "*料理*.jpg"]),
+            "内観外観": _files(["*内観*.jpg", "*外観*.jpg"]),
+            "コース": _files(["event_コース*.jpg", "*コース*.jpg"]),
+            "ドリンク": _files(["*ドリンク*.jpg", "*drink*.jpg"])}
+    pre = {"料理": "food", "内観外観": "int", "コース": "course", "ドリンク": "drink"}
+    out = {}
+    for cat, files in cats.items():
+        for i, src in enumerate(files[:12]):
+            base = os.path.join(OUT_DIR, "ph", "%s_%02d" % (pre[cat], i))
+            full, th = _ph_thumb(src, base)
+            out.setdefault(cat, []).append({"name": os.path.basename(src),
+                "thumb": os.path.relpath(th, OUT_DIR), "full": os.path.relpath(full, OUT_DIR), "cat": cat})
+    with open(os.path.join(OUT_DIR, "photos.json"), "w", encoding="utf-8") as f:
+        json.dump({"store": _ACCT or "susabiyu", "cats": out}, f, ensure_ascii=False, indent=1)
+    print("[SUSABIYU] photos.json: " + " / ".join("%s=%d" % (k, len(v)) for k, v in out.items()))
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     photos = _index_photos()
@@ -121,6 +180,11 @@ def main():
         })
         print("[SUSABIYU] built", key, it["name"], "<-", os.path.basename(src))
     _build_enkai(items)   # 宴会カード（客席/コース写真・季節見出し）を末尾に追加
+    _build_seki(items)    # 席・個室カード（内観写真）を末尾に追加
+    try:
+        _build_photos_json()   # 写真ピッカー用（料理/内観外観/コース/ドリンク）
+    except Exception as _e:
+        print("[SUSABIYU] photos.json スキップ:", _e)
     feed = {"items": items, "count": len(items)}
     with open(os.path.join(OUT_DIR, "feed.json"), "w", encoding="utf-8") as f:
         json.dump(feed, f, ensure_ascii=False, indent=1)
