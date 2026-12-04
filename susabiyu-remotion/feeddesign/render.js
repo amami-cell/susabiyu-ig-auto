@@ -111,7 +111,7 @@ function P5(img, name, slug) {
 .ol{paint-order:stroke;-webkit-text-stroke:6px rgba(30,24,20,.55)}
 .logo{position:absolute;left:30px;bottom:92px;width:560px}</style>
 <div class=stage><img class=cover src="${img}">
- <div class="osaka sh ol">大阪</div><div class="uline"></div><div class="hgsi sh">東梅田</div>
+ <div class="osaka sh ol">大阪</div><div class="uline"></div><div class="hgsi sh">梅田</div>
  <div class="hero sh">${hero}</div><img class="logo sh" src="${LOGO}"></div>`;
 }
 const PATS = [P1, P2, P3, P4, P5];
