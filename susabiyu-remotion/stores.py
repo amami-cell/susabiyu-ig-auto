@@ -166,7 +166,7 @@ STORES = {
         "handle": "@craftman_umami",
         "rail_label": "UMAMI · CRAFT BEER",   # フィード左帯（既定のNAGAGUTSU表記を上書き）
         "story_logo_scale": 1.45,              # ストーリーのロゴを大きく
-        "region": "中崎町",
+        "region": "大阪・中崎町",
         "theme": "craftbeer",             # italianと同色・ラテンのキッカーは CRAFT BEER（MEAT BAR流用を回避）
         "sheet_id": SANJO_SHEET_ID,
         "tab_suffix": "_umami",
@@ -437,7 +437,7 @@ STORES = {
     },
     "hiyoko": {
         "account": "hiyoko", "store_name": "ひよこ飯店", "handle": "@hiyokohanten",
-        "region": "梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_hiyoko",
+        "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_hiyoko",
         "folders": {"food": "1asJ1yiWl-dQO0vLWwve3yE7i3-iZQ0yh",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "ランチ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
@@ -447,7 +447,7 @@ STORES = {
     },
     "chachan": {
         "account": "chachan", "store_name": "ちゃーちゃん", "handle": "@chachan_umeda",
-        "region": "梅田・東通り", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_chachan",
+        "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_chachan",
         "folders": {"food": "1FPENMfmZZWuGIObTPutiyPdtfnYC9Bd4",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
@@ -457,7 +457,7 @@ STORES = {
     },
     "taidai": {
         "account": "taidai", "store_name": "料理と酒 たいだい", "handle": "@ryorito_sake_taidai",
-        "region": "梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_taidai",
+        "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_taidai",
         "folders": {"food": "15aGYVoYZN_o0y47F8po4L6Wshgkh4BiU",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
@@ -467,7 +467,7 @@ STORES = {
     },
     "kumatori": {
         "account": "kumatori", "store_name": "熊の鳥焼", "handle": "@kuma_toriyaki",
-        "region": "梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
+        "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
         "folders": {"food": "1DeKJUdLtdo7o25N7GVA_yUcVnYVxvrYN",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
@@ -477,7 +477,7 @@ STORES = {
     },
     "tanukiya": {
         "account": "tanukiya", "store_name": "味のたぬきや", "handle": "@ajino_tanukiya",
-        "region": "梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_tanukiya",
+        "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_tanukiya",
         "folders": {"food": "1YgG7KOOppZ7krwUVqo3mISwG6k0-nSqF",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
