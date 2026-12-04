@@ -1,0 +1,207 @@
+{
+ "store": "ndanda",
+ "cats": {
+  "料理": [
+   {
+    "name": "ndanda_food_01",
+    "thumb": "f_f4778f7684.thumb.webp",
+    "full": "f_f4778f7684.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_02",
+    "thumb": "f_38d7f0877a.thumb.webp",
+    "full": "f_38d7f0877a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_03",
+    "thumb": "f_0b4c6ef34e.thumb.webp",
+    "full": "f_0b4c6ef34e.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_04",
+    "thumb": "f_927400204a.thumb.webp",
+    "full": "f_927400204a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_05",
+    "thumb": "f_72940aadda.thumb.webp",
+    "full": "f_72940aadda.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_06",
+    "thumb": "f_7af253de84.thumb.webp",
+    "full": "f_7af253de84.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_07",
+    "thumb": "f_0d0e6c6ab9.thumb.webp",
+    "full": "f_0d0e6c6ab9.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_08",
+    "thumb": "f_405c4be65c.thumb.webp",
+    "full": "f_405c4be65c.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_09",
+    "thumb": "f_db77cc4133.thumb.webp",
+    "full": "f_db77cc4133.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_10",
+    "thumb": "f_7231c7dba7.thumb.webp",
+    "full": "f_7231c7dba7.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_11",
+    "thumb": "f_e0a47cdf77.thumb.webp",
+    "full": "f_e0a47cdf77.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_12",
+    "thumb": "f_6800cac0ac.thumb.webp",
+    "full": "f_6800cac0ac.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_13",
+    "thumb": "f_4841c987b0.thumb.webp",
+    "full": "f_4841c987b0.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_14",
+    "thumb": "f_a44ffb15cc.thumb.webp",
+    "full": "f_a44ffb15cc.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_15",
+    "thumb": "f_f285bddf97.thumb.webp",
+    "full": "f_f285bddf97.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_16",
+    "thumb": "f_a20db0f0f1.thumb.webp",
+    "full": "f_a20db0f0f1.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_17",
+    "thumb": "f_0305d176e0.thumb.webp",
+    "full": "f_0305d176e0.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_18",
+    "thumb": "f_9af1c6b670.thumb.webp",
+    "full": "f_9af1c6b670.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_19",
+    "thumb": "f_98bbcbc692.thumb.webp",
+    "full": "f_98bbcbc692.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_20",
+    "thumb": "f_ff1453b789.thumb.webp",
+    "full": "f_ff1453b789.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_21",
+    "thumb": "f_2d6fcaa52f.thumb.webp",
+    "full": "f_2d6fcaa52f.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_22",
+    "thumb": "f_7705e936c9.thumb.webp",
+    "full": "f_7705e936c9.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_23",
+    "thumb": "f_6c2e0c1e97.thumb.webp",
+    "full": "f_6c2e0c1e97.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ndanda_food_24",
+    "thumb": "f_6d3bd0d33a.thumb.webp",
+    "full": "f_6d3bd0d33a.jpg",
+    "cat": "料理"
+   }
+  ],
+  "内観外観": [
+   {
+    "name": "ndanda_naikan_09.jpg",
+    "thumb": "ph/int_00.webp",
+    "full": "f_int_00.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "ndanda_naikan_08.jpg",
+    "thumb": "ph/int_01.webp",
+    "full": "f_int_01.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "ndanda_naikan_07.jpg",
+    "thumb": "ph/int_02.webp",
+    "full": "f_int_02.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "ndanda_naikan_06.jpg",
+    "thumb": "ph/int_03.webp",
+    "full": "f_int_03.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "ndanda_naikan_05.jpg",
+    "thumb": "ph/int_04.webp",
+    "full": "f_int_04.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "ndanda_naikan_04.jpg",
+    "thumb": "ph/int_05.webp",
+    "full": "f_int_05.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "ndanda_naikan_03.jpg",
+    "thumb": "ph/int_06.webp",
+    "full": "f_int_06.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "ndanda_naikan_02.jpg",
+    "thumb": "ph/int_07.webp",
+    "full": "f_int_07.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "ndanda_naikan_01.jpg",
+    "thumb": "ph/int_08.webp",
+    "full": "f_int_08.jpg",
+    "cat": "内観外観"
+   }
+  ]
+ }
+}
