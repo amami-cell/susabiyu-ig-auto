@@ -1,0 +1,151 @@
+{
+ "store": "goldohatsu",
+ "cats": {
+  "料理": [
+   {
+    "name": "goldohatsu_food_01",
+    "thumb": "f_470134e249.thumb.webp",
+    "full": "f_470134e249.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_02",
+    "thumb": "f_24e84be5c8.thumb.webp",
+    "full": "f_24e84be5c8.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_03",
+    "thumb": "f_d98d7190cc.thumb.webp",
+    "full": "f_d98d7190cc.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_04",
+    "thumb": "f_bb0196844e.thumb.webp",
+    "full": "f_bb0196844e.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_05",
+    "thumb": "f_3de7eb8652.thumb.webp",
+    "full": "f_3de7eb8652.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_06",
+    "thumb": "f_82caf57667.thumb.webp",
+    "full": "f_82caf57667.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_07",
+    "thumb": "f_7404671a09.thumb.webp",
+    "full": "f_7404671a09.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_08",
+    "thumb": "f_bef61714c3.thumb.webp",
+    "full": "f_bef61714c3.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_09",
+    "thumb": "f_430aeae328.thumb.webp",
+    "full": "f_430aeae328.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_10",
+    "thumb": "f_1dc6087932.thumb.webp",
+    "full": "f_1dc6087932.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_11",
+    "thumb": "f_322760aa0a.thumb.webp",
+    "full": "f_322760aa0a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_12",
+    "thumb": "f_239ae4ef74.thumb.webp",
+    "full": "f_239ae4ef74.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_13",
+    "thumb": "f_82eb8ba5af.thumb.webp",
+    "full": "f_82eb8ba5af.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_14",
+    "thumb": "f_0967da7685.thumb.webp",
+    "full": "f_0967da7685.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_15",
+    "thumb": "f_f6749280d9.thumb.webp",
+    "full": "f_f6749280d9.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_16",
+    "thumb": "f_58f9fc0131.thumb.webp",
+    "full": "f_58f9fc0131.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_17",
+    "thumb": "f_97f6eecce9.thumb.webp",
+    "full": "f_97f6eecce9.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_18",
+    "thumb": "f_83ef2246c1.thumb.webp",
+    "full": "f_83ef2246c1.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_19",
+    "thumb": "f_f9b7b097d6.thumb.webp",
+    "full": "f_f9b7b097d6.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_20",
+    "thumb": "f_e164f4f604.thumb.webp",
+    "full": "f_e164f4f604.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_21",
+    "thumb": "f_7ad696b8ff.thumb.webp",
+    "full": "f_7ad696b8ff.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_22",
+    "thumb": "f_8bf2c076a6.thumb.webp",
+    "full": "f_8bf2c076a6.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_23",
+    "thumb": "f_77076bbcda.thumb.webp",
+    "full": "f_77076bbcda.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "goldohatsu_food_24",
+    "thumb": "f_ff505a45f1.thumb.webp",
+    "full": "f_ff505a45f1.jpg",
+    "cat": "料理"
+   }
+  ]
+ }
+}
