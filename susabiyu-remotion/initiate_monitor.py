@@ -81,10 +81,68 @@ def _norm_ts(ts):
         return ts
 
 
+# ---- Sheets 読み取りを batchGet で一括化（店舗が増えても読み取り回数を増やさない＝429/未投稿を防ぐ） ----
+_PREFETCH = {}   # {range文字列: rows} 事前一括取得の結果
+
+
+def _sfx(suf):
+    return ("_" + suf) if suf else ""
+
+
+def _ranges_for(suf):
+    s = _sfx(suf)
+    return ["インサイト投稿%s!A:Q" % s, "インサイト日次%s!A:I" % s, "承認待ち%s!B2:H3000" % s]
+
+
+def prefetch_all(sh):
+    """全店の全タブ＋予約投稿を batchGet でまとめて取得し _PREFETCH に格納する。
+    batchGet は多数レンジでも1リクエスト＝1読み取り。これまで店舗数ぶん個別get(本番で76回)していたのを
+    数回に圧縮し、サービスアカウントの『1分あたり読み取り』上限を使い切って投稿側(post_approved)を
+    429で巻き添え落ち(＝未投稿)させるのを防ぐ。未作成タブをbatchGetに入れると全体が400になるため、
+    先に既存タブ一覧を1回だけ取り、存在するタブだけを一括取得する。"""
+    try:
+        meta = poster.exec_retry(sh.get(spreadsheetId=poster.SHEET_ID, fields="sheets.properties.title"))
+        titles = set(s["properties"]["title"] for s in meta.get("sheets", []))
+    except Exception as e:
+        print("[PREFETCH] タブ一覧取得失敗（個別getにフォールバック）: %s" % str(e)[:120])
+        titles = None
+    wanted = []
+    for _sid, suf in STORE_MAP:
+        wanted += _ranges_for(suf)
+    wanted.append("予約投稿!A2:M2000")
+    exist = []
+    for rng in wanted:
+        tab = rng.split("!", 1)[0]
+        if titles is None or tab in titles:
+            exist.append(rng)
+        else:
+            _PREFETCH[rng] = []   # 未作成タブ＝空で確定（個別getもしない）
+    got = 0
+    for i in range(0, len(exist), 30):
+        chunk = exist[i:i + 30]
+        try:
+            res = poster.exec_retry(sh.values().batchGet(
+                spreadsheetId=poster.SHEET_ID, ranges=chunk, majorDimension="ROWS"))
+            for rng, vr in zip(chunk, res.get("valueRanges", [])):
+                _PREFETCH[rng] = vr.get("values", [])
+                got += 1
+        except Exception as e:
+            print("[PREFETCH] batchGet失敗（該当は個別getにフォールバック）: %s" % str(e)[:120])
+    print("[PREFETCH] 一括取得 %d レンジ / 未作成 %d タブ（読み取り約%d回に圧縮）"
+          % (got, len(wanted) - len(exist), 1 + (len(exist) + 29) // 30))
+
+
+def _grab(sh, rng):
+    """事前一括取得(_PREFETCH)があればそれを使い、無ければバックオフ付きで個別取得する。"""
+    if rng in _PREFETCH:
+        return _PREFETCH[rng]
+    return poster.exec_retry(sh.values().get(spreadsheetId=poster.SHEET_ID, range=rng)).get("values", [])
+
+
 def read_posts(sh, suf):
     tab = "インサイト投稿" + (("_" + suf) if suf else "")
     try:
-        rows = sh.values().get(spreadsheetId=poster.SHEET_ID, range=tab + "!A:Q").execute().get("values", [])
+        rows = _grab(sh, tab + "!A:Q")
     except Exception as e:
         print("[MON] %s 読めず: %s" % (tab, str(e)[:100]))
         return [], []
@@ -121,7 +179,7 @@ def read_daily(sh, suf):
     tab = "インサイト日次" + (("_" + suf) if suf else "")
     fol, mon = {}, {}
     try:
-        rows = sh.values().get(spreadsheetId=poster.SHEET_ID, range=tab + "!A:I").execute().get("values", [])
+        rows = _grab(sh, tab + "!A:I")
     except Exception as e:
         print("[MON] %s 読めず: %s" % (tab, str(e)[:100]))
         return fol, mon
@@ -147,7 +205,7 @@ def read_ops(sh, suf):
     列: B予定日時 C スロット D パターン E プレビューURL F キャプション G 種別 H ステータス"""
     tab = "承認待ち" + (("_" + suf) if suf else "")
     try:
-        rows = sh.values().get(spreadsheetId=poster.SHEET_ID, range=tab + "!B2:H3000").execute().get("values", [])
+        rows = _grab(sh, tab + "!B2:H3000")
     except Exception as e:
         print("[OPS] %s 読めず: %s" % (tab, str(e)[:100]))
         return []
@@ -187,7 +245,7 @@ def read_ops(sh, suf):
 def read_resv(sh):
     """予約投稿タブ（②OK＝api=schedule で作成される分離エンジンの予約）を account 別に ops 形へ。"""
     try:
-        rows = sh.values().get(spreadsheetId=poster.SHEET_ID, range="予約投稿!A2:M2000").execute().get("values", [])
+        rows = _grab(sh, "予約投稿!A2:M2000")
     except Exception as e:
         print("[RESV] 予約投稿 読めず: %s" % str(e)[:100])
         return {}
@@ -575,6 +633,7 @@ def main():
     if sh is None:
         raise SystemExit("シート接続に失敗（creds.json / SHEET_ID を確認）")
 
+    prefetch_all(sh)       # 全店の全タブを batchGet で一括取得（読み取り回数を店数ぶん→数回に圧縮）
     RESV = read_resv(sh)   # 予約投稿（②OKで作成）を account 別に
     now = datetime.datetime.now(JST)
     nowiso = now.isoformat()

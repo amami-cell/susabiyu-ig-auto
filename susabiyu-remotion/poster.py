@@ -21,6 +21,33 @@ try:
 except Exception:
     JST = datetime.timezone(datetime.timedelta(hours=9))
 
+
+def exec_retry(request, tries=7, base=2.0, cap=45.0):
+    """Google API リクエストを .execute() する。429(Quota)/500/503 は指数バックオフで再試行。
+    Sheets の『1分あたり読み取り』上限は時間経過で回復するため、待って再試行すれば未投稿を防げる。
+    店舗増で読み取りが集中した時でも投稿・監視が落ちないようにするための共通安全網。"""
+    import time as _t
+    import random as _r
+    last = None
+    for n in range(tries):
+        try:
+            return request.execute()
+        except Exception as e:  # HttpError を含む
+            last = e
+            status = getattr(getattr(e, "resp", None), "status", None)
+            msg = str(e)
+            transient = (status in (429, 500, 503)) or ("Quota exceeded" in msg) \
+                or ("rateLimit" in msg) or ("rate_limit" in msg) or ("429" in msg) \
+                or ("backendError" in msg) or ("internalError" in msg)
+            if transient and n < tries - 1:
+                wait = min(cap, base ** n) + _r.random()
+                print("[RETRY] %s 再試行 %d/%d (%.1fs待機)" % (status or "transient", n + 1, tries, wait))
+                _t.sleep(wait)
+                continue
+            raise
+    if last:
+        raise last
+
 def load_env():
     env = {}
     for p in ("../.env", ".env"):

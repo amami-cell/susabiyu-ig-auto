@@ -41,7 +41,7 @@ def run(cmd):
 
 def find_row(sh, when_str):
     try:
-        data = sh.values().get(spreadsheetId=SHEET_ID, range=APP_TAB + "!A:K").execute().get("values", [])
+        data = poster.exec_retry(sh.values().get(spreadsheetId=SHEET_ID, range=APP_TAB + "!A:K")).get("values", [])
     except Exception as e:
         # 承認待ちタブがまだ存在しない店（新店でprepare未実行＝画像未投入など）は
         # 「Unable to parse range: 承認待ち_<account>」で400になる。これは“未投稿”ではなく
@@ -296,7 +296,7 @@ def do_redo(sh, rownum, row, dt, creds):
 def redo_scan(creds):
     """承認待ちの status==redo を全部拾って必ず作り直す（GAS→GitHub起動に依存しない安全網）。"""
     sh = poster._sheets()
-    data = sh.values().get(spreadsheetId=SHEET_ID, range=APP_TAB + "!A:K").execute().get("values", [])
+    data = poster.exec_retry(sh.values().get(spreadsheetId=SHEET_ID, range=APP_TAB + "!A:K")).get("values", [])
     n = 0
     for i in range(1, len(data)):
         row = data[i]
@@ -316,7 +316,7 @@ def redo_scan(creds):
 def redo_check():
     """status==redo の件数を数えて GITHUB_OUTPUT に redo=N を出力（重い処理前のゲート用）。"""
     sh = poster._sheets()
-    data = sh.values().get(spreadsheetId=SHEET_ID, range=APP_TAB + "!A:K").execute().get("values", [])
+    data = poster.exec_retry(sh.values().get(spreadsheetId=SHEET_ID, range=APP_TAB + "!A:K")).get("values", [])
     n = sum(1 for i in range(1, len(data)) if str(data[i][7] if len(data[i]) > 7 else "").strip() == "redo")
     print("[CHECK] redo件数 =", n)
     out = os.environ.get("GITHUB_OUTPUT")
