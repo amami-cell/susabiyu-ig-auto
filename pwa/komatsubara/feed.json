@@ -1,6 +1,6 @@
 {
  "store": "komatsubara",
- "count": 158,
+ "count": 164,
  "items": [
   {
    "img": "f_eb9d8fd93d.jpg",
@@ -1463,7 +1463,7 @@
    "design_id": "q4"
   },
   {
-   "img": "f_course_00.jpg",
+   "img": "f_int_00.jpg",
    "name": "ご宴会・新年会",
    "title": "ご宴会・新年会",
    "cap": "",
@@ -1476,7 +1476,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_01.jpg",
+   "img": "f_int_01.jpg",
    "name": "ご宴会・鍋の宴",
    "title": "ご宴会・鍋の宴",
    "cap": "",
@@ -1489,7 +1489,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_02.jpg",
+   "img": "f_int_02.jpg",
    "name": "ご宴会・歓送迎会",
    "title": "ご宴会・歓送迎会",
    "cap": "",
@@ -1502,7 +1502,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_03.jpg",
+   "img": "f_int_03.jpg",
    "name": "ご宴会・歓迎会",
    "title": "ご宴会・歓迎会",
    "cap": "",
@@ -1515,7 +1515,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_04.jpg",
+   "img": "f_int_04.jpg",
    "name": "ご宴会・初夏の宴",
    "title": "ご宴会・初夏の宴",
    "cap": "",
@@ -1528,7 +1528,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_05.jpg",
+   "img": "f_int_05.jpg",
    "name": "ご宴会・気軽に一杯",
    "title": "ご宴会・気軽に一杯",
    "cap": "",
@@ -1541,7 +1541,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_06.jpg",
+   "img": "f_int_06.jpg",
    "name": "ご宴会・暑気払い",
    "title": "ご宴会・暑気払い",
    "cap": "",
@@ -1554,7 +1554,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_07.jpg",
+   "img": "f_int_07.jpg",
    "name": "ご宴会・夏の宴",
    "title": "ご宴会・夏の宴",
    "cap": "",
@@ -1567,7 +1567,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_08.jpg",
+   "img": "f_int_08.jpg",
    "name": "ご宴会・実りの秋",
    "title": "ご宴会・実りの秋",
    "cap": "",
@@ -1580,7 +1580,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_09.jpg",
+   "img": "f_int_09.jpg",
    "name": "ご宴会・秋の宴",
    "title": "ご宴会・秋の宴",
    "cap": "",
@@ -1593,7 +1593,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_10.jpg",
+   "img": "f_int_10.jpg",
    "name": "ご宴会・忘年会",
    "title": "ご宴会・忘年会",
    "cap": "",
@@ -1606,7 +1606,7 @@
    "design_id": "enkai"
   },
   {
-   "img": "f_course_11.jpg",
+   "img": "f_int_11.jpg",
    "name": "ご宴会・忘年会",
    "title": "ご宴会・忘年会",
    "cap": "",
@@ -1617,6 +1617,78 @@
    "enkai": "enkai_12",
    "design": "fd_enkai_12.jpg",
    "design_id": "enkai"
+  },
+  {
+   "img": "f_int_00.jpg",
+   "name": "席・個室のご案内",
+   "title": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_00",
+   "design": "fd_seki_00.jpg",
+   "design_id": "q5"
+  },
+  {
+   "img": "f_int_01.jpg",
+   "name": "席・個室のご案内",
+   "title": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_01",
+   "design": "fd_seki_01.jpg",
+   "design_id": "q5"
+  },
+  {
+   "img": "f_int_02.jpg",
+   "name": "席・個室のご案内",
+   "title": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_02",
+   "design": "fd_seki_02.jpg",
+   "design_id": "q5"
+  },
+  {
+   "img": "f_int_03.jpg",
+   "name": "席・個室のご案内",
+   "title": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_03",
+   "design": "fd_seki_03.jpg",
+   "design_id": "q5"
+  },
+  {
+   "img": "f_int_04.jpg",
+   "name": "席・個室のご案内",
+   "title": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_04",
+   "design": "fd_seki_04.jpg",
+   "design_id": "q5"
+  },
+  {
+   "img": "f_int_05.jpg",
+   "name": "席・個室のご案内",
+   "title": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_05",
+   "design": "fd_seki_05.jpg",
+   "design_id": "q5"
   }
  ]
 }
