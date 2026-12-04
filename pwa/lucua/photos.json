@@ -1,0 +1,207 @@
+{
+ "store": "lucua",
+ "cats": {
+  "料理": [
+   {
+    "name": "ルクア_ショコラ・オ・ショコラ_01",
+    "thumb": "f_245b5f02f0.thumb.webp",
+    "full": "f_245b5f02f0.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_ショコラ・オ・ショコラ_02",
+    "thumb": "f_c20d725ab0.thumb.webp",
+    "full": "f_c20d725ab0.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_ショコラ・オ・ショコラ_03",
+    "thumb": "f_5f0dbe9470.thumb.webp",
+    "full": "f_5f0dbe9470.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_ジェラートサンデー_01",
+    "thumb": "f_8165d6072a.thumb.webp",
+    "full": "f_8165d6072a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_ジェラートサンデー_02",
+    "thumb": "f_3254656470.thumb.webp",
+    "full": "f_3254656470.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_ジェラートサンデー_03",
+    "thumb": "f_b94c660f61.thumb.webp",
+    "full": "f_b94c660f61.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_テイクアウトジェラート_01",
+    "thumb": "f_450ca3ce57.thumb.webp",
+    "full": "f_450ca3ce57.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_テイクアウトジェラート_02",
+    "thumb": "f_071322f9fd.thumb.webp",
+    "full": "f_071322f9fd.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_テイクアウトジェラート_03",
+    "thumb": "f_3696cecff1.thumb.webp",
+    "full": "f_3696cecff1.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_テイクアウトジェラート_04",
+    "thumb": "f_d68381fa3f.thumb.webp",
+    "full": "f_d68381fa3f.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_テイクアウトジェラート_05",
+    "thumb": "f_bdb4687873.thumb.webp",
+    "full": "f_bdb4687873.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_テイクアウトジェラート_06",
+    "thumb": "f_3d8d61a0db.thumb.webp",
+    "full": "f_3d8d61a0db.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_テイクアウトジェラート_07",
+    "thumb": "f_f8db12ce34.thumb.webp",
+    "full": "f_f8db12ce34.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_パルフェ・ド・フルール_01",
+    "thumb": "f_18502933a0.thumb.webp",
+    "full": "f_18502933a0.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_パルフェ・ド・フルール_02",
+    "thumb": "f_9906942796.thumb.webp",
+    "full": "f_9906942796.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_パルフェ・ド・フルール_03",
+    "thumb": "f_2132a17131.thumb.webp",
+    "full": "f_2132a17131.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_フレンチトースト_01",
+    "thumb": "f_5614e37734.thumb.webp",
+    "full": "f_5614e37734.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_プリンアラモードとバナナのキャラメリゼ_01",
+    "thumb": "f_ea338d2af6.thumb.webp",
+    "full": "f_ea338d2af6.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_プリンアラモードとバナナのキャラメリゼ_02",
+    "thumb": "f_64627df942.thumb.webp",
+    "full": "f_64627df942.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_苺とピスタチオムースのフレジェ風_01",
+    "thumb": "f_9201e50557.thumb.webp",
+    "full": "f_9201e50557.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ルクア_苺とピスタチオムースのフレジェ風_02",
+    "thumb": "f_f6f374dbf6.thumb.webp",
+    "full": "f_f6f374dbf6.jpg",
+    "cat": "料理"
+   }
+  ],
+  "ドリンク": [
+   {
+    "name": "ルクア_お花のティーソーダ_02.jpg",
+    "thumb": "ph/drink_00.webp",
+    "full": "f_drink_00.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_お花のティーソーダ_01.jpg",
+    "thumb": "ph/drink_01.webp",
+    "full": "f_drink_01.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_紅茶_04.jpg",
+    "thumb": "ph/drink_02.webp",
+    "full": "f_drink_02.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_紅茶_03.jpg",
+    "thumb": "ph/drink_03.webp",
+    "full": "f_drink_03.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_紅茶_02.jpg",
+    "thumb": "ph/drink_04.webp",
+    "full": "f_drink_04.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_紅茶_01.jpg",
+    "thumb": "ph/drink_05.webp",
+    "full": "f_drink_05.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_抹茶ピスタチオラテ_02.jpg",
+    "thumb": "ph/drink_06.webp",
+    "full": "f_drink_06.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_抹茶ピスタチオラテ_01.jpg",
+    "thumb": "ph/drink_07.webp",
+    "full": "f_drink_07.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_カフェラテ・抹茶ラテ_05.jpg",
+    "thumb": "ph/drink_08.webp",
+    "full": "f_drink_08.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_抹茶ラテ_10.jpg",
+    "thumb": "ph/drink_09.webp",
+    "full": "f_drink_09.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_抹茶ラテ_09.jpg",
+    "thumb": "ph/drink_10.webp",
+    "full": "f_drink_10.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ルクア_抹茶ラテ_08.jpg",
+    "thumb": "ph/drink_11.webp",
+    "full": "f_drink_11.jpg",
+    "cat": "ドリンク"
+   }
+  ]
+ }
+}
