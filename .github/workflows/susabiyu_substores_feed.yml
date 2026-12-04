@@ -1,0 +1,70 @@
+name: susabiyu-substores-feed
+# すさび湯 三条ブランドの姉妹店（天満橋/歌舞伎町/新宿東口）のフィード素材を生成する。
+#   ・写真・メニューは三条と共用（review_photos / susabiyu_menu）。右上リボンの店名・価格キャッチだけ
+#     STORE_ACCOUNT で差し替え（susabiyu_build_feed.py の STORE_RIBBONS に定義済み）。
+#   ・出力は pwa/<account>/（確認アプリは feedDir(id)=id で読む）。写真コピー不要で即点灯する。
+#   ・1 ジョブで3店を順に処理＝Actions 実行回数を増やさない（無料枠維持）。
+on:
+  schedule:
+    - cron: '40 21 * * *'   # 毎日 06:40 JST（initiate-feeds 06:25 の後）
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: "対象店(スペース区切り)。空=天満橋/歌舞伎町/新宿"
+        required: false
+        default: ""
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: susabiyu-substores-feed
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: pip install Pillow numpy
+      - name: Install 日本語フォント（見出し=明朝/ゴシック）
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-ipafont-mincho fonts-ipafont-gothic
+      - name: Build feed images + feed.json (姉妹店)
+        working-directory: susabiyu-remotion
+        env:
+          IN_STORES: ${{ github.event.inputs.stores }}
+        run: |
+          STORES="${IN_STORES:-temmabashi kabukicho shinjuku}"
+          for acct in $STORES; do
+            echo "::group::susabiyu feed $acct"
+            STORE_ACCOUNT="$acct" python susabiyu_build_feed.py || echo "[WARN] $acct 失敗（スキップ）"
+            echo "::endgroup::"
+          done
+      - name: Commit + deploy
+        run: |
+          set -e
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "main 以外（${{ github.ref }}）からの実行のためコミットしません。"; exit 0
+          fi
+          if [ -z "$(git status --porcelain -- pwa)" ]; then
+            echo "変更なし。コミットしません。"; exit 0
+          fi
+          cur=$(grep -oE 'susabiyu-v[0-9]+' pwa/sw.js | grep -oE '[0-9]+' | head -1)
+          nxt=$((cur + 1))
+          sed -i "s/susabiyu-v$cur/susabiyu-v$nxt/" pwa/sw.js
+          echo "sw v$cur -> v$nxt"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add pwa
+          git commit -m "すさび湯姉妹店(天満橋/歌舞伎町/新宿): フィード素材生成＋キャッシュv$nxt"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then echo "pushed"; break; fi
+            echo "push rejected, rebase & retry ($i)"; git fetch origin main; git rebase origin/main || { git rebase --abort; sleep 5; }
+          done
+          curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "${{ github.api_url }}/repos/${{ github.repository }}/actions/workflows/deploy_pwa.yml/dispatches" \
+            -d '{"ref":"main"}'
