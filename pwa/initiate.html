@@ -703,7 +703,8 @@ function planCard(id,it,i){
     <div class="grid grid-cols-[108px_1fr] gap-0">
       <div class="relative bg-slate-50 border-r border-slate-100">
         ${isStory?'<span class="absolute top-1 left-1 z-10 text-[10px] font-bold text-pink-700 bg-pink-50 rounded px-1">ストーリー</span>':''}
-        <button onclick="pickPlanPhoto('${id}',${i})" class="block w-full" title="写真を選び直す">${img}</button>
+        <button onclick="zoomPlanPhoto('${id}',${i})" class="block w-full" title="タップで拡大して確認">${img}</button>
+        <button onclick="pickPlanPhoto('${id}',${i})" class="absolute top-1 right-1 z-10 text-[10px] font-bold bg-slate-900/70 text-white rounded-full px-2 py-0.5 hover:bg-slate-900" title="写真を変える">🖼 変える</button>
         <div class="px-1.5 py-1 text-[18px] text-slate-500 bg-white">♡ 💬 ➤</div>
       </div>
       <div class="p-2.5">
@@ -1320,6 +1321,17 @@ function openPhotoPicker(sid, onPick){
 }
 window.closePick=function(){ const r=document.getElementById('modalRoot2'); if(r) r.innerHTML=''; };
 window.pickPlanPhoto=(id,i)=>{ const pl=PLANS[id]; openPhotoPicker(id,(src,name)=>{ pl.items[i].thumb=src; pl.items[i].photoName=name; renderPlanDetail(id); }); };
+/* 画像を1回タップ＝今の画像を大きく表示して確認（ライトボックス）。中から「写真を変える」で選択ページへ。 */
+window.zoomPlanPhoto=(id,i)=>{ const it=PLANS[id]&&PLANS[id].items[i]; if(!it) return;
+  const src=it.thumb||''; if(!src) return window.pickPlanPhoto(id,i);   // 写真が無い枠はそのまま選択へ
+  const root=document.getElementById('modalRoot'); if(!root) return;
+  const close=`document.getElementById('modalRoot').innerHTML=''`;
+  root.innerHTML=`<div class="fixed inset-0 z-[60] bg-black/90 flex flex-col items-center justify-center p-4" onclick="${close}">
+    <img src="${src}" class="max-w-full max-h-[78vh] object-contain rounded-lg shadow-2xl" onclick="event.stopPropagation()">
+    <div class="mt-4 flex gap-2" onclick="event.stopPropagation()">
+      <button onclick="${close};window.pickPlanPhoto('${id}',${i})" class="px-4 py-2 bg-white text-slate-800 rounded-lg font-bold text-[13px]">🖼 写真を変える</button>
+      <button onclick="${close}" class="px-4 py-2 bg-slate-700 text-white rounded-lg font-bold text-[13px]">閉じる</button>
+    </div></div>`; };
 
 /* ====== 販促画像エディタ（5-3・機能版） ====== */
 const DZ_PAL=[['墨と生成り','#1f2937','#f8f4e8','#b5372e'],['紺と白','#1e3a5f','#ffffff','#e3b24c'],['赤提灯','#7f1d1d','#fde68a','#fca5a5'],['クラフト紙','#d8c3a5','#3b2f2f','#8a5a2b'],['深緑','#14432a','#eafaf0','#d4af37'],['白黒に赤','#111111','#ffffff','#e11d48'],['黒と金','#0b0b0b','#f7e39c','#caa43a'],['淡い桜','#fde2e8','#7a2e3a','#e08a9b']];
