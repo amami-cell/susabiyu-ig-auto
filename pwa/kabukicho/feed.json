@@ -317,7 +317,61 @@
    "reco": false,
    "theme": "宴会",
    "month": 12
+  },
+  {
+   "img": "feed_seki_00.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_00"
+  },
+  {
+   "img": "feed_seki_01.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_01"
+  },
+  {
+   "img": "feed_seki_02.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_02"
+  },
+  {
+   "img": "feed_seki_03.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_03"
+  },
+  {
+   "img": "feed_seki_04.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_04"
+  },
+  {
+   "img": "feed_seki_05.jpg",
+   "name": "席・個室のご案内",
+   "cap": "",
+   "tags": "",
+   "reco": false,
+   "theme": "席",
+   "seki": "seki_05"
   }
  ],
- "count": 42
+ "count": 48
 }

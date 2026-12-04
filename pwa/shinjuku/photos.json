@@ -1,0 +1,223 @@
+{
+ "store": "shinjuku",
+ "cats": {
+  "料理": [
+   {
+    "name": "food_お造り__かんぱち造り.jpg",
+    "thumb": "ph/food_00.webp",
+    "full": "ph/food_00.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__まぐろ造り.jpg",
+    "thumb": "ph/food_01.webp",
+    "full": "ph/food_01.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__アボカド刺し.jpg",
+    "thumb": "ph/food_02.webp",
+    "full": "ph/food_02.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__サーモン造り.jpg",
+    "thumb": "ph/food_03.webp",
+    "full": "ph/food_03.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__ミスジユッケ.jpg",
+    "thumb": "ph/food_04.webp",
+    "full": "ph/food_04.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__中トロ造り.jpg",
+    "thumb": "ph/food_05.webp",
+    "full": "ph/food_05.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__和牛刺し.jpg",
+    "thumb": "ph/food_06.webp",
+    "full": "ph/food_06.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__帆立造り.jpg",
+    "thumb": "ph/food_07.webp",
+    "full": "ph/food_07.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__混浴盛り.jpg",
+    "thumb": "ph/food_08.webp",
+    "full": "ph/food_08.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__馬刺し.jpg",
+    "thumb": "ph/food_09.webp",
+    "full": "ph/food_09.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__鮮魚3種盛り.jpg",
+    "thumb": "ph/food_10.webp",
+    "full": "ph/food_10.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "food_お造り__鮮魚5種刺身盛り.jpg",
+    "thumb": "ph/food_11.webp",
+    "full": "ph/food_11.jpg",
+    "cat": "料理"
+   }
+  ],
+  "内観外観": [
+   {
+    "name": "interior_内観__三条内観(1).jpg",
+    "thumb": "ph/int_00.webp",
+    "full": "ph/int_00.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(10).jpg",
+    "thumb": "ph/int_01.webp",
+    "full": "ph/int_01.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(11).jpg",
+    "thumb": "ph/int_02.webp",
+    "full": "ph/int_02.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(12).jpg",
+    "thumb": "ph/int_03.webp",
+    "full": "ph/int_03.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(13).jpg",
+    "thumb": "ph/int_04.webp",
+    "full": "ph/int_04.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(14).jpg",
+    "thumb": "ph/int_05.webp",
+    "full": "ph/int_05.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(15).jpg",
+    "thumb": "ph/int_06.webp",
+    "full": "ph/int_06.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(16).jpg",
+    "thumb": "ph/int_07.webp",
+    "full": "ph/int_07.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(17).jpg",
+    "thumb": "ph/int_08.webp",
+    "full": "ph/int_08.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(18).jpg",
+    "thumb": "ph/int_09.webp",
+    "full": "ph/int_09.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(19).jpg",
+    "thumb": "ph/int_10.webp",
+    "full": "ph/int_10.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "interior_内観__三条内観(2).jpg",
+    "thumb": "ph/int_11.webp",
+    "full": "ph/int_11.jpg",
+    "cat": "内観外観"
+   }
+  ],
+  "コース": [
+   {
+    "name": "event_コース__大浴場コース .jpg",
+    "thumb": "ph/course_00.webp",
+    "full": "ph/course_00.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "event_コース__岩盤浴コース .jpg",
+    "thumb": "ph/course_01.webp",
+    "full": "ph/course_01.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "event_コース__源泉湯コース .jpg",
+    "thumb": "ph/course_02.webp",
+    "full": "ph/course_02.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "event_コース__足湯コース .jpg",
+    "thumb": "ph/course_03.webp",
+    "full": "ph/course_03.jpg",
+    "cat": "コース"
+   }
+  ],
+  "ドリンク": [
+   {
+    "name": "sake__170円ドリンクバナー.jpg",
+    "thumb": "ph/drink_00.webp",
+    "full": "ph/drink_00.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "sake_ソフトドリンク__ほうじ茶.jpg",
+    "thumb": "ph/drink_01.webp",
+    "full": "ph/drink_01.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "sake_ソフトドリンク__ウーロン茶.jpg",
+    "thumb": "ph/drink_02.webp",
+    "full": "ph/drink_02.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "sake_ソフトドリンク__オレンジジュース.jpg",
+    "thumb": "ph/drink_03.webp",
+    "full": "ph/drink_03.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "sake_ソフトドリンク__コカ・コーラ.jpg",
+    "thumb": "ph/drink_04.webp",
+    "full": "ph/drink_04.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "sake_ソフトドリンク__ジャスミン茶.jpg",
+    "thumb": "ph/drink_05.webp",
+    "full": "ph/drink_05.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "sake_ソフトドリンク__ジンジャーエール.jpg",
+    "thumb": "ph/drink_06.webp",
+    "full": "ph/drink_06.jpg",
+    "cat": "ドリンク"
+   }
+  ]
+ }
+}
