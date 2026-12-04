@@ -1,0 +1,151 @@
+{
+ "store": "kumatori",
+ "cats": {
+  "料理": [
+   {
+    "name": "kumatori_food_01",
+    "thumb": "f_2255249a59.thumb.webp",
+    "full": "f_2255249a59.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_02",
+    "thumb": "f_6da6b6924a.thumb.webp",
+    "full": "f_6da6b6924a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_03",
+    "thumb": "f_e575b510db.thumb.webp",
+    "full": "f_e575b510db.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_04",
+    "thumb": "f_70fab9a3a2.thumb.webp",
+    "full": "f_70fab9a3a2.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_05",
+    "thumb": "f_3ed44119a6.thumb.webp",
+    "full": "f_3ed44119a6.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_06",
+    "thumb": "f_644dbf7757.thumb.webp",
+    "full": "f_644dbf7757.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_07",
+    "thumb": "f_246ef07d67.thumb.webp",
+    "full": "f_246ef07d67.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_08",
+    "thumb": "f_b4afab6dc8.thumb.webp",
+    "full": "f_b4afab6dc8.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_09",
+    "thumb": "f_7bdac3b143.thumb.webp",
+    "full": "f_7bdac3b143.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_10",
+    "thumb": "f_6f2daa6544.thumb.webp",
+    "full": "f_6f2daa6544.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_11",
+    "thumb": "f_5c0169ff63.thumb.webp",
+    "full": "f_5c0169ff63.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_12",
+    "thumb": "f_99c54ed1df.thumb.webp",
+    "full": "f_99c54ed1df.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_13",
+    "thumb": "f_b413b3c3b4.thumb.webp",
+    "full": "f_b413b3c3b4.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_14",
+    "thumb": "f_e7f1c85eda.thumb.webp",
+    "full": "f_e7f1c85eda.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_15",
+    "thumb": "f_b3582c5ce3.thumb.webp",
+    "full": "f_b3582c5ce3.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_16",
+    "thumb": "f_d1369b526c.thumb.webp",
+    "full": "f_d1369b526c.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_17",
+    "thumb": "f_4cbf62f85f.thumb.webp",
+    "full": "f_4cbf62f85f.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_18",
+    "thumb": "f_fcb6febef7.thumb.webp",
+    "full": "f_fcb6febef7.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_19",
+    "thumb": "f_0908a6d94f.thumb.webp",
+    "full": "f_0908a6d94f.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_20",
+    "thumb": "f_a204842926.thumb.webp",
+    "full": "f_a204842926.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_21",
+    "thumb": "f_cfc6ed4164.thumb.webp",
+    "full": "f_cfc6ed4164.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_22",
+    "thumb": "f_8657813b8f.thumb.webp",
+    "full": "f_8657813b8f.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_23",
+    "thumb": "f_d0ec63dbbf.thumb.webp",
+    "full": "f_d0ec63dbbf.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kumatori_food_24",
+    "thumb": "f_fabe517bb7.thumb.webp",
+    "full": "f_fabe517bb7.jpg",
+    "cat": "料理"
+   }
+  ]
+ }
+}

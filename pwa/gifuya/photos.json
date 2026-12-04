@@ -1,0 +1,73 @@
+{
+ "store": "gifuya",
+ "cats": {
+  "料理": [
+   {
+    "name": "gifuya_food_01",
+    "thumb": "f_88ff841fae.thumb.webp",
+    "full": "f_88ff841fae.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_02",
+    "thumb": "f_f2c52d903c.thumb.webp",
+    "full": "f_f2c52d903c.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_03",
+    "thumb": "f_47722d94b5.thumb.webp",
+    "full": "f_47722d94b5.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_04",
+    "thumb": "f_7ed00ddec7.thumb.webp",
+    "full": "f_7ed00ddec7.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_05",
+    "thumb": "f_b0697b72d3.thumb.webp",
+    "full": "f_b0697b72d3.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_06",
+    "thumb": "f_c10004e1d4.thumb.webp",
+    "full": "f_c10004e1d4.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_07",
+    "thumb": "f_c915ba9206.thumb.webp",
+    "full": "f_c915ba9206.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_08",
+    "thumb": "f_14547c3d41.thumb.webp",
+    "full": "f_14547c3d41.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_09",
+    "thumb": "f_552dbbbb75.thumb.webp",
+    "full": "f_552dbbbb75.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_10",
+    "thumb": "f_bc3fdf56ae.thumb.webp",
+    "full": "f_bc3fdf56ae.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "gifuya_food_11",
+    "thumb": "f_a98d4faa0b.thumb.webp",
+    "full": "f_a98d4faa0b.jpg",
+    "cat": "料理"
+   }
+  ]
+ }
+}
