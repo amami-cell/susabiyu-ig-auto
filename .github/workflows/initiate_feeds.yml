@@ -1,0 +1,94 @@
+name: initiate-feeds
+# イニシエート新店の「フィード投稿画面」素材を“全店まとめて1ループ”で生成する統合ワークフロー。
+#   ・各店の bot 食材フォルダ(stores.py folders.food)を nagagutsu_feed.py で走査し、
+#     pwa/<account>/ に feed.json＋photos.json（料理/内観外観/コース/ドリンク）＋席/宴会カードを生成
+#   ・写真が無い店は空の photos.json になるだけ（無害）。撮影データ投入後に再実行すれば点灯する
+#   ・1 cron・1 ジョブで全店を順に処理＝店舗が増えても Actions 実行回数を増やさない（無料枠維持）
+#   ・変更があれば pwa/sw.js の版数を1つ上げてコミット → deploy_pwa を発火
+# ※ dir==account の新店のみ対象。三条共用(shinjuku/temmabashi/kabukicho)は susabiyu_feed、
+#   dedicated feed を持つ店(goldporta/umami/karasuma/nagagutsu/komatsubara/arata/gifuyatenjin)は各自の feed で処理。
+on:
+  schedule:
+    - cron: '25 21 * * *'   # 毎日 06:25 JST（他店 feed の 04:30-05:10 とずらす）
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: "対象店(スペース区切り)。空=既定の全新店"
+        required: false
+        default: ""
+      limit:
+        description: "各店 先頭N品だけ焼く（空=全品／動作確認用・コミットしない）"
+        required: false
+        default: ""
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: initiate-feeds
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: susabiyu-remotion/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python deps
+        run: pip install google-api-python-client google-auth Pillow
+      - name: Install Node deps
+        run: npm ci
+        working-directory: susabiyu-remotion
+      - name: Build feed assets (all new stores)
+        working-directory: susabiyu-remotion
+        env:
+          GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+          IN_STORES: ${{ github.event.inputs.stores }}
+          IN_LIMIT: ${{ github.event.inputs.limit }}
+        run: |
+          echo "$GOOGLE_CREDS_B64" | base64 -d > creds.json
+          DEFAULT="taidai lucua kadoma chachan tanukiya gifuya goldohatsu sannomiya gold kumatori taishusushi hiyoko ndanda goldyokohama"
+          STORES="${IN_STORES:-$DEFAULT}"
+          LIM=""
+          if [ -n "$IN_LIMIT" ]; then LIM="--limit $IN_LIMIT"; fi
+          for acct in $STORES; do
+            echo "::group::feed $acct"
+            STORE_ACCOUNT="$acct" python nagagutsu_feed.py creds.json $LIM || echo "[WARN] $acct 失敗（スキップ）"
+            echo "::endgroup::"
+          done
+          rm -f creds.json
+      - name: Commit changes + deploy
+        run: |
+          set -e
+          if [ -n "${{ github.event.inputs.limit }}" ]; then
+            echo "limit指定＝動作確認のためコミットしません。"; exit 0
+          fi
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "main 以外（${{ github.ref }}）からの実行のためコミットしません。"; exit 0
+          fi
+          if [ -z "$(git status --porcelain -- pwa)" ]; then
+            echo "変更なし（Drive未更新）。コミットしません。"; exit 0
+          fi
+          cur=$(grep -oE 'susabiyu-v[0-9]+' pwa/sw.js | grep -oE '[0-9]+' | head -1)
+          nxt=$((cur + 1))
+          sed -i "s/susabiyu-v$cur/susabiyu-v$nxt/" pwa/sw.js
+          echo "sw v$cur -> v$nxt"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add pwa
+          git commit -m "イニシエート新店: フィード素材を一括生成＋キャッシュv$nxt"
+          # push 競合（他 feed と同時刻）対策：rebase して最大5回リトライ
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then echo "pushed"; break; fi
+            echo "push rejected, rebase & retry ($i)"; git fetch origin main; git rebase origin/main || { git rebase --abort; sleep 5; }
+          done
+          curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "${{ github.api_url }}/repos/${{ github.repository }}/actions/workflows/deploy_pwa.yml/dispatches" \
+            -d '{"ref":"main"}'
