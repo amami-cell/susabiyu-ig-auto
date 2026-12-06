@@ -1,5 +1,126 @@
 {
  "store": "kadoma",
- "count": 0,
- "items": []
+ "count": 12,
+ "items": [
+  {
+   "img": "f_106d5db578.jpg",
+   "name": "kadoma_01",
+   "title": "kadoma 01",
+   "cap": "今夜のおすすめ、ご紹介します✨\n\nkadoma 01、できたてをご用意してお待ちしています💛素材の旨みをいかした、自信の一皿なんです😋\n\nお好きなワインと合わせて、ゆっくり楽しんでくださいね🍷",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_106d5db578.jpg",
+   "design_id": "YoshokuFeedA"
+  },
+  {
+   "img": "f_68a3b09ebc.jpg",
+   "name": "kadoma_02",
+   "title": "kadoma 02",
+   "cap": "こんばんは〜！本日のイチオシです💕\n\nkadoma 02✨丁寧に仕上げた一皿、ぜひ味わっていただきたいんです💛\n\nグラス片手に、素敵な夜をお過ごしください🍷お待ちしてます！",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_68a3b09ebc.jpg",
+   "design_id": "YoshokuFeedE3"
+  },
+  {
+   "img": "f_b12072d0bd.jpg",
+   "name": "kadoma_03",
+   "title": "kadoma 03",
+   "cap": "今夜のおすすめ、ご紹介します✨\n\nkadoma 03、できたてをご用意してお待ちしています💛素材の旨みをいかした、自信の一皿なんです😋\n\nお好きなワインと合わせて、ゆっくり楽しんでくださいね🍷",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_b12072d0bd.jpg",
+   "design_id": "YoshokuFeedA"
+  },
+  {
+   "img": "f_b6fc1ceff6.jpg",
+   "name": "kadoma_04",
+   "title": "kadoma 04",
+   "cap": "こんばんは〜！本日のイチオシです💕\n\nkadoma 04✨丁寧に仕上げた一皿、ぜひ味わっていただきたいんです💛\n\nグラス片手に、素敵な夜をお過ごしください🍷お待ちしてます！",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_b6fc1ceff6.jpg",
+   "design_id": "YoshokuFeedE"
+  },
+  {
+   "img": "f_1eceb5889e.jpg",
+   "name": "kadoma_05",
+   "title": "kadoma 05",
+   "cap": "今夜のおすすめ、ご紹介します✨\n\nkadoma 05、できたてをご用意してお待ちしています💛素材の旨みをいかした、自信の一皿なんです😋\n\nお好きなワインと合わせて、ゆっくり楽しんでくださいね🍷",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_1eceb5889e.jpg",
+   "design_id": "YoshokuFeedC"
+  },
+  {
+   "img": "f_41c1b11990.jpg",
+   "name": "kadoma_06",
+   "title": "kadoma 06",
+   "cap": "こんばんは〜！本日のイチオシです💕\n\nkadoma 06✨丁寧に仕上げた一皿、ぜひ味わっていただきたいんです💛\n\nグラス片手に、素敵な夜をお過ごしください🍷お待ちしてます！",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_41c1b11990.jpg",
+   "design_id": "YoshokuFeedE2"
+  },
+  {
+   "img": "f_0f2551928d.jpg",
+   "name": "kadoma_07",
+   "title": "kadoma 07",
+   "cap": "今夜のおすすめ、ご紹介します✨\n\nkadoma 07、できたてをご用意してお待ちしています💛素材の旨みをいかした、自信の一皿なんです😋\n\nお好きなワインと合わせて、ゆっくり楽しんでくださいね🍷",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_0f2551928d.jpg",
+   "design_id": "YoshokuFeedE3"
+  },
+  {
+   "img": "f_379c81d5fc.jpg",
+   "name": "kadoma_08",
+   "title": "kadoma 08",
+   "cap": "こんばんは〜！本日のイチオシです💕\n\nkadoma 08✨丁寧に仕上げた一皿、ぜひ味わっていただきたいんです💛\n\nグラス片手に、素敵な夜をお過ごしください🍷お待ちしてます！",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_379c81d5fc.jpg",
+   "design_id": "YoshokuFeedC"
+  },
+  {
+   "img": "f_6f292a477a.jpg",
+   "name": "kadoma_09",
+   "title": "kadoma 09",
+   "cap": "今夜のおすすめ、ご紹介します✨\n\nkadoma 09、できたてをご用意してお待ちしています💛素材の旨みをいかした、自信の一皿なんです😋\n\nお好きなワインと合わせて、ゆっくり楽しんでくださいね🍷",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_6f292a477a.jpg",
+   "design_id": "YoshokuFeedE"
+  },
+  {
+   "img": "f_bfe9c69b31.jpg",
+   "name": "kadoma_10",
+   "title": "kadoma 10",
+   "cap": "今夜のおすすめ、ご紹介します✨\n\nkadoma 10、できたてをご用意してお待ちしています💛素材の旨みをいかした、自信の一皿なんです😋\n\nお好きなワインと合わせて、ゆっくり楽しんでくださいね🍷",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_bfe9c69b31.jpg",
+   "design_id": "YoshokuFeedE2"
+  },
+  {
+   "img": "f_5fda4cb678.jpg",
+   "name": "kadoma_11",
+   "title": "kadoma 11",
+   "cap": "こんばんは〜！本日のイチオシです💕\n\nkadoma 11✨丁寧に仕上げた一皿、ぜひ味わっていただきたいんです💛\n\nグラス片手に、素敵な夜をお過ごしください🍷お待ちしてます！",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_5fda4cb678.jpg",
+   "design_id": "YoshokuFeedB"
+  },
+  {
+   "img": "f_1a261a4b93.jpg",
+   "name": "kadoma_12",
+   "title": "kadoma 12",
+   "cap": "今夜のおすすめ、ご紹介します✨\n\nkadoma 12、できたてをご用意してお待ちしています💛素材の旨みをいかした、自信の一皿なんです😋\n\nお好きなワインと合わせて、ゆっくり楽しんでくださいね🍷",
+   "tags": "#イタリアン #ワインに合う #ナガグツ #イタリアン肉バル #肉バル",
+   "reco": false,
+   "design": "fd_1a261a4b93.jpg",
+   "design_id": "YoshokuFeedB"
+  }
+ ]
 }

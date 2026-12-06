@@ -1,6 +1,79 @@
 {
  "store": "kadoma",
  "cats": {
-  "料理": []
+  "料理": [
+   {
+    "name": "kadoma_01",
+    "thumb": "f_106d5db578.thumb.webp",
+    "full": "f_106d5db578.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_02",
+    "thumb": "f_68a3b09ebc.thumb.webp",
+    "full": "f_68a3b09ebc.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_03",
+    "thumb": "f_b12072d0bd.thumb.webp",
+    "full": "f_b12072d0bd.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_04",
+    "thumb": "f_b6fc1ceff6.thumb.webp",
+    "full": "f_b6fc1ceff6.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_05",
+    "thumb": "f_1eceb5889e.thumb.webp",
+    "full": "f_1eceb5889e.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_06",
+    "thumb": "f_41c1b11990.thumb.webp",
+    "full": "f_41c1b11990.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_07",
+    "thumb": "f_0f2551928d.thumb.webp",
+    "full": "f_0f2551928d.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_08",
+    "thumb": "f_379c81d5fc.thumb.webp",
+    "full": "f_379c81d5fc.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_09",
+    "thumb": "f_6f292a477a.thumb.webp",
+    "full": "f_6f292a477a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_10",
+    "thumb": "f_bfe9c69b31.thumb.webp",
+    "full": "f_bfe9c69b31.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_11",
+    "thumb": "f_5fda4cb678.thumb.webp",
+    "full": "f_5fda4cb678.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "kadoma_12",
+    "thumb": "f_1a261a4b93.thumb.webp",
+    "full": "f_1a261a4b93.jpg",
+    "cat": "料理"
+   }
+  ]
  }
 }
