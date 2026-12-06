@@ -485,6 +485,14 @@ def main():
     except Exception as e:
         print("[FEED] WebP生成スキップ（表示は原寸へフォールバック）:", e)
 
+    # 掃除：feed.json に無い過去メニューの残骸画像(fd_/f_ とwebp)を削除（溜めない）。
+    #   ※komatsubara は後段で render.js が fd_ を上書きするが、slug は同一なので現行は残る。
+    try:
+        import prune_feed
+        prune_feed.prune(OUT_DIR)
+    except Exception as e:
+        print("[FEED] 掃除スキップ:", e)
+
 
 if __name__ == "__main__":
     main()
