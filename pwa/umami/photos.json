@@ -1,7 +1,80 @@
 {
  "store": "umami",
  "cats": {
-  "料理": [],
+  "料理": [
+   {
+    "name": "umami_f_01",
+    "thumb": "f_1a0fcd5883.thumb.webp",
+    "full": "f_1a0fcd5883.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_02",
+    "thumb": "f_af1a5fd699.thumb.webp",
+    "full": "f_af1a5fd699.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_03",
+    "thumb": "f_1edfd74145.thumb.webp",
+    "full": "f_1edfd74145.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_04",
+    "thumb": "f_d90ff25975.thumb.webp",
+    "full": "f_d90ff25975.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_05",
+    "thumb": "f_25768ff4a6.thumb.webp",
+    "full": "f_25768ff4a6.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_06",
+    "thumb": "f_c9aded404e.thumb.webp",
+    "full": "f_c9aded404e.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_07",
+    "thumb": "f_dd3bb7089e.thumb.webp",
+    "full": "f_dd3bb7089e.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_08",
+    "thumb": "f_98a40c39e2.thumb.webp",
+    "full": "f_98a40c39e2.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_09",
+    "thumb": "f_a07f03cc58.thumb.webp",
+    "full": "f_a07f03cc58.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_10",
+    "thumb": "f_4c653b5a95.thumb.webp",
+    "full": "f_4c653b5a95.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_11",
+    "thumb": "f_11ad5e911a.thumb.webp",
+    "full": "f_11ad5e911a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "umami_f_12",
+    "thumb": "f_21e476d6b7.thumb.webp",
+    "full": "f_21e476d6b7.jpg",
+    "cat": "料理"
+   }
+  ],
   "内観外観": [
    {
     "name": "umami_naikan_12.jpg",
