@@ -75,6 +75,7 @@ jobs:
         run: |
           node feeddesign/render.js ../pwa/komatsubara
           python -c "import make_thumbs; make_thumbs.main('../pwa/komatsubara')"
+          python prune_feed.py ../pwa/komatsubara   # feed.json に無い残骸画像を掃除（溜めない）
       - name: (test) upload sample fd images
         if: ${{ github.event.inputs.limit != '' }}
         uses: actions/upload-artifact@v4
