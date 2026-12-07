@@ -1,7 +1,80 @@
 {
  "store": "goldyokohama",
  "cats": {
-  "料理": [],
+  "料理": [
+   {
+    "name": "仮料理01",
+    "thumb": "f_8eb7d42d79.thumb.webp",
+    "full": "f_8eb7d42d79.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理02",
+    "thumb": "f_25e3778aa2.thumb.webp",
+    "full": "f_25e3778aa2.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理03",
+    "thumb": "f_54e548ed85.thumb.webp",
+    "full": "f_54e548ed85.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理04",
+    "thumb": "f_a4e9bde880.thumb.webp",
+    "full": "f_a4e9bde880.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理05",
+    "thumb": "f_10a7e088c2.thumb.webp",
+    "full": "f_10a7e088c2.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理06",
+    "thumb": "f_8cb3bb07ed.thumb.webp",
+    "full": "f_8cb3bb07ed.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理07",
+    "thumb": "f_006be51ab8.thumb.webp",
+    "full": "f_006be51ab8.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理08",
+    "thumb": "f_ccfae8a352.thumb.webp",
+    "full": "f_ccfae8a352.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理09",
+    "thumb": "f_72ea626697.thumb.webp",
+    "full": "f_72ea626697.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理10",
+    "thumb": "f_5cf70be8a8.thumb.webp",
+    "full": "f_5cf70be8a8.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理11",
+    "thumb": "f_12cef02b72.thumb.webp",
+    "full": "f_12cef02b72.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "仮料理12",
+    "thumb": "f_21f511eb9e.thumb.webp",
+    "full": "f_21f511eb9e.jpg",
+    "cat": "料理"
+   }
+  ],
   "内観外観": [
    {
     "name": "gyk_naikan_12.jpg",
