@@ -515,12 +515,12 @@ STORES = {
         "pwa_url": "https://amami-cell.github.io/susabiyu-media/app/ndanda.html",
         "slots_holiday": [11, 18, 20], "slots_weekday": [11, 18, 20],
     },
-    # ⚠ GOLD横浜ジョイナスは bot所有の画像フォルダが無く、下記は個人所有フォルダ（bot未共有の可能性）。
-    #   他店と同形で登録しておき、CI で取得0件なら「共有が必要」と判定できる（prepare はプレ公開寛容）。
+    # GOLD横浜ジョイナス：画像フォルダ（amami所有／botサービスアカウントに共有済み）。
+    #   「外観・内観」サブフォルダに撮影データの実内観を配置＝宴会/席ベースを生成（料理写真が入れば最終化）。
     "goldyokohama": {
         "account": "goldyokohama", "store_name": "GOLD横浜ジョイナス", "handle": "",
         "region": "横浜・ジョイナス", "theme": "italianbar", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_goldyokohama",
-        "folders": {"food": "13Br3pKxYknm7KxGERe7dKwFiudg5Kwsd",
+        "folders": {"food": "1V8fCOhVSBtf6rL-d3IXjAUU9wLBMW3Tq",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": YOSHOKU_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_french.json", "fallback_phrase": "横浜の夜は、GOLDで乾杯を。",
