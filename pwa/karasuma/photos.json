@@ -704,6 +704,112 @@
     "full": "ph/food_117.jpg",
     "cat": "料理"
    }
+  ],
+  "内観外観": [
+   {
+    "name": "外観1",
+    "thumb": "ph/int_00.webp",
+    "full": "ph/int_00.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "中庭2",
+    "thumb": "ph/int_01.webp",
+    "full": "ph/int_01.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "個室2",
+    "thumb": "ph/int_02.webp",
+    "full": "ph/int_02.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "カウンター2",
+    "thumb": "ph/int_03.webp",
+    "full": "ph/int_03.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "内観座敷2",
+    "thumb": "ph/int_04.webp",
+    "full": "ph/int_04.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "内観2階2",
+    "thumb": "ph/int_05.webp",
+    "full": "ph/int_05.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "内観2階座敷",
+    "thumb": "ph/int_06.webp",
+    "full": "ph/int_06.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "内観個室",
+    "thumb": "ph/int_07.webp",
+    "full": "ph/int_07.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "内観2階",
+    "thumb": "ph/int_08.webp",
+    "full": "ph/int_08.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "内観カウンター",
+    "thumb": "ph/int_09.webp",
+    "full": "ph/int_09.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "中庭",
+    "thumb": "ph/int_10.webp",
+    "full": "ph/int_10.jpg",
+    "cat": "内観外観"
+   }
+  ],
+  "コース": [
+   {
+    "name": "特上コース",
+    "thumb": "ph/course_00.webp",
+    "full": "ph/course_00.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "料理集合3",
+    "thumb": "ph/course_01.webp",
+    "full": "ph/course_01.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "料理集合2",
+    "thumb": "ph/course_02.webp",
+    "full": "ph/course_02.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "料理集合1",
+    "thumb": "ph/course_03.webp",
+    "full": "ph/course_03.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "寿司集合2",
+    "thumb": "ph/course_04.webp",
+    "full": "ph/course_04.jpg",
+    "cat": "コース"
+   },
+   {
+    "name": "寿司集合1",
+    "thumb": "ph/course_05.webp",
+    "full": "ph/course_05.jpg",
+    "cat": "コース"
+   }
   ]
  }
 }
