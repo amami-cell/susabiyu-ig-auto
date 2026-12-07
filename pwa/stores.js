@@ -27,6 +27,7 @@ window.SUSABIYU_STORES = [
   { id: "kadoma",       name: "門真Largo",            full: "門真Largo",                    short: "", icon: "icons/store_kadoma.png", initial: "門", url: "./store.html?id=kadoma", live: false },
   { id: "temmabashi",   name: "すさび湯/天満橋店",    full: "すさび湯 天満橋",              short: "", icon: "icons/store_susabiyu.png", initial: "湯", url: "./store.html?id=temmabashi", live: false },
   { id: "goldohatsu",   name: "GOLD/お初天神",        full: "フレンチ酒場GOLDお初",         short: "", icon: "icons/store_goldohatsu.png", initial: "G", url: "./store.html?id=goldohatsu", live: false },
+  { id: "goldyokohama", name: "GOLD/横浜ジョイナス",   full: "GOLD横浜ジョイナス",           short: "", icon: "icons/store_goldyokohama.png", initial: "G", url: "./store.html?id=goldyokohama", live: false },
   { id: "gifuya",       name: "ぎふや 天満橋",        full: "ぎふや 天満橋店",              short: "", icon: "icons/store_gifuya.png", initial: "ぎ", url: "./store.html?id=gifuya", live: false },
   { id: "shinjuku",     name: "すさび湯/新宿東口店",  full: "すさび湯 新宿東口",            short: "", icon: "icons/store_susabiyu.png", initial: "湯", url: "./store.html?id=shinjuku", live: false },
   { id: "kabukicho",    name: "すさび湯/歌舞伎町店",  full: "すさび湯 歌舞伎町",            short: "", icon: "icons/store_susabiyu.png", initial: "湯", url: "./store.html?id=kabukicho", live: false },
