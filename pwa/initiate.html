@@ -230,6 +230,22 @@ function svgThumb(seed,label){ const r=mulberry32(hashStr(seed)); const c=PAL[Ma
   const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${c[0]}'/><stop offset='1' stop-color='${c[1]}'/></linearGradient></defs><rect width='120' height='120' fill='url(%23g)'/><text x='60' y='72' font-size='44' font-family='sans-serif' font-weight='700' fill='rgba(255,255,255,.85)' text-anchor='middle'>${lab}</text></svg>`;
   return 'data:image/svg+xml;utf8,'+svg.replace(/#/g,'%23'); }
 
+/* ====== 実フィード：各店 feed.json のカード画像を投稿一覧のサムネに使う（総合管理に実物を表示） ======
+   店id→配信ディレクトリは feedDir()（sanjo→susabiyu / gifuyatenjin→gifuya）で解決する。 */
+const REALFEED={};
+function pickFeedThumb(sid,idx){ const a=REALFEED[sid]; return (a&&a.length)? a[((idx%a.length)+a.length)%a.length] : null; }
+async function primeRealFeed(){
+  await Promise.all(STORE_MASTER.filter(s=>s.connected).map(async s=>{
+    const dir=feedDir(s.id);
+    try{
+      const r=await fetch(dir+'/feed.json',{cache:'no-store'}); if(!r.ok) return;
+      const j=await r.json(); const items=j.items||[]; const urls=[];
+      items.forEach(it=>{ const im=it.design||it.src||it.img; if(im && /\.(jpg|jpeg|png|webp)$/i.test(im)) urls.push(dir+'/'+im); });
+      if(urls.length) REALFEED[s.id]=urls;
+    }catch(e){}
+  }));
+}
+
 /* ---------- モックmonitor ---------- */
 function buildMock(){
   const stores={}; const nJ=nowJST();
@@ -245,7 +261,7 @@ function buildMock(){
       else if(dense>0.33) feedN=p<0.4?1:(p<0.6?2:0);
       else feedN=p<0.22?1:0;
       for(let k=0;k<feedN;k++){ const likes=Math.round(2+r()*(dense>0.66?180:dense>0.33?45:12)); const reach=Math.round(likes*(14+r()*30));
-        posts.push({at:new Date(dayMs+k*1800000).toISOString(),id:s.id+'_f'+back+'_'+k,url:'https://www.instagram.com/'+s.handle+'/',type:r()<0.25?'CAROUSEL_ALBUM':(r()<0.2?'VIDEO':'IMAGE'),likes,saved:Math.round(likes*0.05*r()),comments:Math.round(r()*3),reach,views:r()<0.4?Math.round(reach*1.4):0,thumb:svgThumb(s.id+back+k,s.name),caption:'本日のおすすめ。'+s.name+' から🍶 #'+s.id}); }
+        posts.push({at:new Date(dayMs+k*1800000).toISOString(),id:s.id+'_f'+back+'_'+k,url:'https://www.instagram.com/'+s.handle+'/',type:r()<0.25?'CAROUSEL_ALBUM':(r()<0.2?'VIDEO':'IMAGE'),likes,saved:Math.round(likes*0.05*r()),comments:Math.round(r()*3),reach,views:r()<0.4?Math.round(reach*1.4):0,thumb:(pickFeedThumb(s.id,back*3+k)||svgThumb(s.id+back+k,s.name)),caption:'本日のおすすめ。'+s.name+' から🍶 #'+s.id}); }
       let stN=0; const q=r(); if(dense>0.5) stN=q<0.5?2:(q<0.8?1:0); else stN=q<0.35?1:0;
       for(let k=0;k<stN;k++){ const views=Math.round(20+r()*90);
         stories.push({at:new Date(dayMs+3600000+k*1200000).toISOString(),id:s.id+'_s'+back+'_'+k,url:'https://www.instagram.com/stories/'+s.handle+'/'+(17000000000+hashStr(s.id+back+k)%9000000000),type:r()<0.3?'VIDEO':'IMAGE',views,replies:Math.round(r()*2),thumb:svgThumb(s.id+'st'+back+k,s.name)}); }
@@ -1466,7 +1482,7 @@ function rerenderActive(){ renderDeptChips(); renderActive(); }
 window.addEventListener('hashchange',route);
 
 /* ====== 起動 ====== */
-(async function init(){ MON=await loadMonitor(); PLANS=(MON && !MON._mock)?buildPlansFromMON():buildPlans(); RES=buildReservations(); renderDeptChips(); route(); startVersionPolling();
+(async function init(){ try{ await primeRealFeed(); }catch(e){} MON=await loadMonitor(); PLANS=(MON && !MON._mock)?buildPlansFromMON():buildPlans(); RES=buildReservations(); renderDeptChips(); route(); startVersionPolling();
   try{ if(localStorage.getItem('tour:sns')!=='1'){ /* 初回はツアーを促すだけ（自動では出さない） */ } }catch(e){}
 })();
 /* PWA（仕様11-1）：Service Worker を登録。キャッシュ方針は pwa/sw.js 側（画像は susabiyu-media 固定名で保持）。 */
