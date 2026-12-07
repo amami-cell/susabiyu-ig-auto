@@ -248,9 +248,68 @@ def main():
     feed = {"items": items, "count": len(items)}
     with open(os.path.join(OUT_DIR, "feed.json"), "w", encoding="utf-8") as fh:
         json.dump(feed, fh, ensure_ascii=False, indent=1)
+
+    # ── 内観外観 / コース・集合写真 / ドリンク も写真ピッカー用に収集 ────────────────
+    #   料理フィード（feed.json・和モダン焼き込み）には一切触れず、photos.json の
+    #   カテゴリだけ拡張する＝確認アプリの「写真を選ぶ」「販促エディタ」で内観等を選べる。
+    #   画像は親フォルダ(LOGO_PARENT)直下の該当サブフォルダから最大12枚ずつ。
+    def _dl_to(fid, path):
+        req2 = drive.files().get_media(fileId=fid)
+        b2 = io.FileIO(path, "wb"); d2 = MediaIoBaseDownload(b2, req2); done2 = False
+        while not done2:
+            _, done2 = d2.next_chunk()
+        b2.close()
+
+    def _collect_cat(folder_id, cat, prefix):
+        got = []
+        kids = [x for x in children(folder_id) if x["mimeType"].startswith("image/")]
+        for i3, f3 in enumerate(kids[:12]):
+            nm3 = _clean(f3.get("name"))
+            tmp = os.path.join(OUT_DIR, "_catsrc.jpg")
+            try:
+                _dl_to(f3["id"], tmp)
+                im3 = Image.open(tmp).convert("RGB")
+                full_rel = "ph/%s_%02d.jpg" % (prefix, i3)
+                ff = im3.copy()
+                if max(ff.size) > 1080:
+                    ff.thumbnail((1080, 1350), Image.LANCZOS)
+                ff.save(os.path.join(OUT_DIR, full_rel), "JPEG", quality=86)
+                th_rel = "ph/%s_%02d.webp" % (prefix, i3)
+                th = im3.copy(); th.thumbnail((360, 450), Image.LANCZOS)
+                th.save(os.path.join(OUT_DIR, th_rel), "WEBP", quality=72, method=6)
+                got.append({"name": nm3, "thumb": th_rel, "full": full_rel, "cat": cat})
+            except Exception as e:
+                print("[KARASUMA][BUILD][CAT][ERR] %s %s: %r" % (cat, nm3, e))
+            finally:
+                try:
+                    os.remove(tmp)
+                except Exception:
+                    pass
+        return got
+
+    _extra = {}
+    try:
+        for f4 in children(LOGO_PARENT):
+            if f4["mimeType"] != "application/vnd.google-apps.folder":
+                continue
+            nm4 = f4.get("name", "")
+            if ("内観" in nm4) or ("外観" in nm4) or ("店内" in nm4):
+                _extra["内観外観"] = _collect_cat(f4["id"], "内観外観", "int")
+            elif ("コース" in nm4) or ("集合" in nm4):
+                _extra["コース"] = _collect_cat(f4["id"], "コース", "course")
+            elif ("ドリンク" in nm4) or ("飲" in nm4):
+                _extra["ドリンク"] = _collect_cat(f4["id"], "ドリンク", "drink")
+    except Exception as e:
+        print("[KARASUMA][BUILD][CAT] スキップ:", repr(e))
+
+    _cats = {"料理": _photos}
+    for _k2, _v2 in _extra.items():
+        if _v2:
+            _cats[_k2] = _v2
     with open(os.path.join(OUT_DIR, "photos.json"), "w", encoding="utf-8") as fh:
-        json.dump({"store": "karasuma", "cats": {"料理": _photos}}, fh, ensure_ascii=False, indent=1)
-    print("[KARASUMA][BUILD] %d料理 -> %d画像 / photos.json 料理=%d / %s" % (n, len(items), len(_photos), OUT_DIR))
+        json.dump({"store": "karasuma", "cats": _cats}, fh, ensure_ascii=False, indent=1)
+    print("[KARASUMA][BUILD] %d料理 -> %d画像 / photos.json %s / %s" % (
+        n, len(items), " ".join("%s=%d" % (k, len(v)) for k, v in _cats.items()), OUT_DIR))
 
 
 if __name__ == "__main__":
