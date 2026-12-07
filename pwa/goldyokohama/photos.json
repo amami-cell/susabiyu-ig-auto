@@ -1,6 +1,80 @@
 {
  "store": "goldyokohama",
  "cats": {
-  "料理": []
+  "料理": [],
+  "内観外観": [
+   {
+    "name": "gyk_naikan_12.jpg",
+    "thumb": "ph/int_00.webp",
+    "full": "f_int_00.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_11.jpg",
+    "thumb": "ph/int_01.webp",
+    "full": "f_int_01.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_10.jpg",
+    "thumb": "ph/int_02.webp",
+    "full": "f_int_02.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_09.jpg",
+    "thumb": "ph/int_03.webp",
+    "full": "f_int_03.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_08.jpg",
+    "thumb": "ph/int_04.webp",
+    "full": "f_int_04.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_07.jpg",
+    "thumb": "ph/int_05.webp",
+    "full": "f_int_05.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_06.jpg",
+    "thumb": "ph/int_06.webp",
+    "full": "f_int_06.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_05.jpg",
+    "thumb": "ph/int_07.webp",
+    "full": "f_int_07.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_04.jpg",
+    "thumb": "ph/int_08.webp",
+    "full": "f_int_08.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_03.jpg",
+    "thumb": "ph/int_09.webp",
+    "full": "f_int_09.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_02.jpg",
+    "thumb": "ph/int_10.webp",
+    "full": "f_int_10.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "gyk_naikan_01.jpg",
+    "thumb": "ph/int_11.webp",
+    "full": "f_int_11.jpg",
+    "cat": "内観外観"
+   }
+  ]
  }
 }
