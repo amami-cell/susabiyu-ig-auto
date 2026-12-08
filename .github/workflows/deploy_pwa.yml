@@ -143,7 +143,7 @@ jobs:
             if git push; then pushed=1; break; fi
             echo "push rejected → fetch+rebase して再試行 ($i)"
             git fetch origin main || true
-            git rebase origin/main || { git rebase --abort || true; }
+            git rebase -X theirs origin/main || { git rebase --abort || true; }
             sleep $((2*i))
           done
           [ -n "$pushed" ] || { echo "ERROR: push retried but still failing"; exit 1; }
