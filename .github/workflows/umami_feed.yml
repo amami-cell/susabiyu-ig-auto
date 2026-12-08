@@ -80,7 +80,7 @@ jobs:
           # push 競合（他 feed/予約と同時刻）対策：rebase して最大5回リトライ
           for i in 1 2 3 4 5; do
             if git push origin HEAD:main; then echo "pushed"; break; fi
-            echo "push rejected, rebase & retry ($i)"; git fetch origin main; git rebase origin/main || { git rebase --abort; sleep 5; }
+            echo "push rejected, rebase & retry ($i)"; git fetch origin main; git rebase -X theirs origin/main || { git rebase --abort; sleep 5; }
           done
           curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" \
             -H "Accept: application/vnd.github+json" \

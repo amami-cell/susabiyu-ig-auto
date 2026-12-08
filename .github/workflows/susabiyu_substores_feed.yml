@@ -62,7 +62,7 @@ jobs:
           git commit -m "すさび湯姉妹店(天満橋/歌舞伎町/新宿): フィード素材生成＋キャッシュv$nxt"
           for i in 1 2 3 4 5; do
             if git push origin HEAD:main; then echo "pushed"; break; fi
-            echo "push rejected, rebase & retry ($i)"; git fetch origin main; git rebase origin/main || { git rebase --abort; sleep 5; }
+            echo "push rejected, rebase & retry ($i)"; git fetch origin main; git rebase -X theirs origin/main || { git rebase --abort; sleep 5; }
           done
           curl -sS -X POST -H "Authorization: Bearer ${{ github.token }}" \
             -H "Accept: application/vnd.github+json" \
