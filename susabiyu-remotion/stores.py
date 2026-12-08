@@ -417,8 +417,10 @@ STORES = {
     },
     "gold": {
         "account": "gold", "store_name": "GOLD梅田", "handle": "@furenchisakaba_gold",
+        "rail_label": "GOLD · UMEDA",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
         "region": "大阪・梅田", "theme": "italianbar", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_gold",
-        "folders": {"food": "1gQ3DIeR-ZvC6B4GJzJvxj3jyyxD_G6ld",
+        # 料理写真投入までGOLD京都ポルタ(goldporta)の画像を借用。実写真が入ったら 1gQ3DIeR-ZvC6B4GJzJvxj3jyyxD_G6ld へ戻す
+        "folders": {"food": "1cN2-XeB3cah8Em96yTFwaDFh3zFLGqVZ",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": YOSHOKU_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_french.json", "fallback_phrase": "梅田の夜は、GOLDで乾杯を。",
@@ -427,8 +429,10 @@ STORES = {
     },
     "goldohatsu": {
         "account": "goldohatsu", "store_name": "GOLDお初天神", "handle": "@gold.ohatsutenjin",
+        "rail_label": "GOLD · OHATSU",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
         "region": "梅田・お初天神", "theme": "italianbar", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_goldohatsu",
-        "folders": {"food": "1nNbKdzPWmCj9MvknC2rLezfQe8a3pvex",
+        # 料理写真投入までGOLD京都ポルタ(goldporta)の画像を借用。実写真が入ったら 1nNbKdzPWmCj9MvknC2rLezfQe8a3pvex へ戻す
+        "folders": {"food": "1cN2-XeB3cah8Em96yTFwaDFh3zFLGqVZ",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": YOSHOKU_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_french.json", "fallback_phrase": "お初天神の夜は、GOLDで乾杯を。",
