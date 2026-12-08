@@ -467,8 +467,10 @@ STORES = {
     },
     "kumatori": {
         "account": "kumatori", "store_name": "熊の鳥焼", "handle": "@kuma_toriyaki",
+        "rail_label": "熊の鳥焼 · 炭火焼",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
         "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
-        "folders": {"food": "1DeKJUdLtdo7o25N7GVA_yUcVnYVxvrYN",
+        # 料理写真投入まで鮨処すさび湯(karasuma)の画像を借用。実写真が入ったら 1DeKJUdLtdo7o25N7GVA_yUcVnYVxvrYN へ戻す
+        "folders": {"food": "1EuoC6HqqJS12cKXOsS-W8K5mzcU4lLR6",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_yakitori.json", "fallback_phrase": "梅田の炭火、熊の鳥焼。",
