@@ -146,7 +146,7 @@ STORES = {
         "sheet_id": SANJO_SHEET_ID,
         "tab_suffix": "_arata",
         "folders": {
-            "food": "1pW7KYmF2GCp7gp_lfubuFU_NcUwdXlvx",         # 「ARATA 画像」（CI読取可／ロゴは配下ロゴフォルダ。料理写真は投入待ち）
+            "food": "198v4GTeAMNbQJrSikPpQtFe314eUjBJU",         # 料理写真投入までナガグツ画像を借用（railラベルはARATA表記なのでロゴ事故なし）。実写真が入ったら「ARATA 画像」1pW7KYmF2GCp7gp_lfubuFU_NcUwdXlvx へ戻す
             "music_uptempo": "1PCxLK3DJfpm7UV-S_YqFRGxlXgS141Ff",  # ARATA 音楽（ナガグツからコピー済み。親直下にアップテンポ/ノーマル）
             "music_normal": "1PCxLK3DJfpm7UV-S_YqFRGxlXgS141Ff",
         },
@@ -171,7 +171,7 @@ STORES = {
         "sheet_id": SANJO_SHEET_ID,
         "tab_suffix": "_umami",
         "folders": {
-            "food": "1-y6UxIoQ0qO2u5udvq5rr8J-NmNFBzOb",         # 「CRAFTMAN UMAMI 画像」（CI読取可／料理写真は投入待ち）
+            "food": "198v4GTeAMNbQJrSikPpQtFe314eUjBJU",         # 料理写真投入までナガグツ画像を借用（railラベルはUMAMI表記なのでロゴ事故なし）。実写真が入ったら「CRAFTMAN UMAMI 画像」1-y6UxIoQ0qO2u5udvq5rr8J-NmNFBzOb へ戻す
             "music_uptempo": "1iFJWLVAR75zzYNPKIYwmlrvaBySsDnRQ",  # UMAMI 音楽（ナガグツからコピー済み。親直下にアップテンポ/ノーマル）
             "music_normal": "1iFJWLVAR75zzYNPKIYwmlrvaBySsDnRQ",
         },
@@ -487,8 +487,10 @@ STORES = {
     },
     "lucua": {
         "account": "lucua", "store_name": "ルクアLargo", "handle": "@largo_lucua",
+        "rail_label": "LARGO · LUCUA",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
         "region": "梅田・ルクア", "theme": "italian", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_lucua",
-        "folders": {"food": "1VzYOytBs29lUUjTaGEUe4JzOpofQyfen",
+        # 料理写真投入までナガグツ画像を借用（railラベルがLARGO表記なのでロゴ事故なし）。実写真が入ったら 1VzYOytBs29lUUjTaGEUe4JzOpofQyfen へ戻す
+        "folders": {"food": "198v4GTeAMNbQJrSikPpQtFe314eUjBJU",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": YOSHOKU_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_cafe.json", "fallback_phrase": "ルクアで、ワインと一皿を。",
@@ -497,8 +499,10 @@ STORES = {
     },
     "kadoma": {
         "account": "kadoma", "store_name": "門真Largo", "handle": "@kadoma_largo",
+        "rail_label": "LARGO · KADOMA",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
         "region": "大阪・門真", "theme": "italian", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kadoma",
-        "folders": {"food": "1y0Jsr56FstTXasbyva8MBleWwPCfEsul",
+        # 料理写真投入までナガグツ画像を借用（railラベルがLARGO表記なのでロゴ事故なし）。実写真が入ったら 1y0Jsr56FstTXasbyva8MBleWwPCfEsul へ戻す
+        "folders": {"food": "198v4GTeAMNbQJrSikPpQtFe314eUjBJU",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": YOSHOKU_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_cafe.json", "fallback_phrase": "門真で、ワインと一皿を。",
