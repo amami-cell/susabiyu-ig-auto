@@ -388,7 +388,7 @@ STORES = {
     "taishusushi": {
         "account": "taishusushi", "store_name": "大衆寿司酒場すさび湯", "handle": "@susabiyu",
         "region": "梅田・東通り", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_taishusushi",
-        "folders": {"food": "1hUcjJSvu9jBRW4jQXA9uV4AsGwzly18G",
+        "folders": {"food": "1U3Kjd2cqO3zr18zpQHyiJSKeoEKkI4Z0",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み", "仮料理"],
         "food_flat": True, "phrases_file": "phrases_type_sushi.json", "fallback_phrase": "梅田・東通りの夜は、すさび湯で一貫。",
@@ -398,7 +398,7 @@ STORES = {
     "sannomiya": {
         "account": "sannomiya", "store_name": "すさび湯 三宮", "handle": "@susabiyu.sannomiya",
         "region": "神戸・三宮", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_sannomiya",
-        "folders": {"food": "1rpBplS_lk40lGRdQph_GtBCh2NJ48CxM",
+        "folders": {"food": "19nrpcnBXTjg2jKm8ZqtfLiJr1G81QZ1p",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み", "仮料理"],
         "food_flat": True, "phrases_file": "phrases_type_sushi.json", "fallback_phrase": "三宮の夜は、すさび湯で一貫。",
@@ -520,7 +520,7 @@ STORES = {
     "goldyokohama": {
         "account": "goldyokohama", "store_name": "GOLD横浜ジョイナス", "handle": "",
         "region": "横浜・ジョイナス", "theme": "italianbar", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_goldyokohama",
-        "folders": {"food": "1V8fCOhVSBtf6rL-d3IXjAUU9wLBMW3Tq",
+        "folders": {"food": "19WnVQZO-ZrQBm20Hb4VeJagpOwQXq5Yg",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": YOSHOKU_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_french.json", "fallback_phrase": "横浜の夜は、GOLDで乾杯を。",
