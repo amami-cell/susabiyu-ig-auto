@@ -535,6 +535,7 @@ STORES = {
     #   「外観・内観」サブフォルダに撮影データの実内観を配置＝宴会/席ベースを生成（料理写真が入れば最終化）。
     "goldyokohama": {
         "account": "goldyokohama", "store_name": "GOLD横浜ジョイナス", "handle": "",
+        "rail_label": "GOLD · YOKOHAMA",   # サイドレール縦書き（既定NAGAGUTSU表記＝ブランド漏れ防止）
         # GOLD系列はロゴ共通。自店フォルダにロゴが無いので GOLD梅田フォルダのGOLDロゴを使う。
         "own_logo_id": "1gQ3DIeR-ZvC6B4GJzJvxj3jyyxD_G6ld",
         "region": "横浜・ジョイナス", "theme": "italianbar", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_goldyokohama",
