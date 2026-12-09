@@ -321,7 +321,7 @@ const EBase: React.FC<P & { rail: string; railText?: string; it?: any; photo?: R
       </div>
       <div style={{ position: "absolute", top: 24, left: RAIL + 16 }}>
         {brandLogo
-          ? <Img src={staticFile(brandLogo)} style={{ height: 150, width: 150, objectFit: "contain", filter: "drop-shadow(0 4px 18px rgba(0,0,0,0.6))" }} />
+          ? <Img src={staticFile(brandLogo)} style={{ height: 200, width: 380, objectFit: "contain", objectPosition: "left center", filter: "drop-shadow(0 4px 18px rgba(0,0,0,0.6))" }} />
           : <Logo storeName={storeName} h={134} />}
       </div>
       <div style={{ position: "absolute", left: RAIL + 40, right: SIDE, bottom: 150 }}>
