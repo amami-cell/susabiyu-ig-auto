@@ -140,6 +140,7 @@ STORES = {
         "store_name": "ARATA",
         "handle": "@arata_umeda",
         "rail_label": "ARATA · ITALIAN BAR",   # フィード左帯（既定のNAGAGUTSU表記を上書き）
+        "own_logo_id": "1pW7KYmF2GCp7gp_lfubuFU_NcUwdXlvx",   # 自店フォルダ（ロゴはここから。料理は借用でもロゴは自店）
         "story_logo_scale": 1.45,              # ストーリーのロゴを大きく（横ロゴが小さく見えるため）
         "region": "大阪・梅田",
         "theme": "italianbar",            # italianと同色・ラテンのキッカーは ITALIAN BAR（MEAT BAR流用を回避）
@@ -165,6 +166,7 @@ STORES = {
         "store_name": "CRAFTMAN UMAMI",
         "handle": "@craftman_umami",
         "rail_label": "UMAMI · CRAFT BEER",   # フィード左帯（既定のNAGAGUTSU表記を上書き）
+        "own_logo_id": "1-y6UxIoQ0qO2u5udvq5rr8J-NmNFBzOb",   # 自店フォルダ（ロゴはここから）
         "story_logo_scale": 1.45,              # ストーリーのロゴを大きく
         "region": "大阪・中崎町",
         "theme": "craftbeer",             # italianと同色・ラテンのキッカーは CRAFT BEER（MEAT BAR流用を回避）
@@ -418,6 +420,7 @@ STORES = {
     "gold": {
         "account": "gold", "store_name": "GOLD梅田", "handle": "@furenchisakaba_gold",
         "rail_label": "GOLD · UMEDA",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
+        "own_logo_id": "1gQ3DIeR-ZvC6B4GJzJvxj3jyyxD_G6ld",   # 自店フォルダ（ロゴはここから。料理はポルタ借用でもロゴは自店）
         "region": "大阪・梅田", "theme": "italianbar", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_gold",
         # 料理写真投入までGOLD京都ポルタ(goldporta)の画像を借用。実写真が入ったら 1gQ3DIeR-ZvC6B4GJzJvxj3jyyxD_G6ld へ戻す
         "folders": {"food": "1cN2-XeB3cah8Em96yTFwaDFh3zFLGqVZ",
@@ -430,6 +433,7 @@ STORES = {
     "goldohatsu": {
         "account": "goldohatsu", "store_name": "GOLDお初天神", "handle": "@gold.ohatsutenjin",
         "rail_label": "GOLD · OHATSU",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
+        "own_logo_id": "1nNbKdzPWmCj9MvknC2rLezfQe8a3pvex",   # 自店フォルダ（ロゴはここから）
         "region": "梅田・お初天神", "theme": "italianbar", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_goldohatsu",
         # 料理写真投入までGOLD京都ポルタ(goldporta)の画像を借用。実写真が入ったら 1nNbKdzPWmCj9MvknC2rLezfQe8a3pvex へ戻す
         "folders": {"food": "1cN2-XeB3cah8Em96yTFwaDFh3zFLGqVZ",
@@ -473,8 +477,8 @@ STORES = {
         "account": "kumatori", "store_name": "熊の鳥焼", "handle": "@kuma_toriyaki",
         "rail_label": "熊の鳥焼 · 炭火焼",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
         "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
-        # 料理写真投入まで鮨処すさび湯(karasuma)の画像を借用。実写真が入ったら 1DeKJUdLtdo7o25N7GVA_yUcVnYVxvrYN へ戻す
-        "folders": {"food": "1EuoC6HqqJS12cKXOsS-W8K5mzcU4lLR6",
+        # 自前の実焼き鳥写真24枚＋ロゴを保有（借用はやめ自店フォルダを使用）。
+        "folders": {"food": "1DeKJUdLtdo7o25N7GVA_yUcVnYVxvrYN",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_yakitori.json", "fallback_phrase": "梅田の炭火、熊の鳥焼。",
@@ -494,6 +498,7 @@ STORES = {
     "lucua": {
         "account": "lucua", "store_name": "ルクアLargo", "handle": "@largo_lucua",
         "rail_label": "LARGO · LUCUA",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
+        "own_logo_id": "1VzYOytBs29lUUjTaGEUe4JzOpofQyfen",   # 自店フォルダ（ロゴはここから）
         "region": "梅田・ルクア", "theme": "italian", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_lucua",
         # 料理写真投入までナガグツ画像を借用（railラベルがLARGO表記なのでロゴ事故なし）。実写真が入ったら 1VzYOytBs29lUUjTaGEUe4JzOpofQyfen へ戻す
         "folders": {"food": "198v4GTeAMNbQJrSikPpQtFe314eUjBJU",
@@ -506,6 +511,7 @@ STORES = {
     "kadoma": {
         "account": "kadoma", "store_name": "門真Largo", "handle": "@kadoma_largo",
         "rail_label": "LARGO · KADOMA",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
+        "own_logo_id": "1y0Jsr56FstTXasbyva8MBleWwPCfEsul",   # 自店フォルダ（ロゴはここから）
         "region": "大阪・門真", "theme": "italian", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kadoma",
         # 料理写真投入までナガグツ画像を借用（railラベルがLARGO表記なのでロゴ事故なし）。実写真が入ったら 1y0Jsr56FstTXasbyva8MBleWwPCfEsul へ戻す
         "folders": {"food": "198v4GTeAMNbQJrSikPpQtFe314eUjBJU",
