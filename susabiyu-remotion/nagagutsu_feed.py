@@ -301,11 +301,25 @@ def main():
         _logo_src = store.get("own_logo_id") or root
         try:
             import brand_logo, shutil
-            if brand_logo._build_store_logo(drive, _logo_src, ACCOUNT):
-                _bl = "%s_brandlogo.png" % ACCOUNT
-                shutil.copyfile(os.path.join("public", "logo.png"), os.path.join("public", _bl))
-                brand_logo_file = _bl
-                print("[FEED] brandLogo: %s （自店ロゴ）" % _bl)
+            # brand_logo は追跡ファイル public/logo.png・storelogo_white.png を書き換える。
+            # これを残すと作業ツリーが汚れ、push競合時の git rebase が "unstaged changes" で
+            # 失敗する（実測）。前後で退避→復元し、未追跡の <店>_brandlogo.png だけを残す。
+            _bak = {}
+            for _p in ("logo.png", "storelogo_white.png"):
+                _pp = os.path.join("public", _p)
+                if os.path.exists(_pp):
+                    _bak[_pp] = _pp + ".feedbak"
+                    shutil.copyfile(_pp, _bak[_pp])
+            try:
+                if brand_logo._build_store_logo(drive, _logo_src, ACCOUNT):
+                    _bl = "%s_brandlogo.png" % ACCOUNT
+                    shutil.copyfile(os.path.join("public", "logo.png"), os.path.join("public", _bl))
+                    brand_logo_file = _bl
+                    print("[FEED] brandLogo: %s （自店ロゴ）" % _bl)
+            finally:
+                for _pp, _bk in _bak.items():
+                    shutil.copyfile(_bk, _pp)
+                    os.remove(_bk)
         except Exception as _e:
             print("[FEED] brandLogo生成スキップ:", _e)
 
