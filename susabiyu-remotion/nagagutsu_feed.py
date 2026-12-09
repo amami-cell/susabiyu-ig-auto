@@ -292,6 +292,23 @@ def main():
     excl = list(store.get("exclude_cats") or [])
 
     drive = _drive(creds)
+
+    # フィード左上に出す店ロゴ画像を用意する。借用店は料理フォルダが借用先なので、
+    # ロゴは自店フォルダ(own_logo_id)から取る＝借用先ロゴの混入を防ぐ。
+    # nagagutsu は従来どおり public/nagagutsu_logo.png を使うので対象外。
+    brand_logo_file = None
+    if ACCOUNT != "nagagutsu":
+        _logo_src = store.get("own_logo_id") or root
+        try:
+            import brand_logo, shutil
+            if brand_logo._build_store_logo(drive, _logo_src, ACCOUNT):
+                _bl = "%s_brandlogo.png" % ACCOUNT
+                shutil.copyfile(os.path.join("public", "logo.png"), os.path.join("public", _bl))
+                brand_logo_file = _bl
+                print("[FEED] brandLogo: %s （自店ロゴ）" % _bl)
+        except Exception as _e:
+            print("[FEED] brandLogo生成スキップ:", _e)
+
     found = _walk(drive, root, excl)
     print("[FEED] Drive収集: %d枚" % len(found))
 
@@ -387,6 +404,9 @@ def main():
         # ナガグツは左上を店ロゴ画像に（文字ロゴではなく丸ロゴ）。public/nagagutsu_logo.png を使う。
         if ACCOUNT == "nagagutsu":
             props["brandLogo"] = "nagagutsu_logo.png"
+        elif brand_logo_file:
+            # 借用店・自店ロゴ保有店は自店ロゴを左上に（rail の縦書き表記に加えて）。
+            props["brandLogo"] = brand_logo_file
         # GOLD京都ポルタ … サイドレールの縦書きラベルを店名に（既定のNAGAGUTSU表記を上書き）。
         if ACCOUNT == "goldporta":
             props["railLabel"] = "GOLD · KYOTO PORTA"
