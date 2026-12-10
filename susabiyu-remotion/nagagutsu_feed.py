@@ -382,7 +382,7 @@ def main():
             _dr = "fd_%s.jpg" % d["slug"]
             _name = d.get("disp") or d["title"]
             # 見出し2行：1行目＝ブランド一言、2行目＝料理名。catch が無い店は料理名のみ。
-            _lead = (_catch(d["name"]).strip() if callable(_catch) else "")
+            _lead = ("" if store.get("feed_no_catch") else (_catch(d["name"]).strip() if callable(_catch) else ""))
             _headline = ((_lead + "\n") if _lead else "") + _name
             try:
                 # 左上ブランド：自店ロゴ画像があればそれ(logo_path)、無ければ屋号テキスト(store_name)。
