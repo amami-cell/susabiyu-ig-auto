@@ -220,8 +220,11 @@ def render_post(src, out, title, subcopy=None, ribbon="福岡天神店", logo=Tr
         _text_shadow(draw, (30, 30), store_name, _font(_SERIF_PATH, 58), fill=(255, 255, 255))
     elif logo and os.path.exists(_lg_path):
         lg = Image.open(_lg_path).convert("RGBA")
-        lw = 360
-        lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS)
+        # 幅だけ固定だと縦長ロゴ（例：ひよこの黄色い縦バナー）が高さ方向に伸びてカードを
+        # 占領してしまう。幅・高さ両方の枠(max)に収める(contain)＝縦横どちらにも破綻しない。
+        _maxW, _maxH = 360, 240
+        _s = min(_maxW / lg.width, _maxH / lg.height)
+        lg = lg.resize((max(1, int(lg.width * _s)), max(1, int(lg.height * _s))), Image.LANCZOS)
         base.alpha_composite(lg, (16, 14))
 
     # 右上リボン
@@ -360,8 +363,11 @@ def render_tanzaku(src, out, title, headline=None, ribbon="福岡天神店", log
         _text_shadow(_d0, (30, 30), store_name, _font(_SERIF_PATH, 58), fill=(255, 255, 255))
     elif logo and os.path.exists(_lg_path):
         lg = Image.open(_lg_path).convert("RGBA")
-        lw = 360
-        lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS)
+        # 幅だけ固定だと縦長ロゴ（例：ひよこの黄色い縦バナー）が高さ方向に伸びてカードを
+        # 占領してしまう。幅・高さ両方の枠(max)に収める(contain)＝縦横どちらにも破綻しない。
+        _maxW, _maxH = 360, 240
+        _s = min(_maxW / lg.width, _maxH / lg.height)
+        lg = lg.resize((max(1, int(lg.width * _s)), max(1, int(lg.height * _s))), Image.LANCZOS)
         base.alpha_composite(lg, (16, 14))
 
     # 右上：赤の縦リボン短冊（福岡天神店）。短い地名（例「梅田」2文字）は既定50だと小さいので
