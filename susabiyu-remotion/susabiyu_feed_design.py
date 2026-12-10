@@ -109,7 +109,9 @@ def render_feed(src, out, headline, dishname, reco=False, quality=92, scheme="sh
     #   店名＝store_label、価格キャッチ＝price_label（店別に差し替え）。price_label 空なら店名のみ。
     _fuda(base, [store_label], x=W - 150, top=44, rot=-6, fill=col)
     if price_label:
-        _fuda(base, [price_label], x=W - 258, top=36, rot=-6, fill=col)
+        # 価格タグは店名タグより左。回転(-6°)で右へ張り出すぶん、間隔を広めに取り
+        #   店名タグの下端に被って「赤札の下が途切れる」のを防ぐ（旧 x=W-258 だと重なっていた）。
+        _fuda(base, [price_label], x=W - 304, top=36, rot=-6, fill=col)
 
     draw = ImageDraw.Draw(base)
 
