@@ -445,6 +445,8 @@ STORES = {
     },
     "hiyoko": {
         "account": "hiyoko", "store_name": "ひよこ飯店", "handle": "@hiyokohanten",
+        # ぎふや福岡天神の見た目（短冊型）に揃える。料理・ロゴは自前のまま。
+        "feed_style": "gifuya", "feed_ribbon": "梅田", "feed_ribbon_size": 84,
         "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_hiyoko",
         "folders": {"food": "1asJ1yiWl-dQO0vLWwve3yE7i3-iZQ0yh",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
@@ -465,6 +467,8 @@ STORES = {
     },
     "taidai": {
         "account": "taidai", "store_name": "料理と酒 たいだい", "handle": "@ryorito_sake_taidai",
+        # ぎふや福岡天神の見た目（短冊型）に揃える。料理・ロゴは自前のまま。
+        "feed_style": "gifuya", "feed_ribbon": "梅田", "feed_ribbon_size": 84,
         "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_taidai",
         "folders": {"food": "15aGYVoYZN_o0y47F8po4L6Wshgkh4BiU",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
@@ -487,6 +491,8 @@ STORES = {
     },
     "tanukiya": {
         "account": "tanukiya", "store_name": "味のたぬきや", "handle": "@ajino_tanukiya",
+        # ぎふや福岡天神の見た目（短冊型）に揃える。料理・ロゴは自前のまま（borrowではない）。
+        "feed_style": "gifuya", "feed_ribbon": "梅田", "feed_ribbon_size": 84,
         "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_tanukiya",
         "folders": {"food": "1YgG7KOOppZ7krwUVqo3mISwG6k0-nSqF",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
