@@ -385,10 +385,12 @@ def main():
             _lead = (_catch(d["name"]).strip() if callable(_catch) else "")
             _headline = ((_lead + "\n") if _lead else "") + _name
             try:
+                # 左上ブランド：自店ロゴ画像があればそれ(logo_path)、無ければ屋号テキスト(store_name)。
+                _lp = (os.path.join("public", brand_logo_file) if brand_logo_file else None)
                 _gd.render_tanzaku(_src, os.path.join(OUT_DIR, _dr),
                                    _name, headline=_headline,
                                    ribbon=_ribbon, ribbon_size=_ribbon_size,
-                                   store_name=store["store_name"], quality=92)
+                                   store_name=store["store_name"], logo_path=_lp, quality=92)
                 d["design"] = _dr; ok += 1
                 print("  焼き(ぎふや短冊型) %-26s" % d["name"][:26])
             except Exception as e:
