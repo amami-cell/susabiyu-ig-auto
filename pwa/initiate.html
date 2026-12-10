@@ -240,7 +240,7 @@ async function primeRealFeed(){
     try{
       const r=await fetch(dir+'/feed.json',{cache:'no-store'}); if(!r.ok) return;
       const j=await r.json(); const items=j.items||[]; const urls=[];
-      items.forEach(it=>{ const im=it.design||it.src||it.img; if(im && /\.(jpg|jpeg|png|webp)$/i.test(im)) urls.push(dir+'/'+im); });
+      items.forEach(it=>{ const im=it.design||it.src||it.img; if(im && /\.(jpg|jpeg|png|webp)$/i.test(im)) urls.push(dir+'/'+im+'?v=6'); });  // ?v=6=赤札の重なり修正。中身が変わった時だけ上げる
       if(urls.length) REALFEED[s.id]=urls;
     }catch(e){}
   }));
