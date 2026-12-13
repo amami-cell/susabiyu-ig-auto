@@ -1286,7 +1286,7 @@ window.tourStep=d=>{ tourI+=d; if(tourI<0)tourI=0; if(tourI>TOUR.length-1){ clos
 window.closeTour=()=>{ document.getElementById('tourRoot').innerHTML=''; };
 
 /* ====== 写真選びモーダル（5-2・compose＆提案カード共通）＝実写真(photos.json)を読む ====== */
-const FEEDDIR={sanjo:'susabiyu', gifuyatenjin:'gifuya'};   // 店id→配信ディレクトリ（既定はidと同じ）
+const FEEDDIR={sanjo:'susabiyu', gifuyatenjin:'gifuya', gifuya:'gifuyatemma'};   // 店id→配信ディレクトリ（既定はidと同じ）。gifuya(天満橋)は福岡天神(pwa/gifuya)と分離
 const feedDir=id=>FEEDDIR[id]||id;
 const CAT_ORDER=['すべて','料理','内観外観','コース','ドリンク'];
 const _photoCache={};
