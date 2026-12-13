@@ -327,10 +327,21 @@ def main():
     print("[FEED] Drive収集: %d枚" % len(found))
 
     # 同じ料理名は1枚に（新しい方を採用）。料理名＝ファイル名から拡張子を落としたもの。
+    #   feed_names（stores.py）があれば最優先：キー=元ファイル名stem(例 hiyoko_01 / S__102326284_0)。
+    #   値="料理名"→その名前で採用／値が空(None/"")→その写真はフィードから外す（集合写真・ドリンク等）。
+    #   未登録stemは従来どおり（ファイル名→正規化）に落とす＝対応漏れでも消えない。
+    _fname_map = store.get("feed_names") or {}
     best = {}
     for f, folder in found:
-        nm = _norm_dish(_stem(f.get("name", "")))
-        nm = stores.strip_brand(nm, store)   # 借り物写真の他店名（ぎふや等）を料理名から除去
+        _orig = _stem(f.get("name", ""))
+        if _fname_map and _orig in _fname_map:
+            _ov = _fname_map[_orig]
+            if not str(_ov or "").strip():
+                continue                      # スキップ指定
+            nm = str(_ov).strip()
+        else:
+            nm = _norm_dish(_stem(f.get("name", "")))
+            nm = stores.strip_brand(nm, store)   # 借り物写真の他店名（ぎふや等）を料理名から除去
         if not nm:
             continue
         cur = best.get(nm)
