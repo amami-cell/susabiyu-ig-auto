@@ -495,6 +495,21 @@ STORES = {
     },
     "chachan": {
         "account": "chachan", "store_name": "ちゃーちゃん", "handle": "@chachan_umeda",
+        # 料理名の差し替え（ファイル名stem→表示名）。集合写真は商品名でなく一言キャッチを入れる（オーナー方針）。
+        "feed_names": {
+            "chachan_01": "みんなで、わいわい。",   # 集合写真→一言キャッチ
+            "chachan_02": "チーズボール",
+            "chachan_03": "チーズボール盛り",
+            "chachan_04": "おでん大根",
+            "chachan_05": "餅巾着",
+            "chachan_06": "揚げたて、盛りだくさん。",  # 集合写真→一言キャッチ
+            "chachan_07": "つみれ",
+            "chachan_08": "玉子豆腐",
+            "chachan_09": "宴会はおまかせ。",       # 集合写真→一言キャッチ
+            "chachan_10": "今夜は贅沢に乾杯。",      # 集合写真→一言キャッチ
+            "chachan_11": "餃子",
+            "chachan_12": "味しみ大根",
+        },
         "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_chachan",
         "folders": {"food": "1FPENMfmZZWuGIObTPutiyPdtfnYC9Bd4",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
@@ -539,6 +554,33 @@ STORES = {
     "kumatori": {
         "account": "kumatori", "store_name": "熊の鳥焼", "handle": "@kuma_toriyaki",
         "rail_label": "熊の鳥焼 · 炭火焼",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
+        # 料理名の差し替え。集合写真は一言キャッチ。※鶏刺し/たたきの部位は推定（オーナー確認推奨）。
+        "feed_names": {
+            "kumatori_food_01": "とろろ素麺",
+            "kumatori_food_02": "鶏の照り焼き",
+            "kumatori_food_03": "鶏の照り焼き定食",
+            "kumatori_food_04": "鶏すき焼き",
+            "kumatori_food_05": "鶏すき小鉢",
+            "kumatori_food_06": "鶏つくねハンバーグ",
+            "kumatori_food_07": "つくねハンバーグ定食",
+            "kumatori_food_08": "鶏南蛮（タルタル）",
+            "kumatori_food_09": "鶏唐揚げ定食",
+            "kumatori_food_10": "鶏の生姜焼き",
+            "kumatori_food_11": "手羽先の唐揚げ",
+            "kumatori_food_12": "鶏たたき",
+            "kumatori_food_13": "炭火の鶏を、心ゆくまで。",  # 集合写真→一言キャッチ
+            "kumatori_food_14": "鶏刺し盛り",
+            "kumatori_food_15": "鶏むね刺し",
+            "kumatori_food_16": "鶏づくし、勢ぞろい。",      # 集合写真→一言キャッチ
+            "kumatori_food_17": "今日は鶏で一献。",          # 集合写真→一言キャッチ
+            "kumatori_food_18": "自家製ポテトサラダ",
+            "kumatori_food_19": "ポテトサラダ盛り",
+            "kumatori_food_20": "鶏とアボカド",
+            "kumatori_food_21": "鶏とニラ炒め",
+            "kumatori_food_22": "鶏もも刺し",
+            "kumatori_food_23": "鶏ささみ刺し",
+            "kumatori_food_24": "鶏そぎ身",
+        },
         "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
         # 自前の実焼き鳥写真24枚＋ロゴを保有（借用はやめ自店フォルダを使用）。
         "folders": {"food": "1DeKJUdLtdo7o25N7GVA_yUcVnYVxvrYN",
@@ -604,6 +646,33 @@ STORES = {
     },
     "ndanda": {
         "account": "ndanda", "store_name": "んだんだ", "handle": "",
+        # 料理名の差し替え。集合写真は商品名でなく一言キャッチ（オーナー方針）。
+        "feed_names": {
+            "ndanda_food_01": "肴いろいろ、ちょい飲みに。",  # 集合写真→一言キャッチ
+            "ndanda_food_02": "かま塩焼き",
+            "ndanda_food_03": "かけそば",
+            "ndanda_food_04": "海鮮刺し盛り",
+            "ndanda_food_05": "本日の鮮魚盛り",
+            "ndanda_food_06": "今日のおすすめ、勢ぞろい。",  # 集合写真→一言キャッチ
+            "ndanda_food_07": "海鮮ユッケ",
+            "ndanda_food_08": "あれこれ少しずつ。",          # 集合写真→一言キャッチ
+            "ndanda_food_09": "だし巻き玉子",
+            "ndanda_food_10": "ざるそば",
+            "ndanda_food_11": "海鮮漬け（卵黄）",
+            "ndanda_food_12": "ざるうどん",
+            "ndanda_food_13": "つくね串",
+            "ndanda_food_14": "鶏の照り焼き串",
+            "ndanda_food_15": "豚バラ串",
+            "ndanda_food_16": "肉豆腐",
+            "ndanda_food_17": "肉豆腐小鉢",
+            "ndanda_food_18": "玉子豆腐",
+            "ndanda_food_19": "玉子豆腐盛り",
+            "ndanda_food_20": "玉子豆腐（冷）",
+            "ndanda_food_21": "焼きおにぎり",
+            "ndanda_food_22": "いか造り",
+            "ndanda_food_23": "海鮮丼（卵黄）",
+            "ndanda_food_24": "焼き筍",
+        },
         "region": "東京・新宿", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_ndanda",
         "folders": {"food": "1f5_K8i-O-8LxVAAFIIhH8PGrZOmztTwA",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
