@@ -413,6 +413,9 @@ STORES = {
         #   フィード出力先を pwa/gifuyatemma に分離（福岡天神=gifuya_photos.py が pwa/gifuya を正に保持）。
         #   アプリ側 initiate.html の FEEDDIR も gifuya→gifuyatemma に対応済み。
         "feed_dir": "gifuyatemma",
+        # 見た目を福岡天神と同じ短冊型（赤リボン）に揃える。右上リボンは地名「天満橋」。
+        "feed_style": "gifuya", "feed_ribbon": "天満橋", "feed_ribbon_size": 84,
+        "feed_no_catch": True,   # 専用captionsが無く他店の肉系キャッチが流用されるため、見出しキャッチは出さず料理名のみ
         # 料理名の差し替え（ファイル名stem→表示名。空=スキップ）。写真照合のドラフト（オーナー確認済み）。
         "feed_names": {
             "gifuya_food_01": "味噌カツ定食",
