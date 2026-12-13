@@ -448,6 +448,22 @@ STORES = {
         # ぎふや福岡天神の見た目（短冊型）に揃える。料理・ロゴは自前のまま。
         "feed_style": "gifuya", "feed_ribbon": "梅田", "feed_ribbon_size": 84,
         "feed_no_catch": True,   # 専用captionsが無く他店(ナガグツ)の肉系キャッチが流用されるため、見出しキャッチは出さず料理名のみ
+        # 料理名の差し替え（ファイル名stem→表示名。空=その写真をフィードから外す）。
+        #   同名は1枚にまとまる（near-duplicate写真のため）。オーナー確認済みドラフト。
+        "feed_names": {
+            "hiyoko_01": "",            # 集合写真→スキップ
+            "hiyoko_02": "蒸し餃子",
+            "hiyoko_03": "キャラ肉まん（トラ）",
+            "hiyoko_04": "キャラまん（ペンギン＆ひよこ）",
+            "hiyoko_05": "キャラまん",
+            "hiyoko_06": "ペンギンまん",
+            "hiyoko_07": "",            # 集合写真→スキップ
+            "hiyoko_08": "ひよこまん",
+            "hiyoko_09": "キャラまん盛り",
+            "hiyoko_10": "点心（蒸し物）",
+            "hiyoko_11": "麻辣料理",
+            "hiyoko_12": "",            # ドリンク→スキップ
+        },
         "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_hiyoko",
         "folders": {"food": "1asJ1yiWl-dQO0vLWwve3yE7i3-iZQ0yh",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
@@ -471,6 +487,26 @@ STORES = {
         # ぎふや福岡天神の見た目（短冊型）に揃える。料理・ロゴは自前のまま。
         "feed_style": "gifuya", "feed_ribbon": "梅田", "feed_ribbon_size": 84,
         "feed_no_catch": True,   # 専用captionsが無く他店(ナガグツ)の肉系キャッチが流用されるため、見出しキャッチは出さず料理名のみ
+        # 料理名の差し替え（ファイル名stem→表示名。空=その写真をフィードから外す）。同名は1枚にまとまる。
+        "feed_names": {
+            "S__102326284_0": "だし巻き卵",
+            "S__102326285_0": "チーズ焼き",
+            "S__102326286_0": "鶏の照り焼き",
+            "S__102326287_0": "鶏のゆず香味焼き",
+            "S__102326288_0": "天ぷら盛り合わせ",
+            "S__102326289_0": "鶏むね刺し",
+            "S__102326290_0": "つくね",
+            "S__102326292_0": "山芋鉄板焼き",
+            "S__102326293_0": "山芋鉄板焼き",
+            "S__102326295_0": "",         # 盛り合わせ＋日本酒→スキップ
+            "S__102326297_0": "鶏のゆず焼き",
+            "S__102326298_0": "梅水晶",
+            "S__102326299_0": "だし巻き卵",
+            "S__102326300_0": "つくね",
+            "S__102326301_0": "たたききゅうり",
+            "S__102326302_0": "鶏のゆず焼き",
+            "S__102326303_0": "鶏刺し",
+        },
         "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_taidai",
         "folders": {"food": "15aGYVoYZN_o0y47F8po4L6Wshgkh4BiU",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
@@ -496,6 +532,21 @@ STORES = {
         # ぎふや福岡天神の見た目（短冊型）に揃える。料理・ロゴは自前のまま（borrowではない）。
         "feed_style": "gifuya", "feed_ribbon": "梅田", "feed_ribbon_size": 84,
         "feed_no_catch": True,   # 専用captionsが無く他店(ナガグツ)の肉系キャッチが流用されるため、見出しキャッチは出さず料理名のみ
+        # 料理名の差し替え（ファイル名stem→表示名。空=その写真をフィードから外す）。同名は1枚にまとまる。
+        "feed_names": {
+            "tanukiya_01": "おでん盛り合わせ",
+            "tanukiya_02": "おでん盛り合わせ",
+            "tanukiya_03": "おでん盛り合わせ",
+            "tanukiya_04": "牛すじ煮込み",
+            "tanukiya_05": "鍋（豚しゃぶ）",
+            "tanukiya_06": "串かつ盛り合わせ",
+            "tanukiya_07": "",            # 集合写真→スキップ
+            "tanukiya_08": "焼きとん",
+            "tanukiya_09": "串かつ盛り合わせ",
+            "tanukiya_10": "串かつ盛り合わせ",
+            "tanukiya_11": "鍋",
+            "tanukiya_12": "鍋",
+        },
         "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_tanukiya",
         "folders": {"food": "1YgG7KOOppZ7krwUVqo3mISwG6k0-nSqF",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
