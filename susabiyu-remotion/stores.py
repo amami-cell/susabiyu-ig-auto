@@ -413,6 +413,20 @@ STORES = {
         #   フィード出力先を pwa/gifuyatemma に分離（福岡天神=gifuya_photos.py が pwa/gifuya を正に保持）。
         #   アプリ側 initiate.html の FEEDDIR も gifuya→gifuyatemma に対応済み。
         "feed_dir": "gifuyatemma",
+        # 料理名の差し替え（ファイル名stem→表示名。空=スキップ）。写真照合のドラフト（オーナー確認済み）。
+        "feed_names": {
+            "gifuya_food_01": "味噌カツ定食",
+            "gifuya_food_02": "味噌ロースカツ",
+            "gifuya_food_03": "とろろ（自然薯）",
+            "gifuya_food_04": "串カツ（海老・豚）",
+            "gifuya_food_05": "おでん盛り合わせ",
+            "gifuya_food_06": "大海老フライ定食",
+            "gifuya_food_07": "海老フライ",
+            "gifuya_food_08": "炙り鶏そば",
+            "gifuya_food_09": "炙り鶏そば",
+            "gifuya_food_10": "ミックスフライ定食",
+            "gifuya_food_11": "味噌カツ",
+        },
         "region": "大阪・天満橋", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_gifuya",
         "folders": {"food": "1mRV1BakKkchOBjtUD81VxmVd9Zf5tDd6",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
