@@ -409,6 +409,10 @@ STORES = {
     },
     "gifuya": {
         "account": "gifuya", "store_name": "ぎふや 天満橋", "handle": "@gihuya_tenmabashi",
+        # account名が "gifuya" で福岡天神の配信先 pwa/gifuya と衝突していたため、天満橋の
+        #   フィード出力先を pwa/gifuyatemma に分離（福岡天神=gifuya_photos.py が pwa/gifuya を正に保持）。
+        #   アプリ側 initiate.html の FEEDDIR も gifuya→gifuyatemma に対応済み。
+        "feed_dir": "gifuyatemma",
         "region": "大阪・天満橋", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_gifuya",
         "folders": {"food": "1mRV1BakKkchOBjtUD81VxmVd9Zf5tDd6",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},

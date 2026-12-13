@@ -31,7 +31,11 @@ import stores
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ACCOUNT = os.environ.get("STORE_ACCOUNT", "nagagutsu").strip() or "nagagutsu"
-OUT_DIR = os.path.join(HERE, "..", "pwa", ACCOUNT)      # アプリが読む場所
+# 配信ディレクトリ。既定は account と同名（従来どおり）。stores.py に feed_dir があれば
+#   それを使う＝account名が別店と衝突する場合に出力先を分離できる
+#   （例：ぎふや天満橋 account="gifuya" が福岡天神の pwa/gifuya を上書きしていた事故の恒久対策）。
+_FEED_DIR = (stores.STORES.get(ACCOUNT, {}).get("feed_dir") or ACCOUNT)
+OUT_DIR = os.path.join(HERE, "..", "pwa", _FEED_DIR)    # アプリが読む場所
 PUB_DIR = os.path.join(HERE, "public", "nfeed")          # Remotion が staticFile で読む場所
 TARGET_W, TARGET_H = 1080, 1350                          # 4:5
 MIN_SIDE = 700                                           # これ未満の小さい画像は使わない
