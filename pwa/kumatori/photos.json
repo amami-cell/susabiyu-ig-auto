@@ -27,9 +27,21 @@
     "cat": "料理"
    },
    {
+    "name": "仲間と、鶏を囲んで。",
+    "thumb": "f_e8b24f1fa8.thumb.webp",
+    "full": "f_e8b24f1fa8.jpg",
+    "cat": "料理"
+   },
+   {
     "name": "手羽先の唐揚げ",
     "thumb": "f_0c5e583d8d.thumb.webp",
     "full": "f_0c5e583d8d.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "炭火で、香ばしく。",
+    "thumb": "f_543d509abf.thumb.webp",
+    "full": "f_543d509abf.jpg",
     "cat": "料理"
    },
    {
@@ -45,12 +57,6 @@
     "cat": "料理"
    },
    {
-    "name": "鶏ささみ刺し",
-    "thumb": "f_224ad37a04.thumb.webp",
-    "full": "f_224ad37a04.jpg",
-    "cat": "料理"
-   },
-   {
     "name": "鶏すき小鉢",
     "thumb": "f_0552dd3cce.thumb.webp",
     "full": "f_0552dd3cce.jpg",
@@ -63,18 +69,6 @@
     "cat": "料理"
    },
    {
-    "name": "鶏そぎ身",
-    "thumb": "f_19fb61fd58.thumb.webp",
-    "full": "f_19fb61fd58.jpg",
-    "cat": "料理"
-   },
-   {
-    "name": "鶏たたき",
-    "thumb": "f_e7c65fb4fe.thumb.webp",
-    "full": "f_e7c65fb4fe.jpg",
-    "cat": "料理"
-   },
-   {
     "name": "鶏つくねハンバーグ",
     "thumb": "f_8d2f3f559b.thumb.webp",
     "full": "f_8d2f3f559b.jpg",
@@ -84,6 +78,12 @@
     "name": "鶏づくし、勢ぞろい。",
     "thumb": "f_30cc392fcb.thumb.webp",
     "full": "f_30cc392fcb.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "鶏づくしの贅沢盛り。",
+    "thumb": "f_b2b1977bf0.thumb.webp",
+    "full": "f_b2b1977bf0.jpg",
     "cat": "料理"
    },
    {
@@ -117,21 +117,9 @@
     "cat": "料理"
    },
    {
-    "name": "鶏むね刺し",
-    "thumb": "f_5217ee77e4.thumb.webp",
-    "full": "f_5217ee77e4.jpg",
-    "cat": "料理"
-   },
-   {
-    "name": "鶏もも刺し",
-    "thumb": "f_9bb5c25628.thumb.webp",
-    "full": "f_9bb5c25628.jpg",
-    "cat": "料理"
-   },
-   {
-    "name": "鶏刺し盛り",
-    "thumb": "f_2c1f51df47.thumb.webp",
-    "full": "f_2c1f51df47.jpg",
+    "name": "鶏もも焼",
+    "thumb": "f_0dad5ddc9d.thumb.webp",
+    "full": "f_0dad5ddc9d.jpg",
     "cat": "料理"
    },
    {
