@@ -554,6 +554,7 @@ STORES = {
     "kumatori": {
         "account": "kumatori", "store_name": "熊の鳥焼", "handle": "@kuma_toriyaki",
         "rail_label": "熊の鳥焼 · 炭火焼",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
+        "feed_names_keep_all": True,   # 同名(鶏もも焼×3)でも写真ごとに別カードにする（オーナー要望）
         # 料理名の差し替え。集合写真は一言キャッチ。※鶏刺し/たたきの部位は推定（オーナー確認推奨）。
         "feed_names": {
             "kumatori_food_01": "とろろ素麺",

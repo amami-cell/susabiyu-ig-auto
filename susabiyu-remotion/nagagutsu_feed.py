@@ -335,7 +335,11 @@ def main():
     #   値="料理名"→その名前で採用／値が空(None/"")→その写真はフィードから外す（集合写真・ドリンク等）。
     #   未登録stemは従来どおり（ファイル名→正規化）に落とす＝対応漏れでも消えない。
     _fname_map = store.get("feed_names") or {}
-    best = {}
+    # feed_names_keep_all=True の店は、同名でも写真ごとに別カードにする（例：熊の鳥焼の鶏もも焼3枚）。
+    #   その場合キーは元ファイル名stem＝一意なので統合されず、slugもstemから一意生成し画像衝突しない。
+    #   既定(False)は従来どおり「同名は1枚に統合」（たぬきや等の重複写真まとめはそのまま）。
+    _keep_all = bool(store.get("feed_names_keep_all"))
+    best = {}                                  # key -> (file, folder, 表示名)
     for f, folder in found:
         _orig = _stem(f.get("name", ""))
         if _fname_map and _orig in _fname_map:
@@ -343,26 +347,28 @@ def main():
             if not str(_ov or "").strip():
                 continue                      # スキップ指定
             nm = str(_ov).strip()
+            key = _orig if _keep_all else nm   # keep_all: 写真ごと／既定: 同名統合
         else:
             nm = _norm_dish(_stem(f.get("name", "")))
             nm = stores.strip_brand(nm, store)   # 借り物写真の他店名（ぎふや等）を料理名から除去
+            key = nm
         if not nm:
             continue
-        cur = best.get(nm)
+        cur = best.get(key)
         if not cur or (f.get("createdTime", "") > cur[0].get("createdTime", "")):
-            best[nm] = (f, folder)
-    names = sorted(best.keys())               # 並びを固定＝割り当ても固定
+            best[key] = (f, folder, nm)
+    keys = sorted(best.keys())                # 並びを固定＝割り当ても固定
     if limit:
-        names = names[:limit]
-    print("[FEED] 料理: %d品" % len(names))
+        keys = keys[:limit]
+    print("[FEED] 料理: %d品" % len(keys))
 
     os.makedirs(OUT_DIR, exist_ok=True)
     os.makedirs(PUB_DIR, exist_ok=True)
 
     dishes = []
-    for nm in names:
-        f, folder = best[nm]
-        sl = _slug(nm)
+    for key in keys:
+        f, folder, nm = best[key]
+        sl = _slug(key)
         raw_rel = "f_%s.jpg" % sl
         im = _save_45(_download(drive, f["id"]), os.path.join(OUT_DIR, raw_rel))
         im.save(os.path.join(PUB_DIR, sl + ".jpg"), "JPEG", quality=92)   # Remotion用
