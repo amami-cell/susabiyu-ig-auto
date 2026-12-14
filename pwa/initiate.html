@@ -344,13 +344,15 @@ function buildPlans(){
 }
 
 /* ---------- 読み込み ---------- */
+// 提案の予約時刻が「過去」なら翌日以降へ繰り送り（時刻は維持）。分かりにくい「過去」表示を出さない。
+function rollFutureISO(iso){ try{ let t=new Date(iso).getTime(); if(isNaN(t)) return iso; const now=Date.now(); while(t<=now){ t+=86400000; } return new Date(t).toISOString(); }catch(e){ return iso; } }
 function buildPlansFromMON(){
   const plans={};
   Object.keys((MON&&MON.stores)||{}).forEach(sid=>{
     const st=MON.stores[sid]; const props=(st&&st.proposals)||[]; if(!props.length) return;
     const s=STORE_MASTER.find(x=>x.id===sid); if(!s) return;
     plans[sid]={ store:s, at:(st.at||new Date().toISOString()), by:'自動下書き（文例）', yen:0, days:7, count:props.length, photos:0, hint:'',
-      items: props.map((p,i)=>({ id:p.id||('prop_'+sid+'_'+i), at:p.at, kind:p.kind||'post', theme:p.theme||'提案', why:p.why||'', caption:p.caption||'', photoName:'', thumb:p.thumb||'', mark:'', booked:false })) };
+      items: props.map((p,i)=>({ id:p.id||('prop_'+sid+'_'+i), at:rollFutureISO(p.at), kind:p.kind||'post', theme:p.theme||'提案', why:p.why||'', caption:p.caption||'', photoName:'', thumb:p.thumb||'', mark:'', booked:false })) };
   });
   return plans;
 }
@@ -707,7 +709,7 @@ function renderPlanDetail(id){
 function planCard(id,it,i){
   const isStory=it.kind==='story'; const t=new Date(it.at).getTime(); const past=t<Date.now();
   const img = it.thumb
-    ? `<img src="${it.thumb}" class="w-full ${isStory?'aspect-[9/16]':'aspect-square'} object-cover">`
+    ? `<img src="${it.thumb}" loading="lazy" decoding="async" class="w-full ${isStory?'aspect-[9/16]':'aspect-square'} object-cover">`
     : `<div class="w-full ${isStory?'aspect-[9/16]':'aspect-square'} bg-slate-100 grid place-items-center text-slate-400 text-[12px] gap-1"><div>📁端末から</div><div>🌐媒体から</div><div>📷店の写真</div></div>`;
   const bdCls = it.booked?'border-indigo-200':it.mark==='ok'?'border-emerald-500':'border-slate-200';
   const markCls = it.booked?'opacity-60':it.mark==='ok'?'ring-2 ring-emerald-500':it.mark==='ng'?'opacity-40':'';
@@ -744,7 +746,7 @@ function planScheduleReal(id,i){
     lines:[`店：<b>${s.name}</b>`, `日時：<b>${whenTxt}</b>`, `⚠ 予約時刻に本番 Instagram へ自動投稿されます。`, `予約後は ③予約・投稿 で取り消せます。`],
     okText:'予約する', okClass:'bg-emerald-600 hover:bg-emerald-700',
     onOk:()=>{ const acct = (id==='sanjo') ? '' : id;   // 予約投稿タブ J列（空=三条）
-      jsonp({ api:'schedule', account:acct, when:whenTxt, kind:'feed', media:(it.thumb||''), caption:(it.caption||''), hashtags:'', name:(it.theme||'') })
+      jsonp({ api:'schedule', account:acct, when:whenTxt, kind:'feed', media:(it.full||it.thumb||''), caption:(it.caption||''), hashtags:'', name:(it.theme||'') })
         .then(r=>{ if(r && r.ok){ it.booked=true; it.mark='ok'; renderPlanDetail(id); refreshPlanCounts();
             alert('予約しました。'+whenTxt+' に自動投稿されます。（③予約・投稿に反映されます）'); }
           else { alert('予約に失敗しました：'+((r&&r.error)||'不明')); } })
@@ -1318,7 +1320,8 @@ function openPhotoPicker(sid, onPick){
       body = all.length
         ? `<div class="flex flex-wrap gap-1 mb-2">${chips}</div><div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${photos.map(p=>`<button onclick="window.__pickPhoto(${all.indexOf(p)})" class="group"><img src="${p.thumb}" loading="lazy" class="aspect-square w-full rounded-lg object-cover ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400"><div class="text-[9px] text-slate-400 truncate">${p.folder}</div></button>`).join('')}</div>`
         : `<div class="py-10 text-center text-[12px] text-slate-400">この店の写真はまだ取り込まれていません。<br>フィード生成が走ると「店の写真」に自動で並びます。</div>`;
-      window.__pickPhoto=i=>{ onPick(all[i].full||all[i].thumb, all[i].name); closePick(); };
+      // 第1引数=フル画質(投稿/合成用)・第3引数=軽量サムネ(カード表示用)。カードはサムネで即反映、投稿はフル維持。
+      window.__pickPhoto=i=>{ onPick(all[i].full||all[i].thumb, all[i].name, all[i].thumb||all[i].full); closePick(); };
     } else if(PICK_UI.tab==='media'){
       const photos=mockMediaPhotos(sid);
       body=`<div class="text-[11px] text-slate-400 mb-2">ホットペッパー・ぐるなびの店ページから取り込み</div><div class="grid grid-cols-3 sm:grid-cols-5 gap-2">${photos.map((p,i)=>`<button onclick="window.__pickMedia(${i})" class="group relative"><img src="${p.thumb}" class="aspect-square w-full rounded-lg object-cover ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400"><span class="absolute bottom-0 inset-x-0 text-[8px] text-white bg-red-500/80 rounded-b-lg text-center">${p.src}</span></button>`).join('')}</div>`;
@@ -1336,7 +1339,7 @@ function openPhotoPicker(sid, onPick){
   loadStorePhotos(sid).then(ph=>{ PICK_UI.photos=ph; if(document.getElementById('pickBg')) draw(); });
 }
 window.closePick=function(){ const r=document.getElementById('modalRoot2'); if(r) r.innerHTML=''; };
-window.pickPlanPhoto=(id,i)=>{ const pl=PLANS[id]; openPhotoPicker(id,(src,name)=>{ pl.items[i].thumb=src; pl.items[i].photoName=name; renderPlanDetail(id); }); };
+window.pickPlanPhoto=(id,i)=>{ const pl=PLANS[id]; openPhotoPicker(id,(full,name,thumb)=>{ pl.items[i].thumb=thumb||full; pl.items[i].full=full; pl.items[i].photoName=name; renderPlanDetail(id); }); };
 /* 画像を1回タップ＝今の画像を大きく表示して確認（ライトボックス）。中から「写真を変える」で選択ページへ。 */
 window.zoomPlanPhoto=(id,i)=>{ const it=PLANS[id]&&PLANS[id].items[i]; if(!it) return;
   const src=it.thumb||''; if(!src) return window.pickPlanPhoto(id,i);   // 写真が無い枠はそのまま選択へ
