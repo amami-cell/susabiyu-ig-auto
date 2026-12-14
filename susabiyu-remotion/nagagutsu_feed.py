@@ -383,7 +383,7 @@ def main():
             # cap は確認アプリの予約作成が本文として使う。投稿本文(post)があればそれを優先
             # （ナガグツ＝元気お姉さん／GOLD＝ソムリエお姉さん）。無ければ従来の短いcap。
             "title": c.get("title") or nm, "cap": c.get("post") or c.get("cap") or "", "tags": c.get("tags") or "",
-            "sub": nc.sub_for(nm) or "", "disp": nc.name_broken(nm) or nm, "desc": nc.desc_for(nm) or "",
+            "sub": ("" if store.get("feed_no_sub") else (nc.sub_for(nm) or "")), "disp": nc.name_broken(nm) or nm, "desc": nc.desc_for(nm) or "",
             "bright": _text_band_brightness(im),
         })
         print("  取得 %-28s 明るさ %.0f%s" % (nm[:28], dishes[-1]["bright"], "  [ランチ]" if is_lunch else ""))
