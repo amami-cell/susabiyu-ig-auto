@@ -567,19 +567,19 @@ STORES = {
             "kumatori_food_09": "鶏唐揚げ定食",
             "kumatori_food_10": "鶏の生姜焼き",
             "kumatori_food_11": "手羽先の唐揚げ",
-            "kumatori_food_12": "鶏たたき",
+            "kumatori_food_12": "炭火で、香ばしく。",   # 集合写真→キャッチ
             "kumatori_food_13": "炭火の鶏を、心ゆくまで。",  # 集合写真→一言キャッチ
-            "kumatori_food_14": "鶏刺し盛り",
-            "kumatori_food_15": "鶏むね刺し",
+            "kumatori_food_14": "鶏づくしの贅沢盛り。",  # 集合写真→キャッチ
+            "kumatori_food_15": "仲間と、鶏を囲んで。",   # 集合写真→キャッチ
             "kumatori_food_16": "鶏づくし、勢ぞろい。",      # 集合写真→一言キャッチ
             "kumatori_food_17": "今日は鶏で一献。",          # 集合写真→一言キャッチ
             "kumatori_food_18": "自家製ポテトサラダ",
             "kumatori_food_19": "ポテトサラダ盛り",
             "kumatori_food_20": "鶏とアボカド",
             "kumatori_food_21": "鶏とニラ炒め",
-            "kumatori_food_22": "鶏もも刺し",
-            "kumatori_food_23": "鶏ささみ刺し",
-            "kumatori_food_24": "鶏そぎ身",
+            "kumatori_food_22": "鶏もも焼",
+            "kumatori_food_23": "鶏もも焼",
+            "kumatori_food_24": "鶏もも焼",
         },
         "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
         # 自前の実焼き鳥写真24枚＋ロゴを保有（借用はやめ自店フォルダを使用）。
