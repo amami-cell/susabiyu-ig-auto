@@ -1305,7 +1305,7 @@ async function loadStorePhotos(sid){
 }
 function mockMediaPhotos(sid){ const r=mulberry32(hashStr(sid||'y')+9); const a=[]; for(let i=0;i<10;i++){ a.push({ src:(i%2?'ホットペッパー':'ぐるなび'), thumb:svgThumb((sid||'y')+'md'+i,'媒') }); } return a; }
 const PICK_UI={ tab:'store', folder:'すべて', photos:[] };
-function openPhotoPicker(sid, onPick){
+function openPhotoPicker(sid, onPick, opts){ opts=opts||{};
   PICK_UI.tab='store'; PICK_UI.folder='すべて'; PICK_UI.photos=[];
   const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
   function draw(){
@@ -1330,16 +1330,18 @@ function openPhotoPicker(sid, onPick){
       body=`<label class="block border-2 border-dashed border-slate-300 rounded-xl p-8 text-center cursor-pointer hover:bg-slate-50"><div class="text-3xl mb-1">📁</div><div class="text-[13px] text-slate-500">端末から画像を選ぶ（複数可＝カルーセル）</div><input id="pickFile" type="file" accept="image/*" multiple hidden></label>`;
     }
     root.innerHTML=`<div class="fixed inset-0 z-[55] bg-black/40 grid place-items-center p-3" id="pickBg"><div class="bg-white w-full max-w-[640px] max-h-[86vh] overflow-auto rounded-2xl shadow-2xl">
-      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="flex gap-1.5">${tabBtn('store','📷店の写真')}${tabBtn('media','🌐媒体から')}${tabBtn('file','📁端末から')}</div><div class="flex-1"></div><span class="text-[11px] text-slate-400">${s?s.name:''}</span><a href="#" onclick="event.preventDefault();alert('Driveフォルダを開く（モック）')" class="text-[12px] text-sky-600">↗</a><button onclick="closePick()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="flex gap-1.5">${tabBtn('store','📷店の写真')}${tabBtn('media','🌐媒体から')}${tabBtn('file','📁端末から')}${opts.allowDesign?`<button onclick="window.__pickDesign()" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 つくる</button>`:''}</div><div class="flex-1"></div><span class="text-[11px] text-slate-400">${s?s.name:''}</span><a href="#" onclick="event.preventDefault();alert('Driveフォルダを開く（モック）')" class="text-[12px] text-sky-600">↗</a><button onclick="closePick()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
       <div class="p-4">${body}</div></div></div>`;
     document.getElementById('pickBg').addEventListener('click',e=>{ if(e.target.id==='pickBg') closePick(); });
     const pf=document.getElementById('pickFile'); if(pf) pf.onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ onPick(rd.result,f.name); closePick(); }; rd.readAsDataURL(f); };
   }
+  // 🎨つくる＝販促デザインエディタ（文字入り画像を作る）で作成し、その画像を選ぶ。
+  window.__pickDesign=()=>{ closePick(); openDesignEditor({ storeId:sid, tell:'', onDone:(url)=>{ if(url) onPick(url,'販促デザイン'); } }); };
   window.__pickDraw=draw; draw();
   loadStorePhotos(sid).then(ph=>{ PICK_UI.photos=ph; if(document.getElementById('pickBg')) draw(); });
 }
 window.closePick=function(){ const r=document.getElementById('modalRoot2'); if(r) r.innerHTML=''; };
-window.pickPlanPhoto=(id,i)=>{ const pl=PLANS[id]; openPhotoPicker(id,(full,name,thumb)=>{ pl.items[i].thumb=thumb||full; pl.items[i].full=full; pl.items[i].photoName=name; renderPlanDetail(id); }); };
+window.pickPlanPhoto=(id,i)=>{ const pl=PLANS[id]; openPhotoPicker(id,(full,name,thumb)=>{ pl.items[i].thumb=thumb||full; pl.items[i].full=full; pl.items[i].photoName=name; renderPlanDetail(id); }, {allowDesign:true}); };
 /* 画像を1回タップ＝今の画像を大きく表示して確認（ライトボックス）。中から「写真を変える」で選択ページへ。 */
 window.zoomPlanPhoto=(id,i)=>{ const it=PLANS[id]&&PLANS[id].items[i]; if(!it) return;
   const src=it.thumb||''; if(!src) return window.pickPlanPhoto(id,i);   // 写真が無い枠はそのまま選択へ
