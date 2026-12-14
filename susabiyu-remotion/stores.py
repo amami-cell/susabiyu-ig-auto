@@ -495,7 +495,7 @@ STORES = {
     },
     "chachan": {
         "account": "chachan", "store_name": "ちゃーちゃん", "handle": "@chachan_umeda",
-        "rail_label": "ちゃ〜ちゃん · 梅田", "feed_kicker": "大衆居酒屋",   # 既定のNAGAGUTSU/MEAT BAR漏れを上書き
+        "rail_label": "ちゃ〜ちゃん · 梅田", "feed_kicker": "大衆居酒屋", "feed_no_sub": True,   # 既定のNAGAGUTSU/MEAT BAR漏れを上書き（英語サブも非表示）
         # 料理名の差し替え（ファイル名stem→表示名）。集合写真は商品名でなく一言キャッチを入れる（オーナー方針）。
         "feed_names": {
             "chachan_01": "みんなで、わいわい。",   # 集合写真→一言キャッチ
@@ -555,7 +555,7 @@ STORES = {
     "kumatori": {
         "account": "kumatori", "store_name": "熊の鳥焼", "handle": "@kuma_toriyaki",
         "rail_label": "熊の鳥焼 · 炭火焼",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
-        "feed_names_keep_all": True,   # 同名(鶏もも焼×3)でも写真ごとに別カードにする（オーナー要望）
+        "feed_names_keep_all": True, "feed_no_sub": True,   # 同名でも写真ごと別カード／英語サブ(MEAT BAR)非表示
         # 料理名の差し替え。集合写真は一言キャッチ。※鶏刺し/たたきの部位は推定（オーナー確認推奨）。
         "feed_names": {
             "kumatori_food_01": "とろろ素麺",
@@ -648,7 +648,7 @@ STORES = {
     },
     "ndanda": {
         "account": "ndanda", "store_name": "んだんだ", "handle": "",
-        "rail_label": "んだんだ · 新宿", "feed_kicker": "北国酒場",   # 既定のNAGAGUTSU/MEAT BAR漏れを上書き
+        "rail_label": "んだんだ · 新宿", "feed_kicker": "北国酒場", "feed_no_sub": True,   # 既定のNAGAGUTSU/MEAT BAR漏れを上書き（英語サブも非表示）
         # 料理名の差し替え。集合写真は商品名でなく一言キャッチ（オーナー方針）。
         "feed_names": {
             "ndanda_food_01": "肴いろいろ、ちょい飲みに。",  # 集合写真→一言キャッチ
