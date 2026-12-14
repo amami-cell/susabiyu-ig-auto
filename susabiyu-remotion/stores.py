@@ -579,8 +579,8 @@ STORES = {
             "kumatori_food_20": "鶏とアボカド",
             "kumatori_food_21": "鶏とニラ炒め",
             "kumatori_food_22": "鶏もも焼",
-            "kumatori_food_23": "鶏もも焼",
-            "kumatori_food_24": "鶏もも焼",
+            "kumatori_food_23": "鶏むね焼",
+            "kumatori_food_24": "鶏せせり焼",
         },
         "region": "梅田・堂山町", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
         # 自前の実焼き鳥写真24枚＋ロゴを保有（借用はやめ自店フォルダを使用）。
