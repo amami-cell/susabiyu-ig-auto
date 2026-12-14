@@ -389,6 +389,7 @@ STORES = {
     #   名称/ハンドル/エリアは確認アプリ STORE_MASTER（pwa/initiate.html）に準拠。
     "taishusushi": {
         "account": "taishusushi", "store_name": "大衆寿司酒場すさび湯", "handle": "@susabiyu",
+        "rail_label": "すさび湯 · 梅田東通り", "feed_kicker": "大衆寿司酒場", "feed_no_sub": True,   # NAGAGUTSU/MEAT BAR漏れを上書き
         "region": "梅田・東通り", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_taishusushi",
         "folders": {"food": "1U3Kjd2cqO3zr18zpQHyiJSKeoEKkI4Z0",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
@@ -399,6 +400,7 @@ STORES = {
     },
     "sannomiya": {
         "account": "sannomiya", "store_name": "すさび湯 三宮", "handle": "@susabiyu.sannomiya",
+        "rail_label": "すさび湯 · 三宮", "feed_kicker": "すさび湯", "feed_no_sub": True,   # NAGAGUTSU/MEAT BAR漏れを上書き
         "region": "神戸・三宮", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_sannomiya",
         "folders": {"food": "19nrpcnBXTjg2jKm8ZqtfLiJr1G81QZ1p",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
