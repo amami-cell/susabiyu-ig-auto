@@ -250,6 +250,10 @@ def desc_for(name):
     d = _norm(name)
     for keys, txt in _DESC_TABLE:
         if any(_norm(k) in d for k in keys):
+            # ワイン表現はフレンチ業態のみ。非フレンチ店が借用写真でパスタ/ピザ/生ハム等を
+            # 含んでも「ワイン」を混入させない（寿司・中華・カフェ・居酒屋・串かつ等）。
+            if "ワイン" in txt and _CUR.get("genre") != "french":
+                return "できたて、ひと皿どうぞ。"
             return txt
     return _pick(_g()["desc"], _seed(name))
 
