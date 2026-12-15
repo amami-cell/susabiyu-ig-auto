@@ -741,7 +741,9 @@ window.planMark=(id,i,m)=>{ const it=PLANS[id].items[i]; if(it.booked) return;
 /* ②OK→本番の予約投稿へ作成（予約時刻に自動投稿）。実データ時のみ。 */
 function planScheduleReal(id,i){
   const it=PLANS[id].items[i]; const s=STORE_MASTER.find(x=>x.id===id); if(!s) return;
-  const whenTxt=(it.at||'').slice(0,16).replace('T',' ');   // "YYYY-MM-DD HH:MM"(JST)
+  // it.at はUTC(ISO)。生slice(=UTC)だとJSTと9hズレる（カード18:00なのに予約09:00バグ）。JST実時刻で組む。
+  const _j=new Date(new Date(it.at).getTime()+JST_OFF), _p=n=>String(n).padStart(2,'0');
+  const whenTxt=`${_j.getUTCFullYear()}-${_p(_j.getUTCMonth()+1)}-${_p(_j.getUTCDate())} ${_p(_j.getUTCHours())}:${_p(_j.getUTCMinutes())}`;   // "YYYY-MM-DD HH:MM"(JST)
   uiConfirm({ title:'この提案を予約します',
     lines:[`店：<b>${s.name}</b>`, `日時：<b>${whenTxt}</b>`, `⚠ 予約時刻に本番 Instagram へ自動投稿されます。`, `予約後は ③予約・投稿 で取り消せます。`],
     okText:'予約する', okClass:'bg-emerald-600 hover:bg-emerald-700',
