@@ -417,6 +417,26 @@ def main():
             except Exception as e:
                 print("  WARN ぎふや短冊型焼き失敗 %s: %s" % (d["name"], e))
         dishes2 = []   # ぎふや型は以降の Remotion 焼きをスキップ
+    elif (store.get("feed_style") or "").strip().lower() in ("karasuma", "wamodan"):
+        # ── 烏丸型フィード＝鮨処すさび湯(karasuma)と同じ和モダン意匠（墨地＋金罫＋右端に
+        #    特大の縦書き地名＋左上に明朝屋号／料理名は下部横書き）。熊の鳥焼など。
+        #   karasuma_feed_design の render_tate_k(10=地名特大・明朝／noto serif＝外部フォント不要で堅牢)で
+        #   1枚ずつ焼く。屋号/ハンドル/地名は set_brand() で自店に差し替え＝既定の鮨処すさび湯を漏らさない。
+        import karasuma_feed_design as _km
+        _km.set_brand(brand=store["store_name"], handle=store["handle"],
+                      place=(store.get("feed_place") or "四条烏丸"))
+        for d in dishes:
+            _src = os.path.join(OUT_DIR, d["img"])          # f_<slug>.jpg（4:5生写真）
+            _dr = "fd_%s.jpg" % d["slug"]
+            _name = d.get("disp") or d["title"]
+            try:
+                _km.render_tate_k(_src, os.path.join(OUT_DIR, _dr),
+                                  _name, d.get("desc") or "", quality=92)
+                d["design"] = _dr; ok += 1
+                print("  焼き(烏丸型 和モダン) %-24s" % _name[:24])
+            except Exception as e:
+                print("  WARN 烏丸型焼き失敗 %s: %s" % (_name, e))
+        dishes2 = []   # 烏丸型も以降の Remotion 焼きをスキップ
     else:
         used = _assign(dishes)   # 内訳（連続箇所・A/Cを当てた写真の明るさ）は _assign 側で出す
         print("[FEED] デザイン割り当て:", {k.replace("YoshokuFeed", ""): v for k, v in used.items()})
