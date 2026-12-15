@@ -240,7 +240,7 @@ async function primeRealFeed(){
     try{
       const r=await fetch(dir+'/feed.json',{cache:'no-store'}); if(!r.ok) return;
       const j=await r.json(); const items=j.items||[]; const urls=[];
-      items.forEach(it=>{ const im=it.design||it.src||it.img; if(im && /\.(jpg|jpeg|png|webp)$/i.test(im)) urls.push(dir+'/'+im+'?v=10'); });  // ?v=10=業態別キャプション体系で13店のカード(sub/catch)を再生成。中身が変わった時だけ上げる
+      items.forEach(it=>{ const im=it.design||it.src||it.img; if(im && /\.(jpg|jpeg|png|webp)$/i.test(im)) urls.push(dir+'/'+im+'?v=11'); });  // ?v=11=追加6店(天満橋/歌舞伎町/新宿東口/ARATA/UMAMI/ぎふや福岡)の実住所フル化＋全店フッターのカッコ正規化で全19店カードを再生成。中身が変わった時だけ上げる
       if(urls.length) REALFEED[s.id]=urls;
     }catch(e){}
   }));
