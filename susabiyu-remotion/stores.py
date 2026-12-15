@@ -556,7 +556,8 @@ STORES = {
     },
     "kumatori": {
         "account": "kumatori", "store_name": "熊の鳥焼", "handle": "@kuma_toriyaki",
-        "rail_label": "熊の鳥焼 · 炭火焼",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
+        "rail_label": "熊の鳥焼 · 梅田",   # フィード左帯＝ブランド·地名（他の梅田系と統一／NAGAGUTSU漏れ防止）
+        "feed_kicker": "炭火焼",            # ジャンルはkickerに表示（地名を帯に出すため移動）
         "feed_names_keep_all": True, "feed_no_sub": True,   # 同名でも写真ごと別カード／英語サブ(MEAT BAR)非表示
         # 料理名の差し替え。集合写真は一言キャッチ。※鶏刺し/たたきの部位は推定（オーナー確認推奨）。
         "feed_names": {
