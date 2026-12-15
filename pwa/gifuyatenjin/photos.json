@@ -1,0 +1,453 @@
+{
+ "store": "gifuyatenjin",
+ "cats": {
+  "料理": [
+   {
+    "name": "〆ライス",
+    "thumb": "f_28c9e483fe.thumb.webp",
+    "full": "f_28c9e483fe.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "〆ラーメン",
+    "thumb": "f_a3219d64e4.thumb.webp",
+    "full": "f_a3219d64e4.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "あおさ塩のポテトフライ",
+    "thumb": "f_5f286e9269.thumb.webp",
+    "full": "f_5f286e9269.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ぎふやのとん平焼き",
+    "thumb": "f_65f612f434.thumb.webp",
+    "full": "f_65f612f434.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ぎふやの明太出汁巻き",
+    "thumb": "f_a3a6c7df0a.thumb.webp",
+    "full": "f_a3a6c7df0a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ぎふやの炊き餃子",
+    "thumb": "f_483959d401.thumb.webp",
+    "full": "f_483959d401.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ぎふや伝統の味 自家製どて味噌_元祖どぶ漬けどてかつ",
+    "thumb": "f_e51c0292ad.thumb.webp",
+    "full": "f_e51c0292ad.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ぎふや厳選 串かつ10種盛り",
+    "thumb": "f_40377dd25b.thumb.webp",
+    "full": "f_40377dd25b.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ぎふや厳選 串かつ7種盛り",
+    "thumb": "f_a947d0ffd8.thumb.webp",
+    "full": "f_a947d0ffd8.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ぎふや厳選 串かつ５種盛り",
+    "thumb": "f_a8d45d2c1c.thumb.webp",
+    "full": "f_a8d45d2c1c.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ごぼ天",
+    "thumb": "f_91b3723d56.thumb.webp",
+    "full": "f_91b3723d56.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "さっぱり酢もつ",
+    "thumb": "f_4d9dae35cf.thumb.webp",
+    "full": "f_4d9dae35cf.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "さつまいもバター",
+    "thumb": "f_446136a223.thumb.webp",
+    "full": "f_446136a223.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "たこわさび",
+    "thumb": "f_2914274913.thumb.webp",
+    "full": "f_2914274913.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "イカ下足醬油焼き",
+    "thumb": "f_e2451e6299.thumb.webp",
+    "full": "f_e2451e6299.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "カルパッチョサラダ",
+    "thumb": "f_86faf09d4b.thumb.webp",
+    "full": "f_86faf09d4b.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "シャキシャキ長芋の短冊",
+    "thumb": "f_907a42e100.thumb.webp",
+    "full": "f_907a42e100.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "タコ唐揚げ",
+    "thumb": "f_2f0ac8371b.thumb.webp",
+    "full": "f_2f0ac8371b.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "チャンジャクリームチーズ",
+    "thumb": "f_bac1e2d5b6.thumb.webp",
+    "full": "f_bac1e2d5b6.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "トロっと焼きなす",
+    "thumb": "f_650281e736.thumb.webp",
+    "full": "f_650281e736.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "ホタルイカ沖漬け",
+    "thumb": "f_7790a46e2e.thumb.webp",
+    "full": "f_7790a46e2e.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_うずら卵",
+    "thumb": "f_bcee731089.thumb.webp",
+    "full": "f_bcee731089.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_さつまいも",
+    "thumb": "f_84bc0a18f7.thumb.webp",
+    "full": "f_84bc0a18f7.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_しいたけ",
+    "thumb": "f_8ea3399584.thumb.webp",
+    "full": "f_8ea3399584.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_たまねぎ",
+    "thumb": "f_ba22c4eb75.thumb.webp",
+    "full": "f_ba22c4eb75.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_れんこん",
+    "thumb": "f_052e84e8e0.thumb.webp",
+    "full": "f_052e84e8e0.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_イカ",
+    "thumb": "f_c900e2408e.thumb.webp",
+    "full": "f_c900e2408e.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_カキ",
+    "thumb": "f_68b61a4d6a.thumb.webp",
+    "full": "f_68b61a4d6a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_キス",
+    "thumb": "f_def30b2671.thumb.webp",
+    "full": "f_def30b2671.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_コンポタ",
+    "thumb": "f_d56d4bbb47.thumb.webp",
+    "full": "f_d56d4bbb47.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_ジャンボ海老",
+    "thumb": "f_7c3383da55.thumb.webp",
+    "full": "f_7c3383da55.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_モッツァレラチーズ",
+    "thumb": "f_508da1633b.thumb.webp",
+    "full": "f_508da1633b.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_レアサーモン(2本)",
+    "thumb": "f_f3cfd5a16a.thumb.webp",
+    "full": "f_f3cfd5a16a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_国産牛フィレ",
+    "thumb": "f_3841b8b177.thumb.webp",
+    "full": "f_3841b8b177.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_本家牛串かつ",
+    "thumb": "f_c390b6ef5c.thumb.webp",
+    "full": "f_c390b6ef5c.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_海老",
+    "thumb": "f_a222ad0873.thumb.webp",
+    "full": "f_a222ad0873.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_生アスパラ",
+    "thumb": "f_a9d9a57769.thumb.webp",
+    "full": "f_a9d9a57769.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_紅しょうが",
+    "thumb": "f_fe1473810c.thumb.webp",
+    "full": "f_fe1473810c.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_豚バラ",
+    "thumb": "f_a1c24e424b.thumb.webp",
+    "full": "f_a1c24e424b.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_長いも",
+    "thumb": "f_fe72ce7282.thumb.webp",
+    "full": "f_fe72ce7282.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_雲仙ハムカツ",
+    "thumb": "f_0a5b436647.thumb.webp",
+    "full": "f_0a5b436647.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "串かつ_鶏ささみ 梅しそ",
+    "thumb": "f_e81a286aab.thumb.webp",
+    "full": "f_e81a286aab.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "刺身盛り合わせ",
+    "thumb": "f_f579abda2a.thumb.webp",
+    "full": "f_f579abda2a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "厚揚げわさび",
+    "thumb": "f_845508acf0.thumb.webp",
+    "full": "f_845508acf0.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "名物どて焼き",
+    "thumb": "f_39dce72d32.thumb.webp",
+    "full": "f_39dce72d32.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "塩ゆで枝豆",
+    "thumb": "f_e1a4f90567.thumb.webp",
+    "full": "f_e1a4f90567.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "安定の冷やしトマト",
+    "thumb": "f_72633f06fc.thumb.webp",
+    "full": "f_72633f06fc.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "希少部位 和牛マルシンのたたき",
+    "thumb": "f_cc505c2311.thumb.webp",
+    "full": "f_cc505c2311.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "明太ポテトサラダ",
+    "thumb": "f_7108d49ed8.thumb.webp",
+    "full": "f_7108d49ed8.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "海鮮ユッケ",
+    "thumb": "f_c4047ddd7f.thumb.webp",
+    "full": "f_c4047ddd7f.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "漁師の漬け丼",
+    "thumb": "f_6cebb1bb29.thumb.webp",
+    "full": "f_6cebb1bb29.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "漆黒のアテ焼きそば",
+    "thumb": "f_dcf33f5dd2.thumb.webp",
+    "full": "f_dcf33f5dd2.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "炙りエイヒレ日本酒漬け",
+    "thumb": "f_de3c5cbb1a.thumb.webp",
+    "full": "f_de3c5cbb1a.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "特製ごまさば",
+    "thumb": "f_918729c05b.thumb.webp",
+    "full": "f_918729c05b.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "生ハムポテト",
+    "thumb": "f_75cb62bd84.thumb.webp",
+    "full": "f_75cb62bd84.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "肉味噌パリパリピーマン",
+    "thumb": "f_10dfd88d1f.thumb.webp",
+    "full": "f_10dfd88d1f.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "胡瓜一本漬け",
+    "thumb": "f_3e10092b60.thumb.webp",
+    "full": "f_3e10092b60.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "自家製鶏唐揚げ",
+    "thumb": "f_3a789a802c.thumb.webp",
+    "full": "f_3a789a802c.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "若鶏のせせり焼き",
+    "thumb": "f_565d7ae3cb.thumb.webp",
+    "full": "f_565d7ae3cb.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "赤鶏たたき",
+    "thumb": "f_ddc76f6fc3.thumb.webp",
+    "full": "f_ddc76f6fc3.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "赤鶏レバー刺し",
+    "thumb": "f_b6668d9c62.thumb.webp",
+    "full": "f_b6668d9c62.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "馬刺し",
+    "thumb": "f_188534878e.thumb.webp",
+    "full": "f_188534878e.jpg",
+    "cat": "料理"
+   }
+  ],
+  "ドリンク": [
+   {
+    "name": "緑茶ハイ.png",
+    "thumb": "ph/drink_00.webp",
+    "full": "f_drink_00.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "烏龍ハイ.jpg",
+    "thumb": "ph/drink_01.webp",
+    "full": "f_drink_01.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "JJ.jpg",
+    "thumb": "ph/drink_02.webp",
+    "full": "f_drink_02.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "翠ジンソーダ.jpg",
+    "thumb": "ph/drink_03.webp",
+    "full": "f_drink_03.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "オレンジジュース.jpg",
+    "thumb": "ph/drink_04.webp",
+    "full": "f_drink_04.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ウーロン茶.jpg",
+    "thumb": "ph/drink_05.webp",
+    "full": "f_drink_05.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "コカ・コーラ.jpg",
+    "thumb": "ph/drink_06.webp",
+    "full": "f_drink_06.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "カルピス.jpg",
+    "thumb": "ph/drink_07.webp",
+    "full": "f_drink_07.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ジンジャーエール.jpg",
+    "thumb": "ph/drink_08.webp",
+    "full": "f_drink_08.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "緑茶.jpg",
+    "thumb": "ph/drink_09.webp",
+    "full": "f_drink_09.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ぎふやハイボール.jpg",
+    "thumb": "ph/drink_10.webp",
+    "full": "f_drink_10.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "コークハイ.jpg",
+    "thumb": "ph/drink_11.webp",
+    "full": "f_drink_11.jpg",
+    "cat": "ドリンク"
+   }
+  ]
+ }
+}
