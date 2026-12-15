@@ -153,6 +153,37 @@ STORE_INFO = {
         hours="12:00〜翌5:00（L.O.4:00）",
         phone="06-6131-3298", closed="無休",
         tags="#ちゃーちゃん #梅田グルメ #東通り商店街 #大阪グルメ #大衆居酒屋 #梅田居酒屋 #コスパ居酒屋"),
+    # ── 追加（店舗受付シート実データでフルフッター化）──────────────
+    "temmabashi": dict(genre="sushi", area="大阪・天満橋",
+        address="大阪府大阪市中央区天満橋京町1-1 パナンテ京阪天満橋",
+        hours="11:00〜23:30（L.O.22:30）／ランチ11:00〜15:00",
+        phone="06-4397-4336", closed="無休",
+        tags="#すさび湯 #すさび湯天満橋店 #天満橋グルメ #天満橋寿司 #大阪グルメ #寿司酒場 #天満橋居酒屋"),
+    "kabukicho": dict(genre="sushi", area="東京・歌舞伎町",
+        address="東京都新宿区歌舞伎町1-6-6 橋本ビル",
+        hours="24時間営業",
+        phone="03-6822-6100", closed="無休",
+        tags="#すさび湯 #すさび湯歌舞伎町店 #歌舞伎町グルメ #新宿グルメ #新宿寿司 #寿司酒場 #歌舞伎町居酒屋"),
+    "shinjuku": dict(genre="sushi", area="東京・新宿東口",
+        address="東京都新宿区新宿3-24-8 モアセンタービル1F〜5F",
+        hours="24時間営業",
+        phone="03-5341-4574", closed="無休",
+        tags="#すさび湯 #すさび湯新宿東口店 #新宿グルメ #新宿寿司 #新宿居酒屋 #寿司酒場 #東京グルメ"),
+    "arata": dict(genre="izakaya", area="大阪・梅田（堂山町）",
+        address="大阪府大阪市北区堂山町6-5 ペンギンスクエアビル1F",
+        hours="月〜金 17:00〜翌5:00／土・日・祝 12:00〜翌5:00（L.O.4:00）",
+        phone="06-6131-2111", closed="無休",
+        tags="#ARATA #アラタ #梅田グルメ #堂山グルメ #大阪グルメ #ダイニングバー #梅田ディナー"),
+    "umami": dict(genre="izakaya", area="大阪・中崎町",
+        address="大阪府大阪市北区中崎西2-4-25",
+        hours="11:30〜23:00（L.O.22:00）※ランチ12:00〜15:00/カフェ15:00〜17:00/ディナー17:00〜23:00",
+        phone="06-4256-6982", closed="不定休（1/1休）",
+        tags="#CRAFTMANUMAMI #クラフトマンウマミ #中崎町グルメ #梅田グルメ #大阪グルメ #クラフトビール #石窯ピザ"),
+    "gifuyatenjin": dict(genre="kushikatsu", area="福岡・天神",
+        address="福岡県福岡市中央区天神1-10-10 天神ビジネスセンターⅡ B2F「イナチカ」",
+        hours="11:00〜23:00",
+        phone="092-406-8613", closed="無休（施設に準ずる）",
+        tags="#ぎふや #ぎふや福岡天神店 #大衆酒場 #天神グルメ #福岡グルメ #天神居酒屋 #串かつ"),
 }
 
 # 業態の明示マップ。STORE_INFO（住所まで確定）に無い非専用店でも、業態(sub/トーン)だけは
@@ -240,10 +271,20 @@ def story_for(name):
     return _pick(_g()["desc"], _seed(name) // 2 + 1)
 
 
+def _area_clean(area):
+    # エリア内の丸カッコは中点に畳んでフッターの入れ子カッコを防ぐ（例: 大阪・梅田（堂山町）→大阪・梅田・堂山町）。
+    a = str(area or "")
+    for ch in "（(":
+        a = a.replace(ch, "・")
+    for ch in "）)":
+        a = a.replace(ch, "")
+    return a.strip("・ ").strip()
+
+
 def _footer():
     info = _CUR.get("info")
     name = _CUR.get("store_name") or ""
-    area = _CUR.get("area") or ""
+    area = _area_clean(_CUR.get("area") or "")
     handle = _CUR.get("handle") or ""
     emoji = _g().get("emoji", "🏮")
     if not info:
@@ -258,7 +299,7 @@ def _footer():
     if info.get("phone"):
         tel = "☎ " + info["phone"]
         if info.get("closed"):
-            tel += "（%s）" % info["closed"]
+            tel += "（%s）" % _area_clean(info["closed"])
         lines.append(tel)
     lines.append("📷 %s｜ご予約はプロフィールのリンクから" % handle)
     return "\n".join(lines)
