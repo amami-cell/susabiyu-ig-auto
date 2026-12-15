@@ -278,10 +278,18 @@ def main():
     creds = _creds_path()
     store = stores.get_store(ACCOUNT)
     # 店舗ごとのキャプション体系を使う（ナガグツ＝元気お姉さん／GOLD＝ソムリエお姉さん）。
-    # 未定義の店は nagagutsu_captions にフォールバック（従来どおり動く）。
+    # 専用captionを持たない店は genre_captions（業態別の共通体系）に振り分ける。
+    #   以前は nagagutsu_captions にフォールバックしていたため、寿司・中華・東北・カフェ・
+    #   フレンチ・串かつ等に「ワイン/肉バル/MEAT BAR」や梅田の住所が混入していた（業態違いの漏れ）。
+    #   genre_captions は store の業態(stores.py/店舗受付シート)に応じた文言・住所・タグを出す。
     import importlib
-    _capmod = {"nagagutsu": "nagagutsu_captions", "goldporta": "goldporta_captions", "komatsubara": "komatsubara_captions", "kumatori": "kumatori_captions"}.get(ACCOUNT, "nagagutsu_captions")
+    _capmod = {"nagagutsu": "nagagutsu_captions", "goldporta": "goldporta_captions", "komatsubara": "komatsubara_captions", "kumatori": "kumatori_captions"}.get(ACCOUNT, "genre_captions")
     nc = importlib.import_module(_capmod)
+    if _capmod == "genre_captions":
+        try:
+            nc.configure(store)
+        except Exception as _e:
+            print("  WARN genre_captions.configure 失敗: %s" % _e)
 
     limit = 0
     for i, a in enumerate(sys.argv):
