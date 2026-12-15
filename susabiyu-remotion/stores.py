@@ -557,8 +557,9 @@ STORES = {
     "kumatori": {
         "account": "kumatori", "store_name": "熊の鳥焼", "handle": "@kuma_toriyaki",
         # フィード意匠＝「烏丸型(和モダン)」。鮨処すさび湯(karasuma)と同じ墨地＋金罫＋縦書き地名＋明朝屋号。
-        #   京都・四条烏丸ベース。karasuma_feed_design.render_tate_k(10=地名特大・明朝)で1枚ずつ焼く。
-        "feed_style": "wamodan", "feed_place": "四条烏丸",
+        #   ※意匠だけ烏丸型を流用。店は実在の大阪・梅田(堂山町16-13)＝地名/住所は梅田で統一（店舗受付シート）。
+        #   karasuma_feed_design.render_tate_k(10=地名特大・明朝)で1枚ずつ焼く。
+        "feed_style": "wamodan", "feed_place": "梅田",
         "feed_names_keep_all": True,   # 同名（焼き鶏の部位違い等）でも写真ごと別カード
         # 料理名の差し替え。集合写真は一言キャッチ。※鶏刺し/たたきの部位は推定（オーナー確認推奨）。
         "feed_names": {
@@ -587,12 +588,12 @@ STORES = {
             "kumatori_food_23": "鶏むね焼",
             "kumatori_food_24": "鶏せせり焼",
         },
-        "region": "京都・四条烏丸", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
+        "region": "大阪・梅田", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kumatori",
         # 自前の実焼き鳥写真24枚＋ロゴを保有（借用はやめ自店フォルダを使用）。
         "folders": {"food": "1DeKJUdLtdo7o25N7GVA_yUcVnYVxvrYN",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": FOOD_ONLY_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
-        "food_flat": True, "phrases_file": "phrases_type_yakitori.json", "fallback_phrase": "京都・四条烏丸の炭火、熊の鳥焼。",
+        "food_flat": True, "phrases_file": "phrases_type_yakitori.json", "fallback_phrase": "薪と炭で焼き上げる、究極の焼き鳥。",
         "pwa_url": "https://amami-cell.github.io/susabiyu-media/app/kumatori.html",
         "slots_holiday": [11, 18, 20], "slots_weekday": [11, 18, 20],
     },
