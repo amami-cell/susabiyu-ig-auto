@@ -84,6 +84,28 @@ FONT_TATE_J = os.environ.get("KARASUMA_FONT_09", "yujiboku")
 FONT_TATE_K = os.environ.get("KARASUMA_FONT_10", "notoserif")
 
 
+# 屋号・ハンドル・地名・ジャンル表記の差し替え口。既定は鮨処すさび湯（karasuma）＝
+# 既定値のままなら karasuma の出力は一切変わらない。他店（例：熊の鳥焼）を同じ和モダン
+# 意匠で焼く時だけ set_brand() で上書きする（nagagutsu_feed の wamodan 分岐が使用）。
+BRAND = "鮨処すさび湯"
+HANDLE = "@susabiyu_kyoto"
+PLACE = "四条烏丸"
+KICKER = "SUSHI・KYOTO"
+
+
+def set_brand(brand=None, handle=None, place=None, kicker=None):
+    """和モダン意匠の屋号/ハンドル/地名/ジャンルを差し替える。None の項目は現状維持。"""
+    global BRAND, HANDLE, PLACE, KICKER
+    if brand is not None:
+        BRAND = brand
+    if handle is not None:
+        HANDLE = handle
+    if place is not None:
+        PLACE = place
+    if kicker is not None:
+        KICKER = kicker
+
+
 def set_name_font(family):
     """地名の書体をランタイムで全意匠一括切替（ギャラリー生成用）。Noneで解除。"""
     global _name_override
@@ -437,9 +459,9 @@ def _logo_at(base, x, y, max_w, center=False, max_h=130):
     lg = _logo_white(max_w, max_h)
     if lg is None:
         if center:
-            ImageDraw.Draw(base).text((x, y), "鮨処すさび湯", font=_mincho(72), fill=INK + (255,), anchor="ma")
+            ImageDraw.Draw(base).text((x, y), BRAND, font=_mincho(72), fill=INK + (255,), anchor="ma")
             return (y + 92, 420)
-        _shadow_text(base, (x, y), "鮨処すさび湯", _mincho(72), fill=INK)
+        _shadow_text(base, (x, y), BRAND, _mincho(72), fill=INK)
         return (y + 92, 420)
     base.alpha_composite(lg, (x - lg.width // 2 if center else x, y))
     return (y + lg.height, lg.width)
@@ -565,12 +587,12 @@ def render_tate_j(src, out, name, desc, sub="SUSHI", badge="四条烏丸｜完�
     if lg is not None:
         base.alpha_composite(lg, (W - 48 - lg.width, 48))
     else:
-        _shadow_text(base, (W - 360, 56), "鮨処すさび湯", _mincho(72), fill=INK)
-    _shadow_text(base, (60, 58), "SUSHI・KYOTO", _gothic(24), fill=ACCENT)
+        _shadow_text(base, (W - 360, 56), BRAND, _mincho(72), fill=INK)
+    _shadow_text(base, (60, 58), KICKER, _gothic(24), fill=ACCENT)
     # 地名を大きく・筆書体（「完全個室」は入れない）＋真下に金ライン
     gf = _brush_for(FONT_TATE_J, 88)
-    _shadow_text(base, (60, 94), "四条烏丸", gf, fill=INK, stroke=_bstroke(gf.size))
-    gbb = d.textbbox((60, 94), "四条烏丸", font=gf)
+    _shadow_text(base, (60, 94), PLACE, gf, fill=INK, stroke=_bstroke(gf.size))
+    gbb = d.textbbox((60, 94), PLACE, font=gf)
     d.rectangle([60, gbb[3] + 12, gbb[2], gbb[3] + 17], fill=ACCENT)
     # 下部：金の短罫＋料理名（横・大・左寄せ）＋説明＋handle
     d.rectangle([64, H - 322, 172, H - 319], fill=ACCENT)
@@ -578,7 +600,7 @@ def render_tate_j(src, out, name, desc, sub="SUSHI", badge="四条烏丸｜完�
     df = _mincho(38); y = H - 168
     for ln in _wrap(desc, df, W - 128)[:1]:
         _shadow_text(base, (64, y), ln, df, fill=(241, 231, 210))
-    _shadow_text(base, (64, H - 96), "@susabiyu_kyoto", _gothic(24), fill=ACCENT)
+    _shadow_text(base, (64, H - 96), HANDLE, _gothic(24), fill=ACCENT)
     base.convert("RGB").save(out, quality=quality)
     return out
 
@@ -589,10 +611,10 @@ def render_tate_k(src, out, name, desc, sub="SUSHI", badge="四条烏丸｜完�
     base = _prep(src, top_a=155, bot_a=205, right_a=175)
     d = ImageDraw.Draw(base)
     _logo_at(base, 60, 48, 620, max_h=330)
-    # 右端に「四条烏丸」を特大の縦書き（生成り）。金の縦罫は“文字列の左”に間隔をあけて置く（重ならない）。
+    # 右端に地名を特大の縦書き（生成り）。金の縦罫は“文字列の左”に間隔をあけて置く（重ならない）。
     big = _brush_for(FONT_TATE_K, 150)
     col_right = W - 60
-    _draw_vertical(base, "四条烏丸", right_x=col_right, top_y=150, font=big, fill=INK,
+    _draw_vertical(base, PLACE, right_x=col_right, top_y=150, font=big, fill=INK,
                    stroke_width=_bstroke(big.size))
     rule_x = col_right - big.size - 30          # 文字列(左端=col_right-size)よりさらに左
     d.rectangle([rule_x, 156, rule_x + 3, 156 + int(big.size * 1.15) * 4], fill=ACCENT)
@@ -601,7 +623,7 @@ def render_tate_k(src, out, name, desc, sub="SUSHI", badge="四条烏丸｜完�
     _hname(base, name, 64, H - 278, W - 260, max_px=84, align="left")
     df = _mincho(36)
     _shadow_text(base, (64, H - 168), _wrap(desc, df, W - 300)[0], df, fill=(241, 231, 210))
-    _shadow_text(base, (64, H - 96), "@susabiyu_kyoto", _gothic(24), fill=ACCENT)
+    _shadow_text(base, (64, H - 96), HANDLE, _gothic(24), fill=ACCENT)
     base.convert("RGB").save(out, quality=quality)
     return out
 
