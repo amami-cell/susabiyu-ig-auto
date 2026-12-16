@@ -145,7 +145,10 @@ def _build_photos_json():
     pre = {"料理": "food", "内観外観": "int", "コース": "course", "ドリンク": "drink"}
     out = {}
     for cat, files in cats.items():
-        for i, src in enumerate(files[:12]):
+        # 以前は各カテゴリ先頭12枚に絞っていたが、三条はドライブに実写真が多数あるのに
+        # ピッカーに35枚しか出ない原因だった。他店(こまつ原等)の photos.json は上限無しなので
+        # 三条/サブ店も全数出す（ぎふや借用1HUtrzは _files 側で除外済み＝混入なし）。
+        for i, src in enumerate(files):
             base = os.path.join(OUT_DIR, "ph", "%s_%02d" % (pre[cat], i))
             full, th = _ph_thumb(src, base)
             out.setdefault(cat, []).append({"name": os.path.basename(src),
