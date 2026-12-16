@@ -1302,8 +1302,9 @@ async function loadStorePhotos(sid){
     const j=await r.json(); const cats=j.cats||{}; const out=[];
     Object.keys(cats).forEach(c=>(cats[c]||[]).forEach(p=>out.push({
       name:p.name||'', folder:c, thumb:dir+'/'+p.thumb, full:dir+'/'+(p.full||p.thumb) })));
-    _photoCache[sid]=out; return out;
-  }catch(e){ _photoCache[sid]=[]; return []; }
+    if(out.length) _photoCache[sid]=out;   // 空はキャッシュしない＝一時的な取得失敗/競合で「写真なし」が居座るのを防ぐ（次に開けば読み直す）
+    return out;
+  }catch(e){ return []; }                   // 失敗もキャッシュしない（再試行可能に）
 }
 function mockMediaPhotos(sid){ const r=mulberry32(hashStr(sid||'y')+9); const a=[]; for(let i=0;i<10;i++){ a.push({ src:(i%2?'ホットペッパー':'ぐるなび'), thumb:svgThumb((sid||'y')+'md'+i,'媒') }); } return a; }
 const PICK_UI={ tab:'store', folder:'すべて', photos:[] };
