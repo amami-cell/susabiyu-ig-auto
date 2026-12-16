@@ -748,7 +748,7 @@ function planScheduleReal(id,i){
     lines:[`店：<b>${s.name}</b>`, `日時：<b>${whenTxt}</b>`, `⚠ 予約時刻に本番 Instagram へ自動投稿されます。`, `予約後は ③予約・投稿 で取り消せます。`],
     okText:'予約する', okClass:'bg-emerald-600 hover:bg-emerald-700',
     onOk:()=>{ const acct = (id==='sanjo') ? '' : id;   // 予約投稿タブ J列（空=三条）
-      jsonp({ api:'schedule', account:acct, when:whenTxt, kind:'feed', media:(it.full||it.thumb||''), caption:(it.caption||''), hashtags:'', name:(it.theme||'') })
+      jsonp({ api:'schedule', key:'8888', account:acct, when:whenTxt, kind:'feed', media:(it.full||it.thumb||''), caption:(it.caption||''), hashtags:'', name:(it.theme||'') })
         .then(r=>{ if(r && r.ok){ it.booked=true; it.mark='ok'; renderPlanDetail(id); refreshPlanCounts();
             alert('予約しました。'+whenTxt+' に自動投稿されます。（③予約・投稿に反映されます）'); }
           else { alert('予約に失敗しました：'+((r&&r.error)||'不明')); } })
