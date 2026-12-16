@@ -128,6 +128,13 @@ def resolve_media(media, kind):
         return media
     if os.path.exists(media):
         return poster.up(media, cdn=True) or poster.up(media)
+    # 相対パス（例 "komatsubara/fd_xxx.jpg"）＝確認アプリの配信ディレクトリ基準のパス。
+    # 投稿ジョブのcwd(susabiyu-remotion)には実体が無い（画像は pwa/ 配下）ので、
+    # アプリ配信のベースURLを前置して公開URL化→httpブランチでCDN再ホストし、IGが確実に取得できる形にする。
+    # これをしないと相対パスのまま ig_post_media に渡りIG側で取得失敗＝予約が投稿されない。
+    if (not media.startswith("http")) and ("/" in media) and os.path.splitext(media.split("?")[0])[1]:
+        base = (os.environ.get("APP_MEDIA_BASE") or "https://amami-cell.github.io/susabiyu-media/app/").rstrip("/")
+        return resolve_media(base + "/" + media.lstrip("/"), kind)
     return media
 
 # ---- シート入出力 ----
