@@ -54,11 +54,15 @@ export const YoshokuOpen: React.FC<{ storeName?: string; handle?: string; theme?
         <div style={{ marginTop: 26, fontFamily: mincho, color: "#F4ECDB", fontSize: 46, fontWeight: 600, letterSpacing: 4, textAlign: "center", textShadow: "0 2px 16px rgba(0,0,0,0.6)", ...rise(f, 58, { dist: 16 }) }}>{tagline}</div>
       </AbsoluteFill>
 
+      {/* 下部テキストの可読性確保：薄い暗幕（料理写真が明るくても文字が沈まないように）。
+         以前「本日の一皿：…」「予約・アクセス…」が薄すぎて読めなかった対策。 */}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 580, background: "linear-gradient(180deg, " + T.base + "00 0%, " + T.base + "99 52%, " + T.base + "E6 100%)", opacity: fade(f, 80), pointerEvents: "none" }} />
+
       {/* 下：料理名＋予約CTA（フッターと干渉しない高さに） */}
       <div style={{ position: "absolute", left: SAFE.side, right: SAFE.side, bottom: SAFE.bottom + 96, textAlign: "center", opacity: fade(f, 84) }}>
-        <div style={{ fontFamily: mincho, color: T.sub, fontSize: fitOneLine("本日の一皿：" + (hero.caption || ""), 52, 1080 - SAFE.side * 2, 26), letterSpacing: 2, marginBottom: 18, whiteSpace: "nowrap" }}>本日の一皿：{(hero.caption || "").replace(/[｜\n]/g, "")}</div>
-        <div style={{ display: "inline-block", padding: "13px 32px", border: "1px solid " + T.line, borderRadius: 999 }}>
-          <span style={{ fontFamily: mincho, color: T.accent, fontSize: 30, letterSpacing: 2 }}>{reserveText}</span>
+        <div style={{ fontFamily: mincho, color: "#FBF4E4", fontSize: fitOneLine("本日の一皿：" + (hero.caption || ""), 52, 1080 - SAFE.side * 2, 26), letterSpacing: 2, marginBottom: 18, whiteSpace: "nowrap", textShadow: "0 2px 14px rgba(0,0,0,0.9), 0 0 3px rgba(0,0,0,0.7)" }}>本日の一皿：{(hero.caption || "").replace(/[｜\n]/g, "")}</div>
+        <div style={{ display: "inline-block", padding: "13px 32px", border: "1px solid " + T.accent + "99", borderRadius: 999, background: "rgba(0,0,0,0.45)" }}>
+          <span style={{ fontFamily: mincho, color: "#F6E8C8", fontSize: 30, letterSpacing: 2, textShadow: "0 1px 6px rgba(0,0,0,0.8)" }}>{reserveText}</span>
         </div>
       </div>
 
