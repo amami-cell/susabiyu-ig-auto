@@ -23,7 +23,11 @@ export const YoshokuOpen: React.FC<{ storeName?: string; handle?: string; theme?
 
   // 営業時間はスプシが正。openTextが渡れば「OPEN 17:00」等を大きく、無ければ嘘の時刻を出さず中立表示。
   const bigText = (openText && openText.trim()) ? openText.trim() : "本日も、営業中。";
-  const bigSize = bigText.length <= 8 ? 120 : (bigText.length <= 12 ? 84 : 64);
+  // 「本日も、営業中。」が“営業/中。”で途中改行して割れていた。字間(letterSpacing)分も差し引いて
+  // 1行に必ず収まるフォントサイズを算出し、whiteSpace:nowrap で1行固定にする（文字途中の改行を禁止）。
+  const bigLS = 6; // letterSpacing(px)
+  const bigChars = Array.from(bigText.replace(/[｜\n]/g, "")).length;
+  const bigSize = fitOneLine(bigText, 120, 1080 - SAFE.side * 2 - bigLS * bigChars - 24, 56);
   const openScale = interpolate(f, [30, 54], [0.82, 1], { ...clamp, easing: Easing.out(Easing.back(1.3)) });
   const lineW = drawW(f, 50, 260, 30);
 
@@ -45,7 +49,7 @@ export const YoshokuOpen: React.FC<{ storeName?: string; handle?: string; theme?
 
       {/* 中央：OPEN（実データ or 中立）＋ 情緒コピー */}
       <AbsoluteFill style={{ display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", padding: "0 " + SAFE.side + "px" }}>
-        <div style={{ fontFamily: serif, color: "#FFFFFF", fontSize: bigSize, fontWeight: 700, letterSpacing: 6, textAlign: "center", lineHeight: 1.15, opacity: fade(f, 30), transform: "scale(" + openScale + ")", textShadow: "0 4px 26px rgba(0,0,0,0.7)" }}>{bigText}</div>
+        <div style={{ fontFamily: serif, color: "#FFFFFF", fontSize: bigSize, fontWeight: 700, letterSpacing: bigLS, whiteSpace: "nowrap", textAlign: "center", lineHeight: 1.15, opacity: fade(f, 30), transform: "scale(" + openScale + ")", textShadow: "0 4px 26px rgba(0,0,0,0.7)" }}>{bigText}</div>
         <div style={{ marginTop: 24, width: lineW, height: 2, background: T.accent }} />
         <div style={{ marginTop: 26, fontFamily: mincho, color: "#F4ECDB", fontSize: 46, fontWeight: 600, letterSpacing: 4, textAlign: "center", textShadow: "0 2px 16px rgba(0,0,0,0.6)", ...rise(f, 58, { dist: 16 }) }}>{tagline}</div>
       </AbsoluteFill>
