@@ -523,7 +523,9 @@ def main():
     _CAT_PREFIX = {"内観外観": "int", "コース": "course", "ドリンク": "drink"}
     _raw = {}   # cat -> [相対 f_<prefix>_NN.jpg]（カード焼き用の4:5生写真）
     for _cat, _prefix in _CAT_PREFIX.items():
-        for _i, _f in enumerate((_bycat.get(_cat) or [])[:12]):
+        # 内観外観/コース/ドリンクの写真ピッカー枚数。従来は各12枚上限で「写真が少ない」原因だった。
+        # 三条と同様に上限を200へ拡張（実際はDriveにある枚数まで。%02dは最小桁2なので200でも命名破綻なし）。
+        for _i, _f in enumerate((_bycat.get(_cat) or [])[:200]):
             try:
                 _im = _save_45(_download(drive, _f["id"]), os.path.join(OUT_DIR, "f_%s_%02d.jpg" % (_prefix, _i)))
             except Exception:
