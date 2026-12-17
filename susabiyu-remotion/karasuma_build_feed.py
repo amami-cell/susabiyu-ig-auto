@@ -252,7 +252,7 @@ def main():
     # ── 内観外観 / コース・集合写真 / ドリンク も写真ピッカー用に収集 ────────────────
     #   料理フィード（feed.json・和モダン焼き込み）には一切触れず、photos.json の
     #   カテゴリだけ拡張する＝確認アプリの「写真を選ぶ」「販促エディタ」で内観等を選べる。
-    #   画像は親フォルダ(LOGO_PARENT)直下の該当サブフォルダから最大12枚ずつ。
+    #   画像は親フォルダ(LOGO_PARENT)直下の該当サブフォルダから最大200枚ずつ（従来12枚上限を拡張）。
     def _dl_to(fid, path):
         req2 = drive.files().get_media(fileId=fid)
         b2 = io.FileIO(path, "wb"); d2 = MediaIoBaseDownload(b2, req2); done2 = False
@@ -263,7 +263,7 @@ def main():
     def _collect_cat(folder_id, cat, prefix):
         got = []
         kids = [x for x in children(folder_id) if x["mimeType"].startswith("image/")]
-        for i3, f3 in enumerate(kids[:12]):
+        for i3, f3 in enumerate(kids[:200]):
             nm3 = _clean(f3.get("name"))
             tmp = os.path.join(OUT_DIR, "_catsrc.jpg")
             try:
