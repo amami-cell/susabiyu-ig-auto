@@ -458,9 +458,11 @@ def _feed_designs(sid_ui):
         return []
 
 
-def _rich_caption(suf, dish, tag):
+def _rich_caption(suf, dish, tag, footer=""):
     """店別モジュールの caption_for(料理名) から“アプリ内と同じしっかりした本文”を作り、
-    予約導線＋店の定番タグを添えて1本の投稿案にする。失敗したら None。"""
+    締め（店の雰囲気＋予約導線）＋タグを添えて1本の投稿案にする。失敗したら None。
+    footer を渡すと予約導線をそれに差し替え、宴会/席個室カードと同じくらいの長さ・トーンに揃える
+    （料理主役は保ったまま、締めに店名や電話を入れて前の定型文と同程度のボリュームにする）。"""
     mod = _cap_module(suf)
     if not mod or not dish:
         return None
@@ -472,8 +474,9 @@ def _rich_caption(suf, dish, tag):
         body = ""; dtags = ""
     if not body:
         return None
+    close = (footer or "").strip() or "ご予約はプロフィールのリンクから。"
     # タグも“料理主役”に：料理別タグがあれば優先（店の定番タグは最後の保険）。
-    return body + "\n\nご予約はプロフィールのリンクから。\n\n" + (dtags or tag)
+    return body + "\n\n" + close + "\n\n" + (dtags or tag)
 
 
 def build_proposals(sid_ui, suf, stats, posts):
@@ -537,7 +540,9 @@ def build_proposals(sid_ui, suf, stats, posts):
                         #   （看板＝生パスタ推し等）を料理写真に当てるミスマッチを無くす。
                         #   宴会/席個室カードは従来のテーマ文のまま（料理別にしない）。
                         if not (_is_enkai or _is_seki):
-                            _rc = _rich_caption(suf, _d.get("dish"), _store_tags(sid_ui))
+                            # 締めは店の雰囲気＋予約導線(電話等)にして、宴会/席個室カードと同程度の長さに。
+                            _ft = store_voice.footer(suf, _k)
+                            _rc = _rich_caption(suf, _d.get("dish"), _store_tags(sid_ui), _ft)
                             if _rc:
                                 _it["caption"] = _rc
                                 if _d.get("dish"):

@@ -662,6 +662,23 @@ def has_voice(suf):
     return _profile(suf)[0] is not None
 
 
+def footer(suf, i=0):
+    """料理主役キャプションの“締め”を作る（料理に依存しない・店データにある情報だけ）。
+    店の雰囲気を伝える1行（席個室bodyの先頭行＝料理非依存）＋店の予約導線(cta・電話等)を返す。
+    料理別キャプション(caption_for)の後ろに足して、宴会/席個室カードと同じくらいの長さ・
+    トーン（店名や電話で締める）に揃えるのが狙い。プロファイルが無ければ空文字。"""
+    prof, _, _ = _profile(suf)
+    if not prof:
+        return ""
+    charm = prof["bodies"].get("席個室") or prof["bodies"].get("看板") or [""]
+    ctas = prof.get("cta") or [""]
+    first = (charm[i % len(charm)].split("\n")[0]).strip()  # 席個室bodyの1行目のみ＝店の雰囲気
+    cta = (ctas[i % len(ctas)]).strip()
+    if first and cta:
+        return first + "\n" + cta
+    return first or cta
+
+
 def _why(stats):
     """狙い(why)：店の実数値から1文。無ければ定番。複数テーマで使い回せるよう候補を返す。"""
     out = []
