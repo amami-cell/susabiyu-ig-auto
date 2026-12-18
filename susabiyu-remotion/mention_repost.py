@@ -32,6 +32,24 @@ AUTO_POST_TO = int(os.environ.get("IG_AUTO_POST_TO", "22"))       # 何時まで
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _REPLY = "メンションありがとうございます！ご投稿とても嬉しいです😊 またのお越しをお待ちしています🍶"
 
+# リポスト画像に焼く「既定の文面」。確認アプリでオーナーが文面(I列)を入れた場合はそちらが最優先。
+# 空欄のときに写真＋ロゴだけにせず、この敬語の文面を焼く（ぎふや天神の実文面に合わせた全店共通体系）。
+# 本文は全店共通、ハッシュタグだけ各店の店名タグ。_format_comment が絵文字除去＋#を別段落化する。
+_DEFAULT_BODY = "ご来店ありがとうございます\n素敵な投稿に感謝です！"
+_DEFAULT_TAGS = {
+    "gifuyatenjin": "#ぎふや福岡天神",
+    "": "#すさび湯三条",
+    "nagagutsu": "#ナガグツ",
+    "goldporta": "#GOLD京都ポルタ",
+    "karasuma": "#鮨処すさび湯",
+    "komatsubara": "#こまつ原",
+}
+
+
+def _default_comment(acct):
+    tag = _DEFAULT_TAGS.get(acct, "")
+    return _DEFAULT_BODY + (("\n" + tag) if tag else "")
+
 # 店舗設定（account="" は三条）。トークン/シート/ロゴ/既定DM文を account で切替。
 STORES = [
     {"account": "gifuyatenjin", "name": "ぎふや",
@@ -326,7 +344,8 @@ def _process(store, sh):
                 pub_url = post_path if DRY else (poster.up(post_path, cdn=True) or poster.up(post_path))
             else:
                 post_path = "/tmp/m_%s_%d.jpg" % (tok_key, i)
-                render_story(tmp_in, comment, post_path, logo)
+                # 文面が空なら既定の敬語文面を焼く（写真＋ロゴだけにしない）。オーナー入力があればそれを使う。
+                render_story(tmp_in, comment or _default_comment(acct), post_path, logo)
                 # 同上：jsDelivr優先→一時ホストfallback（IGが確実に取得できるURLにする）。
                 pub_url = post_path if DRY else (poster.up(post_path, cdn=True) or poster.up(post_path))
             if DRY:
