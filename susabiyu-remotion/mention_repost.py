@@ -184,9 +184,26 @@ def render_story(src_path, comment, out_path, logo_path=""):
         base.alpha_composite(lg, (44, 56))
     comment = _format_comment(comment)   # 絵文字除去＋#別段落
     if comment:
-        f = _font(_GOTHIC, 60)
-        lines = _wrap(draw, comment, f, SW - 130)
-        lh = int(60 * 1.34)
+        maxw = SW - 130
+        # 自動フィット折り返し：各段落(authored行＝\n区切り)が幅に収まる最大サイズを
+        # 60→40で探し、全段落共通サイズで描く（＝文の途中で不自然に折り返さず1行に収める）。
+        segs = comment.split("\n")
+        sz = 60
+        while sz > 40:
+            f = _font(_GOTHIC, sz)
+            if all(draw.textlength(s, font=f) <= maxw for s in segs):
+                break
+            sz -= 2
+        f = _font(_GOTHIC, sz)
+        # 40pxでも長すぎる段落だけ従来の文字折り返しで保険
+        lines = []
+        for s in segs:
+            if draw.textlength(s, font=f) <= maxw:
+                lines.append(s)
+            else:
+                lines += _wrap(draw, s, f, maxw)
+        lines = lines[:6]
+        lh = int(sz * 1.34)
         y = SH - 120 - lh * len(lines)
         for ln in lines:
             for dx, dy in ((3, 3), (2, 3)):
