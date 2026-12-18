@@ -375,6 +375,24 @@
     "thumb": "ph/int_11.webp",
     "full": "f_int_11.jpg",
     "cat": "内観外観"
+   },
+   {
+    "name": "生ハムスライサー.jpg",
+    "thumb": "ph/int_12.webp",
+    "full": "f_int_12.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "GOLD京都ポルタ外観1.jpg",
+    "thumb": "ph/int_13.webp",
+    "full": "f_int_13.jpg",
+    "cat": "内観外観"
+   },
+   {
+    "name": "GOLD京都ポルタ内観1.jpg",
+    "thumb": "ph/int_14.webp",
+    "full": "f_int_14.jpg",
+    "cat": "内観外観"
    }
   ],
   "ドリンク": [
@@ -448,6 +466,120 @@
     "name": "オペレーター.jpg",
     "thumb": "ph/drink_11.webp",
     "full": "f_drink_11.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ベリーニ.jpg",
+    "thumb": "ph/drink_12.webp",
+    "full": "f_drink_12.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ノンアルコールビール.jpg",
+    "thumb": "ph/drink_13.webp",
+    "full": "f_drink_13.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "パナシェ.jpg",
+    "thumb": "ph/drink_14.webp",
+    "full": "f_drink_14.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "自家製レモネード.jpg",
+    "thumb": "ph/drink_15.webp",
+    "full": "f_drink_15.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ジンジャーエール.jpg",
+    "thumb": "ph/drink_16.webp",
+    "full": "f_drink_16.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "コーラ.jpg",
+    "thumb": "ph/drink_17.webp",
+    "full": "f_drink_17.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "シャンディガフ.jpg",
+    "thumb": "ph/drink_18.webp",
+    "full": "f_drink_18.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "サングリア青.jpg",
+    "thumb": "ph/drink_19.webp",
+    "full": "f_drink_19.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "赤ワインジュース.jpg",
+    "thumb": "ph/drink_20.webp",
+    "full": "f_drink_20.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ウーロン茶.jpg",
+    "thumb": "ph/drink_21.webp",
+    "full": "f_drink_21.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "オレンジジュース.jpg",
+    "thumb": "ph/drink_22.webp",
+    "full": "f_drink_22.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "白ワインジュース.jpg",
+    "thumb": "ph/drink_23.webp",
+    "full": "f_drink_23.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ﾍﾟﾘｴ.jpg",
+    "thumb": "ph/drink_24.webp",
+    "full": "f_drink_24.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "サングリア白.jpg",
+    "thumb": "ph/drink_25.webp",
+    "full": "f_drink_25.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "サングリア赤.jpg",
+    "thumb": "ph/drink_26.webp",
+    "full": "f_drink_26.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "白桃ジュース.jpg",
+    "thumb": "ph/drink_27.webp",
+    "full": "f_drink_27.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "ふじリンゴジュース.jpg",
+    "thumb": "ph/drink_28.webp",
+    "full": "f_drink_28.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "なみスパ白.jpg",
+    "thumb": "ph/drink_29.webp",
+    "full": "f_drink_29.jpg",
+    "cat": "ドリンク"
+   },
+   {
+    "name": "なみスパ赤.jpg",
+    "thumb": "ph/drink_30.webp",
+    "full": "f_drink_30.jpg",
     "cat": "ドリンク"
    }
   ]
