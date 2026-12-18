@@ -13,6 +13,7 @@ GAS の確認アプリで採否を決めた行（シート「メンション」/
 """
 import os
 import re
+import random
 import datetime
 import urllib.request
 
@@ -34,8 +35,15 @@ _REPLY = "メンションありがとうございます！ご投稿とても嬉�
 
 # リポスト画像に焼く「既定の文面」。確認アプリでオーナーが文面(I列)を入れた場合はそちらが最優先。
 # 空欄のときに写真＋ロゴだけにせず、この敬語の文面を焼く（ぎふや天神の実文面に合わせた全店共通体系）。
+# 毎回同じにならないよう複数候補からランダム選択（他の caption/fetch 系と同じ random.choice 方式）。
 # 本文は全店共通、ハッシュタグだけ各店の店名タグ。_format_comment が絵文字除去＋#を別段落化する。
-_DEFAULT_BODY = "ご来店ありがとうございます\n素敵な投稿に感謝です！"
+_DEFAULT_BODIES = [
+    "ご来店ありがとうございます\n素敵な投稿に感謝です！",
+    "ご来店ありがとうございます\n投稿してくださり嬉しいです！",
+    "お越しいただきありがとうございます\n素敵なお写真に感謝します！",
+    "タグ付け投稿ありがとうございます\nとても励みになります！",
+    "ご来店＆ご投稿ありがとうございます\nまたのお越しをお待ちしています！",
+]
 _DEFAULT_TAGS = {
     "gifuyatenjin": "#ぎふや福岡天神",
     "": "#すさび湯三条",
@@ -47,8 +55,9 @@ _DEFAULT_TAGS = {
 
 
 def _default_comment(acct):
+    body = random.choice(_DEFAULT_BODIES)
     tag = _DEFAULT_TAGS.get(acct, "")
-    return _DEFAULT_BODY + (("\n" + tag) if tag else "")
+    return body + (("\n" + tag) if tag else "")
 
 # 店舗設定（account="" は三条）。トークン/シート/ロゴ/既定DM文を account で切替。
 STORES = [
