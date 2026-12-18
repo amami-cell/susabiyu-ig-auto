@@ -39,7 +39,7 @@ _DEFAULT_BODY = "ご来店ありがとうございます\n素敵な投稿に感�
 _DEFAULT_TAGS = {
     "gifuyatenjin": "#ぎふや福岡天神",
     "": "#すさび湯三条",
-    "nagagutsu": "#ナガグツ",
+    "nagagutsu": "#NagaGutsu",
     "goldporta": "#GOLD京都ポルタ",
     "karasuma": "#鮨処すさび湯",
     "komatsubara": "#こまつ原",
