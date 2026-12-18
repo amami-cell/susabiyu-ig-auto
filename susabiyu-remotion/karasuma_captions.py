@@ -470,6 +470,18 @@ def post_caption(names, handle=""):
     return "\n\n".join([head, FOOTER, " ".join(tags[:30])])
 
 
+def caption_for(name):
+    """単品の投稿案（料理主役）を dict で返す。post は post_caption([name]) が作る
+    “完結キャプション”（挨拶→魅力→日本酒ペアリング(たまに)→締め→店舗フッター→ハッシュタグ）。
+    initiate_monitor のフィード提案が caption_for(...)["post"] を本文に使う。post はタグ・フッターを
+    内包する完結型なので、_rich_caption 側で締め・タグを重ねず、そのまま使われる。
+    cap/story/sub は動画描画や他用途向けに合わせて返す。"""
+    d = clean(name)
+    return {"title": d, "story": story_for(name), "cap": desc_for(name),
+            "sub": sub_for(name), "post": post_caption([name]),
+            "tags": " ".join(_dish_tags(name) + BASE_TAGS.split())}
+
+
 if __name__ == "__main__":
     import sys
     ns = sys.argv[1:] or ["寿司まぐろ中トロ", "寿司雲丹", "海老天", "わらび餅", "寿司京鴨", "おまかせ寿司十貫盛り(極)"]
