@@ -196,9 +196,30 @@ def _design_table():
     return _DESIGN_TABLE
 
 
+# ── SNS投稿の本文(post)：挨拶＋料理の説明(cap)＋一杯のお供の一言の3段落。──
+#   福岡天神(gifuyatenjin)のフィード提案で“料理主役”の投稿本文として使う（initiate_monitorが
+#   caption_for(...)["post"] を拾う）。締めの予約導線・店案内は store_voice.footer 側に任せるため、
+#   ここの締めは「飲み物と合わせて」系にして重複させない。動画描画は cap/sub を使うので影響なし。
+_POST_LEADS = ["こんばんは、ぎふや福岡天神店です🍺",
+               "お疲れさまです、ぎふや福岡天神店です🍺",
+               "今夜もぎふや福岡天神店、元気に営業中です🍺"]
+_POST_CLOSES = ["キンキンに冷えた一杯と合わせて、気軽にどうぞ🍺",
+                "よく冷えたビールやハイボールと一緒に、ほっとひと息を🍺",
+                "好きな一杯と合わせて、ゆっくりおくつろぎください🍺"]
+
+
+def _post_body(name, cap="", sub=""):
+    d = clean(name)
+    lead = _pick(_POST_LEADS, name)
+    body = (cap or (d + "、できたてをご用意しています")).strip()
+    close = _pick(_POST_CLOSES, name)
+    return "%s\n\n%s\n\n%s" % (lead, body, close)
+
+
 def caption_for(name):
-    """戻り値 dict: title/cap/tags/sub に加え、最終デザイン表があれば style/headline/pullback 等を付与。
-    style="tanzaku"→短冊（headlineを焼く）／"vertical"→縦書き（subを説明文として焼く）。"""
+    """戻り値 dict: title/cap/tags/sub/post に加え、最終デザイン表があれば style/headline/pullback 等を付与。
+    style="tanzaku"→短冊（headlineを焼く）／"vertical"→縦書き（subを説明文として焼く）。
+    post=SNS投稿の本文（料理主役・段落あり）。"""
     res = _caption_base(name)
     raw = str(name or "")
     cov = CAPTION_TABLE.get(raw)             # 料理ごとの本文・タグの磨き込み（cap/tagsのみ）
@@ -215,6 +236,9 @@ def caption_for(name):
                 res = dict(res)
                 res.update(o2)
                 break
+    if not res.get("post"):                  # 料理主役の投稿本文（最終capから組む）。既にあれば尊重。
+        res = dict(res)
+        res["post"] = _post_body(raw, res.get("cap", ""), res.get("sub", ""))
     return res
 
 
