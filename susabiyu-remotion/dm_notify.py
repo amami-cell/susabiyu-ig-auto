@@ -188,15 +188,23 @@ def run_account(acct, mode):
             sh = poster._sheets(); ltab = _list_tab(acct)
             vals = sh.values().get(spreadsheetId=poster.SHEET_ID, range=ltab + "!A:D").execute().get("values", [])
             rows = [r for r in vals if r and len(r) > 0 and str(r[0]).strip()]
-            newest = rows[-1][0] if rows else "-"
             cutoff = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24))
             recent = 0
             bad = 0
+            # 「最新」は行の並び順(rows[-1])ではなく、パース済み時刻の最大を使う。
+            # 一覧タブは Webhook(ISO形式)と本スクリプト(スペース形式)の2系統が別々に追記され
+            # 時系列にソートされていないため、rows[-1] だと古い行を最新と誤表示し、
+            # 「最新=古い日付なのに直近24h≥1」という矛盾した表示（＝誤検知に見える）が起きていた。
+            newest_dt = None
+            newest = "-"
             for r in rows:
                 dtv = _parse_ts(r[0])
                 if dtv is None:
                     bad += 1
                     continue
+                if newest_dt is None or dtv > newest_dt:
+                    newest_dt = dtv
+                    newest = str(r[0]).strip()
                 if dtv.astimezone(datetime.timezone.utc) >= cutoff:
                     recent += 1
             print("[%s][DM][MON] 一覧タブ=%s 累計%d件 / 直近24h %d件 / 最新=%s%s"
