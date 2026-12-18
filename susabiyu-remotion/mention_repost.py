@@ -48,6 +48,10 @@ STORES = [
     # 白ロゴPNG未用意のため logo は当該ファイルが置かれた時だけ焼く（無ければロゴなし＝graceful）。
     {"account": "karasuma", "name": "鮨処すさび湯(烏丸)",
      "logo": os.path.join(_HERE, "assets_karasuma_logo_white.png"), "reply": _REPLY},
+    # こまつ原（大衆食堂こまつ原 梅田小松原）も対象。トークンは IG_ACCESS_TOKEN_KOMATSUBARA。
+    # 白ロゴは静的asが無ければ brand_logo が店のDriveロゴから白抜き生成（_ensure_logo）。
+    {"account": "komatsubara", "name": "こまつ原",
+     "logo": os.path.join(_HERE, "assets_komatsubara_logo_white.png"), "reply": _REPLY},
 ]
 ONLY = (os.environ.get("STORE_ACCOUNT") or "").strip()   # 指定時はその店舗だけ
 
@@ -212,6 +216,57 @@ def _set_status(sh, tab, row_idx, status):
                        valueInputOption="RAW", body={"values": [[status, "", now]]}).execute()
 
 
+# ── 店別の白ロゴを用意する（リポスト画像の上部に焼く） ───────────────────
+#   優先順：①静的as（assets_<acct>_logo_white.png が同梱の店＝三条/ぎふや）→そのまま使う。
+#   ②すさび湯系(account=""/karasuma)＝すさび湯の白ロゴ(assets_susabiyu_logo_white.png)。
+#   ③それ以外(ナガグツ/GOLD/こまつ原…)＝brand_logo が店のDriveロゴから白抜き(GOLDは色維持)して
+#     public/storelogo_white.png を生成→それを使う。取得できなければ ""（ロゴなし＝従来どおり graceful）。
+_DRIVE = None
+def _drive():
+    """service-account creds から drive.readonly クライアントを1回だけ作る。失敗時 None。"""
+    global _DRIVE
+    if _DRIVE is not None:
+        return _DRIVE or None
+    try:
+        from google.oauth2.service_account import Credentials
+        from googleapiclient.discovery import build
+        path = "creds.json"
+        if not os.path.exists(path) and os.environ.get("GOOGLE_CREDS_B64"):
+            import base64
+            open(path, "wb").write(base64.b64decode(os.environ["GOOGLE_CREDS_B64"]))
+        cred = Credentials.from_service_account_file(path, scopes=["https://www.googleapis.com/auth/drive.readonly"])
+        _DRIVE = build("drive", "v3", credentials=cred)
+    except Exception as e:
+        print("[LOGO] drive作成失敗（ロゴなしで続行）:", e)
+        _DRIVE = False
+    return _DRIVE or None
+
+
+def _ensure_logo(store):
+    """店の白ロゴのパスを返す。取れなければ ""（render_story はロゴなしで成立＝従来どおり）。"""
+    acct = store["account"]
+    static = store.get("logo", "")
+    if static and os.path.exists(static):      # ① 同梱の静的ロゴ（三条/ぎふや）
+        return static
+    try:
+        import brand_logo
+        if acct in brand_logo.SUSABIYU_ACCOUNTS:   # ② すさび湯系は既定のすさび湯白ロゴ
+            susa = os.path.join(_HERE, "assets_susabiyu_logo_white.png")
+            return susa if os.path.exists(susa) else ""
+        import stores as _st                        # ③ 店のDriveロゴから白抜き生成（GOLDは色維持）
+        s = _st.get_store(acct) or {}
+        food = (s.get("folders") or {}).get("food", "")
+        dr = _drive()
+        if dr is not None and food:
+            ok = brand_logo.ensure_brand_logo(dr, food, acct)
+            p = os.path.join("public", "storelogo_white.png")
+            if ok and os.path.exists(p):
+                return p
+    except Exception as e:
+        print("[LOGO] %s ロゴ生成スキップ（ロゴなしで続行）: %s" % (acct, e))
+    return ""
+
+
 def _process(store, sh):
     acct = store["account"]; tab = _tab(acct); name = store["name"]
     tok_key = acct or "sanjo"
@@ -229,7 +284,11 @@ def _process(store, sh):
         rows = _read_rows(sh, tab)
     except Exception as e:
         print("[%s][SKIP] シート %s 読めません: %s" % (name, tab, e)); return 0
-    reply_def = store["reply"]; logo = store["logo"]; done = 0
+    reply_def = store["reply"]; logo = _ensure_logo(store); done = 0
+    if logo:
+        print("[%s] ロゴ使用: %s" % (name, os.path.basename(logo)))
+    else:
+        print("[%s] ロゴなしでリポスト（店ロゴ未取得）" % name)
     for i, row in enumerate(rows):
         row = (row + [""] * 10)[:10]
         mid, _dt, _acct, sender, _sname, murl, mtype, status, comment, _u = row
