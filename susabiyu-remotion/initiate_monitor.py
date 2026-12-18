@@ -474,6 +474,11 @@ def _rich_caption(suf, dish, tag, footer=""):
         body = ""; dtags = ""
     if not body:
         return None
+    # モジュールの post が店情報(住所/営業/電話)やハッシュタグまで含んだ“完結キャプション”
+    #   （例: こまつ原）の場合は、締めやタグを足すと予約導線・タグが二重になる。
+    #   ハッシュタグを内包していれば完結型とみなし、そのまま使う。
+    if "\n#" in body or body.lstrip().startswith("#"):
+        return body
     close = (footer or "").strip() or "ご予約はプロフィールのリンクから。"
     # タグも“料理主役”に：料理別タグがあれば優先（店の定番タグは最後の保険）。
     return body + "\n\n" + close + "\n\n" + (dtags or tag)
