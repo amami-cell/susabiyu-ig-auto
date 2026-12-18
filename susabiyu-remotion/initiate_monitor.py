@@ -467,11 +467,13 @@ def _rich_caption(suf, dish, tag):
     try:
         c = mod.caption_for(dish)          # GOLDの lunch 引数は既定(昼でない)でOK
         body = (c.get("post") or c.get("cap") or "").strip()
+        dtags = (c.get("tags") or "").strip()   # その料理に合ったタグ（写真と無関係な#生パスタ等を避ける）
     except Exception:
-        body = ""
+        body = ""; dtags = ""
     if not body:
         return None
-    return body + "\n\nご予約はプロフィールのリンクから。\n\n" + tag
+    # タグも“料理主役”に：料理別タグがあれば優先（店の定番タグは最後の保険）。
+    return body + "\n\nご予約はプロフィールのリンクから。\n\n" + (dtags or tag)
 
 
 def build_proposals(sid_ui, suf, stats, posts):
@@ -530,6 +532,16 @@ def build_proposals(sid_ui, suf, stats, posts):
                         _it["thumb"] = _d["url"]
                         _it["photoName"] = _d["name"]
                         _it["imgId"] = _d["name"]
+                        # 料理写真を割り当てた投稿は“料理主役”に差し替える：写っている料理の
+                        #   個別キャプション(caption_for)＋料理別タグを使う。定型の店紹介文
+                        #   （看板＝生パスタ推し等）を料理写真に当てるミスマッチを無くす。
+                        #   宴会/席個室カードは従来のテーマ文のまま（料理別にしない）。
+                        if not (_is_enkai or _is_seki):
+                            _rc = _rich_caption(suf, _d.get("dish"), _store_tags(sid_ui))
+                            if _rc:
+                                _it["caption"] = _rc
+                                if _d.get("dish"):
+                                    _it["theme"] = _d["dish"]
                     elif _is_seki or _is_enkai:
                         # 席個室/宴会は専用写真(内観/コース)が無ければ“写真なし”＝アプリ側で写真を選ぶ
                         #   導線にする。料理や直近投稿の無関係画像を当てない（ミスマッチ防止）。
