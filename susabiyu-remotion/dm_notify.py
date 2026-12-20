@@ -153,30 +153,31 @@ def _app_url(acct):
 
 def run_account(acct, mode):
     name = _stores.get_store(acct).get("store_name") or acct or "三条"
-    # 名前付き店舗は「自前トークン」必須。無いと account_base_token が既定(三条)トークンへ
-    # フォールバックし、他店の受信箱を読んで DM_<acct> に誤って書き込む（＝誤配線）。
-    # 自前トークンが無い店舗はDM処理をスキップし、過去に誤配線で書かれた行があれば掃除する。
-    if acct:
-        own = (os.environ.get("IG_ACCESS_TOKEN_" + acct.upper(), "") or "").strip()
-        if not own:
-            print("[%s][DM][SKIP] 自前トークン未設定＝既定トークンへの誤配線を避けてスキップ" % name)
-            if mode == "run":
-                try:
-                    sh0 = poster._sheets(); ltab0 = _list_tab(acct); stab0 = _state_tab(acct)
-                    v0 = sh0.values().get(spreadsheetId=poster.SHEET_ID, range=ltab0 + "!A1:D1").execute().get("values", [])
-                    if v0:  # 誤配線で書かれた行がある時だけクリア（無ければAPIも呼ばない）
-                        sh0.values().clear(spreadsheetId=poster.SHEET_ID, range=ltab0).execute()
-                        sh0.values().clear(spreadsheetId=poster.SHEET_ID, range=stab0).execute()
-                        print("[%s][DM] 誤配線行をクリア（%s / %s）" % (name, ltab0, stab0))
-                except Exception as _e:
-                    print("[%s][DM] 掃除スキップ:" % name, _e)
-            return
+    # まず各店の実効トークンを解決（AcctTokens の自前トークンを最優先＝リポストと同じ経路）。
     try:
         token = (poster.fresh_token_for(acct) or "").strip()
     except Exception as e:
         print("[%s][TOKEN] 取得失敗: %s" % (name, e)); return
     if not token:
         print("[%s][SKIP] トークン未設定" % name); return
+    # 誤配線ガード：名前付き店舗で自前トークンが ENV にも AcctTokens にも無いと
+    # account_base_token が既定(三条)トークンへフォールバックする＝三条の受信箱を誤読して
+    # DM_<acct> に誤配線する。解決トークンが既定と一致する時だけスキップ（＋run時は過去の
+    # 誤配線行を掃除）。AcctTokens に自前トークンがある店（＝全店トークン連携済）は各自の
+    # トークンに解決されるので従来の ENV 必須ガードより広く、安全に全店のDM監視が回る。
+    if acct and poster.TOKEN and token == poster.TOKEN:
+        print("[%s][DM][SKIP] 自前トークン未解決（既定へフォールバック）＝誤配線を避けてスキップ" % name)
+        if mode == "run":
+            try:
+                sh0 = poster._sheets(); ltab0 = _list_tab(acct); stab0 = _state_tab(acct)
+                v0 = sh0.values().get(spreadsheetId=poster.SHEET_ID, range=ltab0 + "!A1:D1").execute().get("values", [])
+                if v0:  # 誤配線で書かれた行がある時だけクリア（無ければAPIも呼ばない）
+                    sh0.values().clear(spreadsheetId=poster.SHEET_ID, range=ltab0).execute()
+                    sh0.values().clear(spreadsheetId=poster.SHEET_ID, range=stab0).execute()
+                    print("[%s][DM] 誤配線行をクリア（%s / %s）" % (name, ltab0, stab0))
+            except Exception as _e:
+                print("[%s][DM] 掃除スキップ:" % name, _e)
+        return
 
     ok, convs, err = _conversations(token)
     if not ok:
