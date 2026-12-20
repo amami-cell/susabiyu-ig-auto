@@ -87,9 +87,6 @@ def _default_comment(acct):
 import stores as _stores_reg
 
 _SUSABIYU_WHITE = os.path.join(_HERE, "assets_susabiyu_logo_white.png")
-# ロゴ自動生成を抑止する店（専用ロゴが未用意で、stores.py の food が他店フォルダに相乗りしているため
-# brand_logo が他店ロゴを拾ってしまう）。誤ロゴより「ロゴなし」が安全。専用ロゴを用意したら外す。
-_NO_AUTO_LOGO = {"arata", "umami", "lucua", "kadoma"}
 # 従来から同梱の静的白ロゴを使っていた店は、ファイル名が account 名と違っても明示的に維持する
 # （＝既存店のロゴ見た目を一切変えない）。無い店は _ensure_logo が自動生成/すさび湯白ロゴに落ちる。
 _LOGO_OVERRIDE = {
@@ -328,15 +325,8 @@ def _drive():
 def _ensure_logo(store):
     """店の白ロゴのパスを返す。取れなければ ""（render_story はロゴなしで成立＝従来どおり）。"""
     acct = store["account"]
-    if acct in _NO_AUTO_LOGO:
-        # arata/umami/lucua/kadoma は stores.py の food フォルダがナガグツの画像フォルダに
-        # 相乗りしているため、brand_logo が“ナガグツのロゴ”を拾ってしまう（他店ロゴ混入）。
-        # 専用の白ロゴがDriveに用意されるまで、誤ロゴを焼くより「ロゴなし」が安全なので意図的に抑止。
-        # 各店の assets_<acct>_logo_white.png を同梱するか専用ロゴフォルダを用意したら、ここから外す。
-        print("[%s] 専用ロゴ未用意のためロゴなし（他店ロゴ混入を防止）" % store.get("name", acct))
-        return ""
     static = store.get("logo", "")
-    if static and os.path.exists(static):      # ① 同梱の静的ロゴ（三条/ぎふや）
+    if static and os.path.exists(static):      # ① 同梱の静的ロゴ（三条/ぎふや/すさび湯系/GOLD横浜）
         return static
     try:
         import brand_logo
@@ -345,10 +335,14 @@ def _ensure_logo(store):
             return susa if os.path.exists(susa) else ""
         import stores as _st                        # ③ 店のDriveロゴから白抜き生成（GOLDは色維持）
         s = _st.get_store(acct) or {}
-        food = (s.get("folders") or {}).get("food", "")
+        # ロゴは「自店フォルダ(own_logo_id)」を最優先で参照する。料理写真を他店フォルダから借用
+        # している店(arata/umami/lucua/kadoma 等＝food がナガグツ等に相乗り)でも、ロゴだけは
+        # 自店の own_logo_id から取る＝借用先ロゴ(ナガグツ等)の混入を防ぐ。nagagutsu_feed と同方式。
+        # own_logo_id が無い店は従来どおり food フォルダのロゴサブフォルダを見る。
+        src = (s.get("own_logo_id") or (s.get("folders") or {}).get("food", "") or "").strip()
         dr = _drive()
-        if dr is not None and food:
-            ok = brand_logo.ensure_brand_logo(dr, food, acct)
+        if dr is not None and src:
+            ok = brand_logo.ensure_brand_logo(dr, src, acct)
             p = os.path.join("public", "storelogo_white.png")
             if ok and os.path.exists(p):
                 return p
