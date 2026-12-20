@@ -183,10 +183,12 @@ def _build_store_logo(drive, food_folder, account):
                         lum_sum += (r * 299 + g * 587 + b * 114) // 1000; lum_cnt += 1
                     if na >= 250:
                         opaque += 1
-    # 安全網：キーイング後も大半が不透明＝背景が抜けずベタ塗りブロックになる異常ロゴは、
+    # 安全網：キーイング後も画像の大半が不透明＝背景が抜けずベタ塗りブロックになる異常ロゴは、
     #   白い四角や色ベタを絶対に出さないため “ロゴ無し(透過)” に退避する（色保持店は対象外）。
-    if (not color_only) and tot and opaque > tot * 0.80:
-        print("[BRAND] %s: 背景が抜けずブロック化(opaque=%.0f%%)→ロゴ無しに退避" % (account, 100.0 * opaque / tot))
+    #   分母は画像全体(W×H)。透過背景のロゴは文字だけが不透明＝比率が小さく誤退避しない。
+    area = max(1, W * H)
+    if (not color_only) and opaque > area * 0.80:
+        print("[BRAND] %s: 背景が抜けずブロック化(opaque=%.0f%%)→ロゴ無しに退避" % (account, 100.0 * opaque / area))
         try:
             os.remove(raw)
         except Exception:
