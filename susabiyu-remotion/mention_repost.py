@@ -102,6 +102,9 @@ _LOGO_OVERRIDE = {
     "shinjuku": _SUSABIYU_WHITE,      # すさび湯 新宿東口店
     "sannomiya": _SUSABIYU_WHITE,     # すさび湯 三宮
     "taishusushi": _SUSABIYU_WHITE,   # 大衆寿司酒場すさび湯
+    # GOLD横浜ジョイナスは他のGOLD店（京都ポルタ/梅田/お初天神）と同じ「フレンチ酒場GOLD」ブランド
+    # のため、GOLDブランド共通の白ロゴ（京都ポルタ用に作った部分白抜きGOLDロゴ）を流用する。
+    "goldyokohama": os.path.join(_HERE, "assets_goldporta_logo_white.png"),  # GOLD横浜ジョイナス
 }
 
 
