@@ -87,6 +87,9 @@ def _default_comment(acct):
 import stores as _stores_reg
 
 _SUSABIYU_WHITE = os.path.join(_HERE, "assets_susabiyu_logo_white.png")
+# ロゴ自動生成を抑止する店（専用ロゴが未用意で、stores.py の food が他店フォルダに相乗りしているため
+# brand_logo が他店ロゴを拾ってしまう）。誤ロゴより「ロゴなし」が安全。専用ロゴを用意したら外す。
+_NO_AUTO_LOGO = {"arata", "umami", "lucua", "kadoma"}
 # 従来から同梱の静的白ロゴを使っていた店は、ファイル名が account 名と違っても明示的に維持する
 # （＝既存店のロゴ見た目を一切変えない）。無い店は _ensure_logo が自動生成/すさび湯白ロゴに落ちる。
 _LOGO_OVERRIDE = {
@@ -315,6 +318,13 @@ def _drive():
 def _ensure_logo(store):
     """店の白ロゴのパスを返す。取れなければ ""（render_story はロゴなしで成立＝従来どおり）。"""
     acct = store["account"]
+    if acct in _NO_AUTO_LOGO:
+        # arata/umami/lucua/kadoma は stores.py の food フォルダがナガグツの画像フォルダに
+        # 相乗りしているため、brand_logo が“ナガグツのロゴ”を拾ってしまう（他店ロゴ混入）。
+        # 専用の白ロゴがDriveに用意されるまで、誤ロゴを焼くより「ロゴなし」が安全なので意図的に抑止。
+        # 各店の assets_<acct>_logo_white.png を同梱するか専用ロゴフォルダを用意したら、ここから外す。
+        print("[%s] 専用ロゴ未用意のためロゴなし（他店ロゴ混入を防止）" % store.get("name", acct))
+        return ""
     static = store.get("logo", "")
     if static and os.path.exists(static):      # ① 同梱の静的ロゴ（三条/ぎふや）
         return static
