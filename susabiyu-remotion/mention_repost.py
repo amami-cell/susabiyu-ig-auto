@@ -217,8 +217,11 @@ def render_story(src_path, comment, out_path, logo_path=""):
     draw = ImageDraw.Draw(base)
     if logo_path and os.path.exists(logo_path):
         lg = Image.open(logo_path).convert("RGBA")
-        lw = 340
-        lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS)
+        lw, max_h = 340, 520
+        nh = int(lg.height * lw / lg.width)
+        if nh > max_h:          # 縦長ロゴ（幟など）は高さで制限し、左上を占有しすぎないようにする
+            lw = int(lg.width * max_h / lg.height); nh = max_h
+        lg = lg.resize((lw, nh), Image.LANCZOS)
         base.alpha_composite(lg, (44, 56))
     comment = _format_comment(comment)   # 絵文字除去＋#別段落
     if comment:

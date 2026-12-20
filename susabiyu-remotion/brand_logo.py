@@ -108,21 +108,81 @@ def _build_store_logo(drive, food_folder, account):
 
     im = Image.open(raw).convert("RGBA")
     px = im.load(); W, H = im.size
-    HI, LO = 244, 210; lum_sum = 0; lum_cnt = 0
-    for y in range(H):
-        for x in range(W):
-            r, g, b, a = px[x, y]
-            mn = min(r, g, b)
-            if a == 0:
-                continue
-            if mn >= HI:
-                px[x, y] = (r, g, b, 0)
+    HI, LO = 244, 210; lum_sum = 0; lum_cnt = 0; opaque = 0; tot = 0
+
+    # 背景色を縁(上下左右の帯)から推定する。透明・白・灰の背景は従来どおり「明るい画素を透過」で
+    #   処理し、既存店のロゴ見た目を一切変えない。彩度の高い“色ベタ背景”(黄色の幟など)のときだけ、
+    #   背景色に近い画素を透過して文字だけ残す（従来は色背景が抜けず全面が白いブロックになっていた）。
+    def _border_bg():
+        from collections import Counter
+        c = Counter(); trans = 0; cnt = 0
+        sx = max(1, W // 60); sy = max(1, H // 60)
+        pts = []
+        for xx in range(0, W, sx):
+            pts += [(xx, 0), (xx, 1), (xx, 2), (xx, H - 1), (xx, H - 2), (xx, H - 3)]
+        for yy in range(0, H, sy):
+            pts += [(0, yy), (1, yy), (2, yy), (W - 1, yy), (W - 2, yy), (W - 3, yy)]
+        for xx, yy in pts:
+            r, g, b, a = px[xx, yy]; cnt += 1
+            if a < 16:
+                trans += 1
             else:
-                na = int(255 * (HI - mn) / (HI - LO)) if mn > LO else 255
-                na = min(na, a)
-                px[x, y] = (r, g, b, na)
-                if na > 60:
-                    lum_sum += (r * 299 + g * 587 + b * 114) // 1000; lum_cnt += 1
+                c[(r, g, b)] += 1
+        if not c or trans > cnt * 0.5:   # 透明背景/縁が取れない＝従来処理に任せる
+            return None
+        return c.most_common(1)[0][0]
+
+    bg = _border_bg()
+    colored_bg = False
+    if bg is not None:
+        colored_bg = (min(bg) < HI) and ((max(bg) - min(bg)) >= 40)   # 彩度の高い色背景のみ特別処理
+    if colored_bg:
+        br, bgg, bb = bg
+        T_LO, T_HI = 60.0, 140.0   # 背景色との距離: <T_LO=背景(透過) / >T_HI=文字(不透明) / 間はソフト
+        for y in range(H):
+            for x in range(W):
+                r, g, b, a = px[x, y]
+                if a == 0:
+                    continue
+                tot += 1
+                d = ((r - br) ** 2 + (g - bgg) ** 2 + (b - bb) ** 2) ** 0.5
+                if d <= T_LO:
+                    px[x, y] = (r, g, b, 0)
+                else:
+                    na = 255 if d >= T_HI else int(255 * (d - T_LO) / (T_HI - T_LO))
+                    na = min(na, a)
+                    px[x, y] = (r, g, b, na)
+                    if na > 60:
+                        lum_sum += (r * 299 + g * 587 + b * 114) // 1000; lum_cnt += 1
+                    if na >= 250:
+                        opaque += 1
+    else:
+        for y in range(H):
+            for x in range(W):
+                r, g, b, a = px[x, y]
+                mn = min(r, g, b)
+                if a == 0:
+                    continue
+                tot += 1
+                if mn >= HI:
+                    px[x, y] = (r, g, b, 0)
+                else:
+                    na = int(255 * (HI - mn) / (HI - LO)) if mn > LO else 255
+                    na = min(na, a)
+                    px[x, y] = (r, g, b, na)
+                    if na > 60:
+                        lum_sum += (r * 299 + g * 587 + b * 114) // 1000; lum_cnt += 1
+                    if na >= 250:
+                        opaque += 1
+    # 安全網：キーイング後も大半が不透明＝背景が抜けずベタ塗りブロックになる異常ロゴは、
+    #   白い四角や色ベタを絶対に出さないため “ロゴ無し(透過)” に退避する。
+    if tot and opaque > tot * 0.80:
+        print("[BRAND] %s: 背景が抜けずブロック化(opaque=%.0f%%)→ロゴ無しに退避" % (account, 100.0 * opaque / tot))
+        try:
+            os.remove(raw)
+        except Exception:
+            pass
+        return False
     avg = (lum_sum / lum_cnt) if lum_cnt else 255
     bbox = im.getbbox()
     im_c = im.crop(bbox) if bbox else im
