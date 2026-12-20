@@ -43,12 +43,32 @@ _DEFAULT_BODIES = [
     "ご来店＆ご投稿ありがとうございます\nまたのお越しをお待ちしています！",
 ]
 _DEFAULT_TAGS = {
-    "gifuyatenjin": "#ぎふや福岡天神",
     "": "#すさび湯三条",
+    "gifuyatenjin": "#ぎふや福岡天神",
     "nagagutsu": "#NagaGutsu",
     "goldporta": "#GOLD京都ポルタ",
     "karasuma": "#鮨処すさび湯",
     "komatsubara": "#こまつ原",
+    # ── 以下は全店自動化で追加（店名ベースの既定タグ。必要なら個別に調整可）──
+    "arata": "#ARATA",
+    "umami": "#CRAFTMANUMAMI",
+    "temmabashi": "#すさび湯天満橋",
+    "kabukicho": "#すさび湯歌舞伎町",
+    "shinjuku": "#すさび湯新宿",
+    "taishusushi": "#大衆寿司酒場すさび湯",
+    "sannomiya": "#すさび湯三宮",
+    "gifuya": "#ぎふや天満橋",
+    "gold": "#GOLD梅田",
+    "goldohatsu": "#GOLDお初天神",
+    "hiyoko": "#ひよこ飯店",
+    "chachan": "#ちゃーちゃん",
+    "taidai": "#料理と酒たいだい",
+    "kumatori": "#熊の鳥焼",
+    "tanukiya": "#味のたぬきや",
+    "lucua": "#ルクアLargo",
+    "kadoma": "#門真Largo",
+    "ndanda": "#んだんだ",
+    "goldyokohama": "#GOLD横浜ジョイナス",
 }
 
 
@@ -58,26 +78,34 @@ def _default_comment(acct):
     return body + (("\n" + tag) if tag else "")
 
 # 店舗設定（account="" は三条）。トークン/シート/ロゴ/既定DM文を account で切替。
-STORES = [
-    {"account": "gifuyatenjin", "name": "ぎふや",
-     "logo": os.path.join(_HERE, "assets_gifuya_logo_white.png"), "reply": _REPLY},
-    {"account": "", "name": "すさび湯三条",
-     "logo": os.path.join(_HERE, "assets_susabiyu_logo_white.png"), "reply": _REPLY},
-    # ナガグツ・GOLD京都ポルタも対象。白ロゴPNGが未用意のため logo は当該ファイルが
-    # 置かれた時だけ焼く（無ければロゴなしで成立＝graceful）。深夜ガードは全店共通で10-22時JSTのみ。
-    {"account": "nagagutsu", "name": "ナガグツ",
-     "logo": os.path.join(_HERE, "assets_nagagutsu_logo_white.png"), "reply": _REPLY},
-    {"account": "goldporta", "name": "GOLD京都ポルタ",
-     "logo": os.path.join(_HERE, "assets_goldporta_logo_white.png"), "reply": _REPLY},
-    # 烏丸（鮨処すさび湯 京都四条烏丸）も対象に追加。トークンは IG_ACCESS_TOKEN_KARASUMA。
-    # 白ロゴPNG未用意のため logo は当該ファイルが置かれた時だけ焼く（無ければロゴなし＝graceful）。
-    {"account": "karasuma", "name": "鮨処すさび湯(烏丸)",
-     "logo": os.path.join(_HERE, "assets_karasuma_logo_white.png"), "reply": _REPLY},
-    # こまつ原（大衆食堂こまつ原 梅田小松原）も対象。トークンは IG_ACCESS_TOKEN_KOMATSUBARA。
-    # 白ロゴは静的asが無ければ brand_logo が店のDriveロゴから白抜き生成（_ensure_logo）。
-    {"account": "komatsubara", "name": "こまつ原",
-     "logo": os.path.join(_HERE, "assets_komatsubara_logo_white.png"), "reply": _REPLY},
-]
+# ── 全店自動化：対象店舗は stores.py の STORES 全件から自動生成する（単一の設定ソース）。
+#   新店を stores.py に足すだけでリポストも自動対象になる＝店舗が増えても実装が比例しない。
+#   トークンが無い店舗は poster.fresh_token_for が "" を返す＝_process がスキップ（安全）。
+#   メンションタブ（メンション_<account>）が無ければ読み取りで例外→その店だけスキップ（graceful）。
+#   ロゴは静的 assets_<acct>_logo_white.png が有ればそれ、無ければ brand_logo が店のDriveロゴから
+#   白抜き生成（_ensure_logo。すさび湯系は共通の白ロゴ、GOLDは色維持）。深夜ガードは全店共通10-22時JST。
+import stores as _stores_reg
+
+_SUSABIYU_WHITE = os.path.join(_HERE, "assets_susabiyu_logo_white.png")
+# 従来から同梱の静的白ロゴを使っていた店は、ファイル名が account 名と違っても明示的に維持する
+# （＝既存店のロゴ見た目を一切変えない）。無い店は _ensure_logo が自動生成/すさび湯白ロゴに落ちる。
+_LOGO_OVERRIDE = {
+    "": _SUSABIYU_WHITE,                                          # 三条
+    "gifuyatenjin": os.path.join(_HERE, "assets_gifuya_logo_white.png"),  # ぎふや福岡天神（従来の同梱ロゴ）
+}
+
+
+def _build_stores():
+    out = []
+    for _acct, _cfg in _stores_reg.STORES.items():
+        _acct = (_acct or "").strip()
+        _name = _cfg.get("store_name") or _acct or "すさび湯"
+        _logo = _LOGO_OVERRIDE.get(_acct, os.path.join(_HERE, "assets_%s_logo_white.png" % _acct))
+        out.append({"account": _acct, "name": _name, "logo": _logo, "reply": _REPLY})
+    return out
+
+
+STORES = _build_stores()
 ONLY = (os.environ.get("STORE_ACCOUNT") or "").strip()   # 指定時はその店舗だけ
 
 # フォントは既存の加工モジュールから拝借（無ければ既定にフォールバック）
