@@ -1,0 +1,47 @@
+name: mention-samples
+# リポスト見本（確認用）：指定店舗のリポスト・ストーリー見本を、実運用と同じロジック
+# （店のDriveロゴ own_logo_id を brand_logo で白抜き → render_story）で焼いてアーティファクトに上げる。
+# 投稿はしない・シートも触らない。ロゴの見た目確認専用。手動実行のみ。
+on:
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: "対象店舗（カンマ区切り。空=arata,umami,lucua,kadoma）"
+        required: false
+        default: "arata,umami,lucua,kadoma"
+permissions:
+  contents: read
+concurrency:
+  group: mention-samples
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: susabiyu-remotion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: pip install google-api-python-client google-auth requests Pillow
+      - name: Install 日本語フォント
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Render samples
+        env:
+          GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+          STORES_IN: ${{ github.event.inputs.stores }}
+        run: |
+          echo "$GOOGLE_CREDS_B64" | base64 -d > creds.json || true
+          python mention_sample.py "${STORES_IN:-arata,umami,lucua,kadoma}"
+          rm -f creds.json
+          ls -la sample_out/
+      - name: Upload samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: mention-samples
+          path: susabiyu-remotion/sample_out/*.png
+          if-no-files-found: warn
