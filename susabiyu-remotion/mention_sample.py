@@ -18,26 +18,40 @@ import stores as _st
 OUT_DIR = os.environ.get("SAMPLE_OUT", "sample_out")
 
 
+def _collect_images(drive, fid, depth=0, acc=None):
+    """fid 以下（サブフォルダ depth<=2）の画像ファイルを集める。ロゴ系フォルダは除外。"""
+    if acc is None:
+        acc = []
+    try:
+        children = brand_logo._list_children(drive, fid)
+    except Exception as e:
+        print("[BG] 一覧失敗 %s: %s" % (fid, e)); return acc
+    for f in children:
+        mt = str(f.get("mimeType", ""))
+        if mt.startswith("image/"):
+            acc.append(f)
+        elif mt == "application/vnd.google-apps.folder" and depth < 2:
+            nm = str(f.get("name", ""))
+            if ("ロゴ" in nm) or ("logo" in nm.lower()):
+                continue   # ロゴフォルダは背景に使わない
+            _collect_images(drive, f["id"], depth + 1, acc)
+    return acc
+
+
 def _pick_bg(drive, store_cfg):
-    """背景にする画像を1枚選んでローカルに落とす。own_logo_id 直下 → food 直下の順。"""
-    cand_folders = []
+    """背景にする画像を1枚選んでローカルに落とす。own_logo_id → food の順にサブフォルダも探索。"""
     own = (store_cfg.get("own_logo_id") or "").strip()
     food = ((store_cfg.get("folders") or {}).get("food") or "").strip()
-    if own:
-        cand_folders.append(own)
-    if food and food != own:
-        cand_folders.append(food)
+    cand_folders = [x for x in (own, food) if x]
+    seen = set(); cand_folders = [x for x in cand_folders if not (x in seen or seen.add(x))]
+
+    def _area(f):
+        m = f.get("imageMediaMetadata") or {}
+        return int(m.get("width", 0)) * int(m.get("height", 0))
+
     for fid in cand_folders:
-        try:
-            imgs = [f for f in brand_logo._list_children(drive, fid)
-                    if str(f.get("mimeType", "")).startswith("image/")]
-        except Exception as e:
-            print("[BG] 一覧失敗 %s: %s" % (fid, e)); continue
-        # 大きめ（＝料理/店舗写真らしい）を優先、ロゴっぽい小さいPNGを避ける
-        def _area(f):
-            m = f.get("imageMediaMetadata") or {}
-            return int(m.get("width", 0)) * int(m.get("height", 0))
-        imgs.sort(key=_area, reverse=True)
+        imgs = _collect_images(drive, fid)
+        imgs.sort(key=_area, reverse=True)   # 大きめ＝料理/店舗写真を優先
         for f in imgs:
             try:
                 data = drive.files().get_media(fileId=f["id"]).execute()
