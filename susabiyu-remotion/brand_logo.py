@@ -132,9 +132,18 @@ def _build_store_logo(drive, food_folder, account):
             return None
         return c.most_common(1)[0][0]
 
+    # logo_color 指定の店（GOLD等）は色付きロゴをそのまま活かす設計なので、色背景の特別処理も
+    #   「ブロック化→ロゴ無し退避」の安全網も適用しない（色ベタのロゴを消してしまわないため）。
+    color_only = False
+    try:
+        import stores as _stx
+        color_only = bool((_stx.get_store(account) or {}).get("logo_color"))
+    except Exception:
+        pass
+
     bg = _border_bg()
     colored_bg = False
-    if bg is not None:
+    if (bg is not None) and (not color_only):
         colored_bg = (min(bg) < HI) and ((max(bg) - min(bg)) >= 40)   # 彩度の高い色背景のみ特別処理
     if colored_bg:
         br, bgg, bb = bg
@@ -175,8 +184,8 @@ def _build_store_logo(drive, food_folder, account):
                     if na >= 250:
                         opaque += 1
     # 安全網：キーイング後も大半が不透明＝背景が抜けずベタ塗りブロックになる異常ロゴは、
-    #   白い四角や色ベタを絶対に出さないため “ロゴ無し(透過)” に退避する。
-    if tot and opaque > tot * 0.80:
+    #   白い四角や色ベタを絶対に出さないため “ロゴ無し(透過)” に退避する（色保持店は対象外）。
+    if (not color_only) and tot and opaque > tot * 0.80:
         print("[BRAND] %s: 背景が抜けずブロック化(opaque=%.0f%%)→ロゴ無しに退避" % (account, 100.0 * opaque / tot))
         try:
             os.remove(raw)
@@ -188,12 +197,6 @@ def _build_store_logo(drive, food_folder, account):
     im_c = im.crop(bbox) if bbox else im
 
     # logo_color 指定の店（GOLD等）は色付きのまま。それ以外は暗ロゴを生成り単色化。
-    color_only = False
-    try:
-        import stores as _stx
-        color_only = bool((_stx.get_store(account) or {}).get("logo_color"))
-    except Exception:
-        pass
     im_k = im_c.copy()
     if color_only:
         print("[BRAND] logo_color 指定(%s): 色付きロゴをそのまま使用" % account)
