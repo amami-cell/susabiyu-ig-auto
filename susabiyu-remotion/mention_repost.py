@@ -95,6 +95,13 @@ _NO_AUTO_LOGO = {"arata", "umami", "lucua", "kadoma"}
 _LOGO_OVERRIDE = {
     "": _SUSABIYU_WHITE,                                          # 三条
     "gifuyatenjin": os.path.join(_HERE, "assets_gifuya_logo_white.png"),  # ぎふや福岡天神（従来の同梱ロゴ）
+    # すさび湯ブランドの店は、専用ロゴフォルダが無くても共通の「すさび湯白ロゴ」を流用する
+    # （三条・烏丸と同じ扱い）。独自ブランド店の専用ロゴが用意できたら各 assets_<acct> に差し替え。
+    "temmabashi": _SUSABIYU_WHITE,    # すさび湯 天満橋店
+    "kabukicho": _SUSABIYU_WHITE,     # すさび湯 歌舞伎町店
+    "shinjuku": _SUSABIYU_WHITE,      # すさび湯 新宿東口店
+    "sannomiya": _SUSABIYU_WHITE,     # すさび湯 三宮
+    "taishusushi": _SUSABIYU_WHITE,   # 大衆寿司酒場すさび湯
 }
 
 
