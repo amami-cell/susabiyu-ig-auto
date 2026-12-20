@@ -12,7 +12,11 @@ on:
         required: false
         default: "collect"
   schedule:
-    - cron: '50 15 * * *'   # 毎日 00:50 JST（他店の収集と時刻をずらす）
+    - cron: '50 15 * * *'   # 毎日 00:50 JST（夜の本収集）
+    # 反映ラグ対策：日中にも収集を回して「今日の投稿」を当日中に管理ページへ反映させる。
+    #   全店を1ループでまとめて処理するので実行回数は店数に比例しない（無料枠方針を維持）。
+    - cron: '20 3 * * *'    # 毎日 12:20 JST（昼の収集）
+    - cron: '40 8 * * *'    # 毎日 17:40 JST（夕方の収集）
 concurrency:
   group: initiate-insights
   cancel-in-progress: false
@@ -71,12 +75,14 @@ jobs:
           IG_ACCESS_TOKEN_TAIDAI: ${{ secrets.IG_ACCESS_TOKEN_TAIDAI || secrets.IG_ACCESS_TOKEN_RYORITO_SAKE_TAIDAI }}
           # D群（アプリ追加→生成）
           IG_ACCESS_TOKEN_KABUKICHO: ${{ secrets.IG_ACCESS_TOKEN_KABUKICHO || secrets.IG_ACCESS_TOKEN_SUSABIYU_KABUKICHO }}
+          # すさび湯 天満橋店（IGユーザー名=susabiyu_tenmabashi）。収集ループ漏れで常に「止まってる」表示だったため追加。
+          IG_ACCESS_TOKEN_TEMMABASHI: ${{ secrets.IG_ACCESS_TOKEN_TEMMABASHI || secrets.IG_ACCESS_TOKEN_SUSABIYU_TENMABASHI || secrets.IG_ACCESS_TOKEN_SUSABIYU_TEMMABASHI }}
           IG_ACCESS_TOKEN_NDANDA: ${{ secrets.IG_ACCESS_TOKEN_NDANDA }}
           IG_ACCESS_TOKEN_GOLDYOKOHAMA: ${{ secrets.IG_ACCESS_TOKEN_GOLDYOKOHAMA || secrets.IG_ACCESS_TOKEN_GOLD_YOKOHAMA || secrets.IG_ACCESS_TOKEN_FURENCHISAKABA_GOLD_YOKOHAMA }}
         run: |
           M="${MODE:-collect}"
           [ -z "$M" ] && M="collect"
-          for acct in goldporta karasuma komatsubara arata kadoma chachan tanukiya shinjuku gifuya goldohatsu sannomiya gold lucua kumatori taishusushi hiyoko umami taidai kabukicho ndanda goldyokohama; do
+          for acct in goldporta karasuma komatsubara arata kadoma chachan tanukiya shinjuku gifuya goldohatsu sannomiya gold lucua kumatori taishusushi hiyoko umami taidai kabukicho temmabashi ndanda goldyokohama; do
             echo "::group::insights $M $acct"
             STORE_ACCOUNT="$acct" python insights.py "$M" || echo "[WARN] $acct 失敗（継続）"
             echo "::endgroup::"
