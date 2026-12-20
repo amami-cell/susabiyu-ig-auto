@@ -8,6 +8,8 @@ on:
         default: "check"
   schedule:
     - cron: '30 14 * * *'   # 毎日 23:30 JST に日次収集＋heal
+    - cron: '20 3 * * *'    # 毎日 12:20 JST にも日次収集（当日分を昼に反映）
+    - cron: '40 8 * * *'    # 毎日 17:40 JST にも日次収集（当日分を夕方に反映）
     - cron: '15 * * * *'    # 毎時 heal（一時保存を永続へ昇格）
     - cron: '0 0 * * 1'     # 毎週月曜 09:00 JST に先週のまとめを通知
 # 多重起動防止（手動dispatchとcron/他店舗方式と揃える）: 同グループは同時に1つだけ
@@ -53,5 +55,7 @@ jobs:
           SCHED="${{ github.event.schedule }}"
           if [ -n "$MODE" ]; then python insights.py "$MODE"; fi
           if [ "$SCHED" = "30 14 * * *" ]; then python insights.py collect; fi
+          if [ "$SCHED" = "20 3 * * *" ]; then python insights.py collect; fi
+          if [ "$SCHED" = "40 8 * * *" ]; then python insights.py collect; fi
           if [ "$SCHED" = "0 0 * * 1" ]; then python insights.py weekly; fi
           if [ -n "$SCHED" ] && [ "$SCHED" != "0 0 * * 1" ]; then python insights.py heal; fi
