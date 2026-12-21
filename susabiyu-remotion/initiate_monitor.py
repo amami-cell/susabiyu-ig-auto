@@ -207,7 +207,7 @@ _MISSED_GRACE = datetime.timedelta(hours=72)
 # 投稿保留（公開前）の店＝reservations.yml の POST_HOLD_ACCOUNTS と一致させる（唯一の定義）。
 #   これらは動画生成はするが自動投稿はしない（Instagram連携の確認後に開始）。過去枠が未投稿でも
 #   “失敗(missed/未投稿・時間切れ)”ではなく“公開前(held)”として出す＝総合ページで失敗に混ぜない。
-_POST_HOLD = {"komatsubara", "temmabashi", "kabukicho", "shinjuku"}
+_POST_HOLD = {"temmabashi", "kabukicho", "shinjuku"}   # komatsubara は公開済み（2026-12 go-live）
 
 
 def read_ops(sh, suf, held=False):
@@ -716,8 +716,8 @@ _PROG_LPFILE = {"sanjo": "sanjo.html", "nagagutsu": "nagagutsu_lp.html",
                 "goldporta": "goldporta_lp.html", "komatsubara": "komatsubara_lp.html",
                 "gold": "gold.html"}
 # 自動投稿の状態（reservations.yml の実装に対応）：live=日次自動投稿が稼働中／hold=生成はできるが投稿保留。
-_PROG_AUTOPOST_LIVE = {"sanjo", "karasuma", "gifuyatenjin", "nagagutsu", "goldporta"}
-_PROG_AUTOPOST_HOLD = _POST_HOLD   # ＝reservations.yml POST_HOLD_ACCOUNTS（komatsubara/temmabashi/kabukicho/shinjuku）
+_PROG_AUTOPOST_LIVE = {"sanjo", "karasuma", "gifuyatenjin", "nagagutsu", "goldporta", "komatsubara"}
+_PROG_AUTOPOST_HOLD = _POST_HOLD   # ＝reservations.yml POST_HOLD_ACCOUNTS（temmabashi/kabukicho/shinjuku）
 
 
 def _progress(sid_ui):
