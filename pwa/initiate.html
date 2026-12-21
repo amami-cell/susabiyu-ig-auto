@@ -441,6 +441,7 @@ function renderSummary(){
   // 失敗した投稿／未投稿（予定を過ぎたのに出ていない）
   const failN=(typeof RES!=='undefined'&&RES)?RES.filter(r=>r.state==='failed').length:0;
   const missedN=(typeof RES!=='undefined'&&RES)?RES.filter(r=>r.state==='missed').length:0;
+  const heldN=(typeof RES!=='undefined'&&RES)?RES.filter(r=>r.state==='held').length:0;
   // 伸び/落ち店（♥ 14日 vs 前14日）
   const _now=Date.now(), _d14=_now-14*864e5, _d28=_now-28*864e5;
   const growList=conn.map(r=>{ const c=aggWin(r,_d14,_now),p=aggWin(r,_d28,_d14); const g=p.likes?Math.round((c.likes-p.likes)/p.likes*100):(c.likes?100:0); return {name:r.store.name,g}; }).filter(x=>isFinite(x.g)&&x.g!==0);
@@ -485,6 +486,7 @@ function renderSummary(){
            <button onclick="location.hash='#sns/accounts'" class="w-full flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 hover:border-slate-300"><span>未接続のアカウント</span><span class="font-bold tnum text-slate-600">${unlinked}</span></button>
            <button onclick="POSTS_UI.tab='missed';location.hash='#sns/posts'" class="w-full flex items-center justify-between bg-white border rounded-lg px-2.5 py-1.5 ${missedN?'border-amber-300 hover:border-amber-400':'border-slate-200'}" title="予定時刻を過ぎたのに自動投稿されていない枠（夜間/遅延でスキップ等）。今すぐ出す・直すができます"><span>未投稿（時間切れ）</span><span class="font-bold tnum ${missedN?'text-amber-600':'text-slate-400'}">${missedN}</span></button>
            <button onclick="POSTS_UI.tab='failed';location.hash='#sns/posts'" class="w-full flex items-center justify-between bg-white border rounded-lg px-2.5 py-1.5 ${failN?'border-red-300 hover:border-red-400':'border-slate-200'}"><span>失敗した投稿</span><span class="font-bold tnum ${failN?'text-red-600':'text-slate-400'}">${failN}</span></button>
+           ${heldN?`<button onclick="POSTS_UI.tab='held';location.hash='#sns/posts'" class="w-full flex items-center justify-between bg-white border border-slate-200 hover:border-slate-300 rounded-lg px-2.5 py-1.5" title="公開前（投稿保留中）の店の見本。Instagram連携の確認後に自動投稿を開始します。失敗ではありません"><span>公開前（保留中）</span><span class="font-bold tnum text-slate-500">${heldN}</span></button>`:''}
            <div class="w-full flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"><span>投稿の接続</span><span class="font-bold text-emerald-600 text-[12px]">期限なし ✓</span></div>
          </div>
        </div>
@@ -816,7 +818,7 @@ function buildReservations(){
     Object.keys(MON.stores||{}).forEach(sid=>{
       const st=MON.stores[sid]; const ops=(st&&st.ops)||[]; const s=STORE_MASTER.find(x=>x.id===sid); if(!s) return;
       ops.forEach((o,i)=>{ const img=(o.thumb && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(o.thumb))? o.thumb : svgThumb(sid+(o.id||i), s.name);
-        res.push({ id:'res_'+sid+'_'+(o.id||i), storeId:sid, at:o.at, kind:o.kind||'story', caption:o.caption||'', by:'自動投稿', state:o.state, reason:o.state==='failed'?'投稿に失敗（ログ要確認）':o.state==='missed'?'予定時刻を過ぎましたが自動投稿されていません（夜間/遅延でスキップ等）。今すぐ出す・直すができます':'', thumb:img, url:'https://www.instagram.com/'+s.handle+'/' }); });
+        res.push({ id:'res_'+sid+'_'+(o.id||i), storeId:sid, at:o.at, kind:o.kind||'story', caption:o.caption||'', by:'自動投稿', state:o.state, reason:o.state==='failed'?'投稿に失敗（ログ要確認）':o.state==='missed'?'予定時刻を過ぎましたが自動投稿されていません（夜間/遅延でスキップ等）。今すぐ出す・直すができます':o.state==='held'?'公開前のため自動投稿は保留中です（Instagram連携の確認後に開始）。見本の確認用です':'', thumb:img, url:'https://www.instagram.com/'+s.handle+'/' }); });
     });
     return res;
   }
@@ -838,7 +840,7 @@ function renderPosts(){
   const root=document.getElementById('postsRoot');
   const inSet=new Set(STORE_MASTER.filter(inDept).map(s=>s.id));
   const all=RES.filter(r=>inSet.has(r.storeId));
-  const cnt={reserved:0,missed:0,posted:0,failed:0}; all.forEach(r=>{ if(cnt[r.state]!==undefined)cnt[r.state]++; });
+  const cnt={reserved:0,missed:0,posted:0,failed:0,held:0}; all.forEach(r=>{ if(cnt[r.state]!==undefined)cnt[r.state]++; });
   let list = POSTS_UI.tab==='all'? all.slice() : all.filter(r=>r.state===POSTS_UI.tab);
   if(POSTS_UI.q.trim()){ list=list.filter(r=>andMatch(storeName(r.storeId)+' '+r.by+' '+r.caption+' '+(r.kind==='story'?'ストーリー':'フィード投稿'), POSTS_UI.q)); }
   list.sort((a,b)=>{ let d; if(POSTS_UI.sort==='store') d=storeName(a.storeId).localeCompare(storeName(b.storeId),'ja'); else d=new Date(a.at)-new Date(b.at); return POSTS_UI.dir==='asc'?d:-d; });
@@ -850,16 +852,18 @@ function renderPosts(){
     const pill = r.state==='reserved'?'<span class="text-[11px] font-bold bg-sky-100 text-sky-700 rounded-full px-2 py-0.5">予約</span>'
       : r.state==='posted'?'<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">投稿済み</span>'
       : r.state==='missed'?`<span class="text-[11px] font-bold bg-amber-100 text-amber-700 rounded-full px-2 py-0.5" title="${r.reason}">未投稿</span>`
+      : r.state==='held'?`<span class="text-[11px] font-bold bg-slate-100 text-slate-600 rounded-full px-2 py-0.5" title="${r.reason}">公開前</span>`
       : `<span class="text-[11px] font-bold bg-red-100 text-red-700 rounded-full px-2 py-0.5" title="${r.reason}">失敗</span>`;
     let ops='';
     if(r.state==='reserved'||r.state==='missed') ops=`<button onclick="event.stopPropagation(); resNow('${r.id}')" class="text-[11px] font-bold text-white bg-emerald-600 rounded-md px-1.5 py-0.5">今すぐ</button><button onclick="event.stopPropagation(); openEditRes('${r.id}')" class="text-[11px] font-semibold text-slate-600 border border-slate-200 rounded-md px-1.5 py-0.5">直す</button><button onclick="event.stopPropagation(); resDelete('${r.id}')" class="text-slate-400 px-1">✕</button>`;
     else if(r.state==='posted') ops=`<a href="${r.url}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()" class="text-slate-500 px-1" title="Instagram で見る">↗</a><button onclick="event.stopPropagation(); resDelete('${r.id}')" class="text-slate-400 px-1" title="消す">✕</button>`;
+    else if(r.state==='held') ops=`<span class="text-[11px] text-slate-400 px-1" title="${r.reason}">保留中</span>`;
     else ops=`<button onclick="event.stopPropagation(); openEditRes('${r.id}')" class="text-[11px] font-semibold text-slate-600 border border-slate-200 rounded-md px-1.5 py-0.5">直す</button><button onclick="event.stopPropagation(); resDelete('${r.id}')" class="text-slate-400 px-1">✕</button>`;
     return `<tr class="border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onclick="openResDetail('${r.id}')">
       <td class="px-2 py-2"><img src="${r.thumb}" class="w-8 h-8 rounded-[7px] object-cover border border-slate-200"></td>
       <td class="px-2 py-2 tnum text-[12px] whitespace-nowrap">${fmtJP(new Date(r.at).getTime())}</td>
       <td class="px-2 py-2 font-semibold text-slate-700 text-[12px] whitespace-nowrap">${storeName(r.storeId)}</td>
-      <td class="px-2 py-2 text-[12px] text-slate-600"><div class="truncate max-w-[340px]">${(r.caption||'').replace(/\n/g,' ').replace(/</g,'&lt;')}</div>${r.state==='failed'?`<div class="text-[11px] text-red-600">理由：${r.reason}</div>`:r.state==='missed'?`<div class="text-[11px] text-amber-600">${r.reason}</div>`:''}</td>
+      <td class="px-2 py-2 text-[12px] text-slate-600"><div class="truncate max-w-[340px]">${(r.caption||'').replace(/\n/g,' ').replace(/</g,'&lt;')}</div>${r.state==='failed'?`<div class="text-[11px] text-red-600">理由：${r.reason}</div>`:r.state==='missed'?`<div class="text-[11px] text-amber-600">${r.reason}</div>`:r.state==='held'?`<div class="text-[11px] text-slate-400">${r.reason}</div>`:''}</td>
       <td class="px-2 py-2 text-[12px] text-slate-500 whitespace-nowrap">${r.by}</td>
       <td class="px-2 py-2 whitespace-nowrap">${pill}</td>
       <td class="px-2 py-2 whitespace-nowrap"><div class="flex items-center gap-1 justify-end">${ops}</div></td>
@@ -877,7 +881,7 @@ function renderPosts(){
   root.innerHTML=`
    <div class="bg-white border border-slate-200 rounded-xl">
      <div class="flex flex-wrap items-center gap-2 px-3 py-2.5 border-b border-slate-100">
-       ${tabBtn('reserved','予約',cnt.reserved)}${tabBtn('missed','未投稿',cnt.missed)}${tabBtn('posted','投稿済み',cnt.posted)}${tabBtn('failed','失敗',cnt.failed)}${tabBtn('all','すべて',all.length)}
+       ${tabBtn('reserved','予約',cnt.reserved)}${tabBtn('missed','未投稿',cnt.missed)}${cnt.held?tabBtn('held','公開前',cnt.held):''}${tabBtn('posted','投稿済み',cnt.posted)}${tabBtn('failed','失敗',cnt.failed)}${tabBtn('all','すべて',all.length)}
        <div class="flex-1"></div>
        <input id="postsSearch" value="${POSTS_UI.q.replace(/"/g,'&quot;')}" type="search" placeholder="店名・予約した人・本文" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm w-[220px] max-w-full">
      </div>
@@ -922,7 +926,7 @@ window.resDelete=id=>{ const r=RES.find(x=>x.id===id); if(!r) return;
     okText:'消す', okClass:'bg-red-600 hover:bg-red-700',
     onOk:()=>{ RES=RES.filter(x=>x.id!==id); closeCompose(); renderActive(); } }); };
 window.openResDetail=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const s=STORE_MASTER.find(x=>x.id===r.storeId); const past=new Date(r.at).getTime()<Date.now();
-  const pill=r.state==='reserved'?'<span class="text-[11px] font-bold bg-sky-100 text-sky-700 rounded-full px-2 py-0.5">予約</span>':r.state==='posted'?'<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">投稿済み</span>':r.state==='missed'?'<span class="text-[11px] font-bold bg-amber-100 text-amber-700 rounded-full px-2 py-0.5">未投稿</span>':'<span class="text-[11px] font-bold bg-red-100 text-red-700 rounded-full px-2 py-0.5">失敗</span>';
+  const pill=r.state==='reserved'?'<span class="text-[11px] font-bold bg-sky-100 text-sky-700 rounded-full px-2 py-0.5">予約</span>':r.state==='posted'?'<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">投稿済み</span>':r.state==='missed'?'<span class="text-[11px] font-bold bg-amber-100 text-amber-700 rounded-full px-2 py-0.5">未投稿</span>':r.state==='held'?'<span class="text-[11px] font-bold bg-slate-100 text-slate-600 rounded-full px-2 py-0.5">公開前</span>':'<span class="text-[11px] font-bold bg-red-100 text-red-700 rounded-full px-2 py-0.5">失敗</span>';
   document.getElementById('modalRoot').innerHTML=`<div class="fixed inset-0 z-50 bg-black/40 grid place-items-center p-3" id="composeBg"><div class="bg-white w-full max-w-[640px] rounded-2xl shadow-2xl overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><h3 class="font-bold text-[14px]">予約・投稿の詳細</h3><button onclick="closeCompose()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
     <div class="grid sm:grid-cols-2 gap-0">
@@ -930,7 +934,7 @@ window.openResDetail=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const 
       <div class="p-4 space-y-2">
         <div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full ig-grad"></span><div><div class="text-[12px] font-semibold">@${s.handle}</div><div class="text-[11px] text-slate-500">${s.name}</div></div></div>
         <div class="${past&&r.state!=='reserved'?'bg-slate-100 text-slate-600':'bg-slate-800 text-white'} rounded-lg px-2 py-1 text-[12px] tnum inline-block">${fmtJP(new Date(r.at).getTime())}</div>
-        <div>${pill}${r.state==='failed'?`<span class="text-[11px] text-red-600 ml-1">理由：${r.reason}</span>`:r.state==='missed'?`<span class="text-[11px] text-amber-600 ml-1">${r.reason}</span>`:''}</div>
+        <div>${pill}${r.state==='failed'?`<span class="text-[11px] text-red-600 ml-1">理由：${r.reason}</span>`:r.state==='missed'?`<span class="text-[11px] text-amber-600 ml-1">${r.reason}</span>`:r.state==='held'?`<span class="text-[11px] text-slate-400 ml-1">${r.reason}</span>`:''}</div>
         <div class="text-[12px] text-slate-500">👤 ${r.by}</div>
         <div class="text-[12px] text-slate-700 whitespace-pre-wrap leading-relaxed border-t border-slate-100 pt-2"><b>${s.handle}</b> ${(r.caption||'').replace(/</g,'&lt;')}</div>
       </div>
