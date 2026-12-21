@@ -1,6 +1,7 @@
 name: gifuya-insights
 # ぎふや福岡天神のInstagramインサイトを日次収集（アカウント別タブ インサイト日次_gifuyatenjin 等）。
 # アプリのレポートタブ（api=report&account=gifuyatenjin）がこのデータを表示する。
+run-name: gifuya-insights ${{ github.event.schedule || github.event.inputs.mode || 'manual' }}
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +15,10 @@ on:
     - cron: '50 8 * * *'    # 毎日 17:50 JST にも日次収集（当日分を夕方に反映）
     - cron: '20 * * * *'    # 毎時 heal（一時保存を永続へ昇格。三条は :15、ぎふやは :20 でずらす）
     - cron: '0 1 * * 1'     # 毎週月曜 10:00 JST に先週のまとめを通知
+# 多重起動防止：collect と heal が同時刻に走っても同一スプレッドシートへ同時書込みしない
+concurrency:
+  group: gifuya-insights
+  cancel-in-progress: false
 jobs:
   insights:
     runs-on: ubuntu-latest

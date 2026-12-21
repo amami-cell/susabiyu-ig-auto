@@ -4,6 +4,7 @@ name: initiate-insights
 #   - insights.py collect が インサイト日次_<店> / インサイト投稿_<店> タブへ蓄積（タブは自動作成）。
 #   - 読み取り＋シート書き込みのみ。本番Instagramへ出す処理は一切しない。
 #   - → initiate_monitor.yml がこのデータを読んで総合ページの実数値にする。
+run-name: initiate-insights ${{ github.event.schedule || github.event.inputs.mode || 'manual' }}
 on:
   workflow_dispatch:
     inputs:
