@@ -199,9 +199,16 @@ def read_daily(sh, suf):
     return fol, mon
 
 
+# 「予定を過ぎたのに未投稿」を“未投稿(missed)”として出す猶予。これより新しい過去枠だけ見せ、
+#   古い未投稿の山は溜めない。post_approved は窓外/大幅遅延時に枠を pending のまま残す＝
+#   過去かつ pending＝その枠は結局出ていない、をオーナーが確認できるようにする。
+_MISSED_GRACE = datetime.timedelta(hours=72)
+
+
 def read_ops(sh, suf):
-    """承認待ち_<店>（＝予約・投稿の実体）を読み、予約/投稿済み/失敗の運用アイテムを返す。
+    """承認待ち_<店>（＝予約・投稿の実体）を読み、予約/投稿済み/未投稿/失敗の運用アイテムを返す。
     我々の系は pending＝これから自動投稿される枠 / posted＝投稿済み / error＝失敗。
+    予定時刻を過ぎても pending のままの枠＝窓外/遅延でスキップ＝“未投稿(missed)”として直近分だけ出す。
     列: B予定日時 C スロット D パターン E プレビューURL F キャプション G 種別 H ステータス"""
     tab = "承認待ち" + (("_" + suf) if suf else "")
     try:
@@ -233,13 +240,16 @@ def read_ops(sh, suf):
             continue
         elif future:
             state = "reserved"            # pending/ok/approved の未来枠＝これから自動投稿
+        elif (now - t) <= _MISSED_GRACE:
+            state = "missed"              # 予定を過ぎても未投稿＝窓外/遅延でスキップ。確認できるよう出す
         else:
-            continue                      # 過去の未投稿（スキップ枠）は出さない
+            continue                      # それより古い未投稿枠は出さない（過去の山を溜めない）
         items.append({"id": dt.replace(" ", "_"), "at": t.isoformat(), "caption": cap,
                       "thumb": prev, "kind": kind, "state": state})
     posted = sorted([x for x in items if x["state"] == "posted"], key=lambda x: x["at"], reverse=True)[:30]
-    other = [x for x in items if x["state"] != "posted"]
-    return other + posted
+    missed = sorted([x for x in items if x["state"] == "missed"], key=lambda x: x["at"], reverse=True)[:40]
+    other = [x for x in items if x["state"] not in ("posted", "missed")]
+    return other + missed + posted
 
 
 def read_resv(sh):
@@ -270,6 +280,8 @@ def read_resv(sh):
             continue
         elif t > now:
             state = "reserved"
+        elif (now - t) <= _MISSED_GRACE:
+            state = "missed"              # 予約したが予定を過ぎても未投稿＝直近分だけ確認用に出す
         else:
             continue
         out.setdefault(acct, []).append({"id": "resv_" + str(g(0)), "at": t.isoformat(),
