@@ -204,8 +204,13 @@ def read_daily(sh, suf):
 #   過去かつ pending＝その枠は結局出ていない、をオーナーが確認できるようにする。
 _MISSED_GRACE = datetime.timedelta(hours=72)
 
+# 投稿保留（公開前）の店＝reservations.yml の POST_HOLD_ACCOUNTS と一致させる（唯一の定義）。
+#   これらは動画生成はするが自動投稿はしない（Instagram連携の確認後に開始）。過去枠が未投稿でも
+#   “失敗(missed/未投稿・時間切れ)”ではなく“公開前(held)”として出す＝総合ページで失敗に混ぜない。
+_POST_HOLD = {"komatsubara", "temmabashi", "kabukicho", "shinjuku"}
 
-def read_ops(sh, suf):
+
+def read_ops(sh, suf, held=False):
     """承認待ち_<店>（＝予約・投稿の実体）を読み、予約/投稿済み/未投稿/失敗の運用アイテムを返す。
     我々の系は pending＝これから自動投稿される枠 / posted＝投稿済み / error＝失敗。
     予定時刻を過ぎても pending のままの枠＝窓外/遅延でスキップ＝“未投稿(missed)”として直近分だけ出す。
@@ -241,15 +246,16 @@ def read_ops(sh, suf):
         elif future:
             state = "reserved"            # pending/ok/approved の未来枠＝これから自動投稿
         elif (now - t) <= _MISSED_GRACE:
-            state = "missed"              # 予定を過ぎても未投稿＝窓外/遅延でスキップ。確認できるよう出す
+            # 保留店（公開前）は未投稿でも“失敗”扱いにしない＝held。それ以外は従来どおり missed。
+            state = "held" if held else "missed"
         else:
             continue                      # それより古い未投稿枠は出さない（過去の山を溜めない）
         items.append({"id": dt.replace(" ", "_"), "at": t.isoformat(), "caption": cap,
                       "thumb": prev, "kind": kind, "state": state})
     posted = sorted([x for x in items if x["state"] == "posted"], key=lambda x: x["at"], reverse=True)[:30]
-    missed = sorted([x for x in items if x["state"] == "missed"], key=lambda x: x["at"], reverse=True)[:40]
-    other = [x for x in items if x["state"] not in ("posted", "missed")]
-    return other + missed + posted
+    late = sorted([x for x in items if x["state"] in ("missed", "held")], key=lambda x: x["at"], reverse=True)[:40]
+    other = [x for x in items if x["state"] not in ("posted", "missed", "held")]
+    return other + late + posted
 
 
 def read_resv(sh):
@@ -281,7 +287,8 @@ def read_resv(sh):
         elif t > now:
             state = "reserved"
         elif (now - t) <= _MISSED_GRACE:
-            state = "missed"              # 予約したが予定を過ぎても未投稿＝直近分だけ確認用に出す
+            # 保留店（公開前）は未投稿でも“失敗”扱いにしない＝held。それ以外は従来どおり missed。
+            state = "held" if acct in _POST_HOLD else "missed"
         else:
             continue
         out.setdefault(acct, []).append({"id": "resv_" + str(g(0)), "at": t.isoformat(),
@@ -710,7 +717,7 @@ _PROG_LPFILE = {"sanjo": "sanjo.html", "nagagutsu": "nagagutsu_lp.html",
                 "gold": "gold.html"}
 # 自動投稿の状態（reservations.yml の実装に対応）：live=日次自動投稿が稼働中／hold=生成はできるが投稿保留。
 _PROG_AUTOPOST_LIVE = {"sanjo", "karasuma", "gifuyatenjin", "nagagutsu", "goldporta"}
-_PROG_AUTOPOST_HOLD = {"komatsubara"}
+_PROG_AUTOPOST_HOLD = _POST_HOLD   # ＝reservations.yml POST_HOLD_ACCOUNTS（komatsubara/temmabashi/kabukicho/shinjuku）
 
 
 def _progress(sid_ui):
@@ -753,7 +760,7 @@ def main():
     for sid_ui, suf in STORE_MAP:
         posts, stories = read_posts(sh, suf)
         fol, mon = read_daily(sh, suf)
-        ops = read_ops(sh, suf) + RESV.get(suf, [])
+        ops = read_ops(sh, suf, held=(sid_ui in _POST_HOLD)) + RESV.get(suf, [])
         mf = [p for p in posts if p["at"][:7] == tm]
         ms = [p for p in stories if p["at"][:7] == tm]
         hist = {tm: {"n": len(mf), "sn": len(ms),
