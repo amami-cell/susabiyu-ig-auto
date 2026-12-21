@@ -12,7 +12,7 @@ pwa/initiate.html が読む pwa/initiate_monitor.json を出力する。
   pwa/initiate_monitor.json  … {stores:{<id>:{at,err,posts,stories,stat}}, bench:[...]}
   pwa/initiate_version.json  … {latest:<ISO>} … 画面の「更新監視」ポーリング用
 """
-import os, sys, json, base64, datetime
+import os, sys, json, base64, datetime, re
 import poster
 
 try:
@@ -458,6 +458,51 @@ def _feed_designs(sid_ui):
         return []
 
 
+_USED_IMG_RE = re.compile(r'(fd_[0-9A-Za-z_\-]+\.(?:jpg|jpeg|png|webp))', re.I)
+
+
+def _recent_used_designs(ops, posts):
+    """直近で“使った/予約した”フィード画像名(fd_*.jpg)の集合を返す。
+    ・ops（予約reserved＋投稿済みposted）のプレビューURL/キャプション
+    ・直近の実投稿posts のサムネ/キャプション
+    から fd_*.jpg を拾う。これを提案の画像割り当てで“後回し”にして、
+    「予約した分がまた翌週同じ画像・同じ内容で提案される」を防ぐ。"""
+    used = set()
+    for it in (ops or []):
+        if not isinstance(it, dict):
+            continue
+        for k in ("thumb", "photoName", "imgId", "caption"):
+            v = it.get(k)
+            if v:
+                for m in _USED_IMG_RE.findall(str(v)):
+                    used.add(m)
+    for p in (posts or [])[:60]:
+        if not isinstance(p, dict):
+            continue
+        for k in ("thumb", "caption"):
+            v = p.get(k)
+            if v:
+                for m in _USED_IMG_RE.findall(str(v)):
+                    used.add(m)
+    return used
+
+
+def _rotate_fresh(designs, used, offset):
+    """designs を「直近未使用(fresh)→直近使用(stale)」の順に並べ替え、
+    fresh の開始位置を offset（日替わり）でずらす。これで
+    ・直近使用した画像は後回し（使い切るまで出さない）
+    ・同じ枠に毎回同じ画像が当たらない（翌週も同じを防ぐ）
+    used が空でも offset ローテーションだけは効く（安全な既定動作）。"""
+    if not designs:
+        return designs
+    fresh = [d for d in designs if d.get("name") not in used]
+    stale = [d for d in designs if d.get("name") in used]
+    if fresh:
+        r = offset % len(fresh)
+        fresh = fresh[r:] + fresh[:r]
+    return fresh + stale
+
+
 def _rich_caption(suf, dish, tag, footer=""):
     """店別モジュールの caption_for(料理名) から“アプリ内と同じしっかりした本文”を作り、
     締め（店の雰囲気＋予約導線）＋タグを添えて1本の投稿案にする。失敗したら None。
@@ -484,7 +529,7 @@ def _rich_caption(suf, dish, tag, footer=""):
     return body + "\n\n" + close + "\n\n" + (dtags or tag)
 
 
-def build_proposals(sid_ui, suf, stats, posts):
+def build_proposals(sid_ui, suf, stats, posts, ops=None):
     """無料の文例エンジン：店別 phrases＋実数値から投稿の下書き案を作る（OKは確認のみ・予約しない）。
     店別 captions モジュール＋feed.json の料理がある店は、アプリ内フィードと同じ“しっかり書き込んだ
     本文”を日替わりの料理で巡回して出す（短い一言だけの薄い提案にしない）。"""
@@ -512,6 +557,12 @@ def build_proposals(sid_ui, suf, stats, posts):
                 _enkai = [x for x in _alldes if x.get("theme") == "宴会"]
                 _seki = [x for x in _alldes if x.get("theme") == "席"]
                 _designs = [x for x in _alldes if x.get("theme") not in ("宴会", "席")] or _alldes
+                # ★重複回避：直近で使った/予約した画像(fd_*.jpg)を後回しにし、開始位置を日替わりでずらす。
+                #   「予約した分がまた翌週同じ画像・同じ内容で提案される」のを防ぐ（used空でもローテーションは効く）。
+                _used = _recent_used_designs(ops, posts)
+                _rot = _now.toordinal()
+                _designs = _rotate_fresh(_designs, _used, _rot)
+                _seki = _rotate_fresh(_seki, _used, _rot)
                 _mon_now = store_voice._mon()
                 _di = 0; _si = 0
                 for _k, _it in enumerate(vitems):
@@ -583,18 +634,19 @@ def build_proposals(sid_ui, suf, stats, posts):
     count = 30
     feed_hour = slots[len(slots) // 2] if slots else 18   # 日次フィードの投稿時刻（店の中央スロット＝概ね18時）
     tag = _store_tags(sid_ui)
+    _off = now.toordinal()                       # ★重複回避：開始位置を日替わりでずらし“翌週も同じ”を防ぐ
     for i in range(count):
         at = now.replace(hour=feed_hour, minute=0, second=0, microsecond=0) + datetime.timedelta(days=i + 1)
         cap = None
         theme = None
         if has_rich:
-            dish = dishes[i % len(dishes)]      # 料理を日替わりで巡回（アプリ内と同じ品）
+            dish = dishes[(i + _off) % len(dishes)]   # 料理を日替わりで巡回（アプリ内と同じ品・開始位置は日替わり）
             cap = _rich_caption(suf, dish, tag)
             theme = dish
         if cap is None:                          # モジュール未整備の新店は従来の文例エンジン
             if not cats:
                 continue
-            cat = cats[i % len(cats)]
+            cat = cats[(i + _off) % len(cats)]
             p = r.choice(ph[cat])
             cap = p + "\n" + store_name + " でお待ちしています。\nご予約はプロフィールから。\n\n" + tag
             theme = _THEME_JP.get(cat, cat)
@@ -681,7 +733,7 @@ def main():
             _ds = None
         _ks = sorted(fol.keys())
         _fi = (fol[_ks[-1]] - fol[_ks[0]]) if len(_ks) >= 2 else None
-        proposals = build_proposals(sid_ui, suf, {"hLikes": _hl, "daysSince": _ds, "folInc": _fi}, posts)
+        proposals = build_proposals(sid_ui, suf, {"hLikes": _hl, "daysSince": _ds, "folInc": _fi}, posts, ops)
         stores[sid_ui] = {"at": nowiso, "err": "", "savedOk": True, "connected": True,
                           "posts": posts, "stories": stories, "ops": ops, "proposals": proposals,
                           "progress": _progress(sid_ui),
