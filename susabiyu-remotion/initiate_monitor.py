@@ -461,46 +461,61 @@ def _feed_designs(sid_ui):
 _USED_IMG_RE = re.compile(r'(fd_[0-9A-Za-z_\-]+\.(?:jpg|jpeg|png|webp))', re.I)
 
 
-def _recent_used_designs(ops, posts):
-    """直近で“使った/予約した”フィード画像名(fd_*.jpg)の集合を返す。
-    ・ops（予約reserved＋投稿済みposted）のプレビューURL/キャプション
-    ・直近の実投稿posts のサムネ/キャプション
-    から fd_*.jpg を拾う。これを提案の画像割り当てで“後回し”にして、
-    「予約した分がまた翌週同じ画像・同じ内容で提案される」を防ぐ。"""
-    used = set()
+def _recent_used(ops, posts):
+    """直近で“使った/予約した”ものを表す (画像名集合, キャプション本文リスト) を返す。
+    ・画像名(fd_*.jpg)：予約(reserved)アイテムの thumb は相対パス（例 gold/fd_xxx.jpg）が
+      残るのでここだけ fd 名が拾える。※投稿済み(posted)や実投稿posts の thumb は
+      レンダ後の preview/<ts>.jpg や IG CDN URL になり fd 名を含まない＝画像名では拾えない。
+    ・キャプション本文：予約・投稿済み・実投稿が持つ caption を集める。提案のリッチ本文は
+      caption_for(料理名) 由来なので、“料理名が直近caption本文に出ているか”で
+      「直近使った内容」を実効的に照合できる（画像名が消える投稿済み/実投稿もこれで効く）。
+    この2軸を _design_used() で OR 判定し、直近使用デザインを後回しにする。"""
+    imgs = set()
+    caps = []
     for it in (ops or []):
         if not isinstance(it, dict):
             continue
-        for k in ("thumb", "photoName", "imgId", "caption"):
-            v = it.get(k)
-            if v:
-                for m in _USED_IMG_RE.findall(str(v)):
-                    used.add(m)
+        for m in _USED_IMG_RE.findall(str(it.get("thumb") or "")):
+            imgs.add(m)
+        c = (it.get("caption") or "").strip()
+        if c:
+            caps.append(c)
     for p in (posts or [])[:60]:
         if not isinstance(p, dict):
             continue
-        for k in ("thumb", "caption"):
-            v = p.get(k)
-            if v:
-                for m in _USED_IMG_RE.findall(str(v)):
-                    used.add(m)
-    return used
+        c = (p.get("caption") or "").strip()
+        if c:
+            caps.append(c)
+    return imgs, caps
 
 
-def _rotate_fresh(designs, used, offset):
-    """designs を「直近未使用(fresh)→直近使用(stale)」の順に並べ替え、
-    fresh の開始位置を offset（日替わり）でずらす。これで
-    ・直近使用した画像は後回し（使い切るまで出さない）
-    ・同じ枠に毎回同じ画像が当たらない（翌週も同じを防ぐ）
-    used が空でも offset ローテーションだけは効く（安全な既定動作）。"""
+def _design_used(d, imgs, caps_blob):
+    """このデザインが直近使用済みか。画像名一致（予約分）か、料理名が直近caption本文に
+    含まれる（投稿済み/実投稿の内容一致）なら True。"""
+    nm = d.get("name") or ""
+    if nm and nm in imgs:
+        return True
+    dish = (d.get("dish") or "").strip()
+    if dish and len(dish) >= 2 and caps_blob and dish in caps_blob:
+        return True
+    return False
+
+
+def _rotate_fresh(designs, imgs, caps_blob, offset):
+    """designs を「直近未使用(fresh)→直近使用(stale)」の順に並べ替え、開始位置を
+    offset（日替わり toordinal）でずらす。
+    ・直近使用（画像名 or 料理名一致）は後回し＝使い切るまで出さない。
+    ・同じ枠に毎回同じ画像が当たらない（翌週も同じを防ぐ）。
+    ・全部 used でも stale 側を回転させる＝index0固定への退行を防ぐ（監査指摘の修正）。
+    ・used が空でも offset 回転は効く（安全な既定動作）。"""
     if not designs:
         return designs
-    fresh = [d for d in designs if d.get("name") not in used]
-    stale = [d for d in designs if d.get("name") in used]
-    if fresh:
-        r = offset % len(fresh)
-        fresh = fresh[r:] + fresh[:r]
-    return fresh + stale
+    fresh = [d for d in designs if not _design_used(d, imgs, caps_blob)]
+    stale = [d for d in designs if _design_used(d, imgs, caps_blob)]
+    base = fresh if fresh else stale      # 全部usedなら stale を回転対象に
+    r = offset % len(base)
+    base = base[r:] + base[:r]
+    return base + stale if fresh else base
 
 
 def _rich_caption(suf, dish, tag, footer=""):
@@ -557,12 +572,19 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None):
                 _enkai = [x for x in _alldes if x.get("theme") == "宴会"]
                 _seki = [x for x in _alldes if x.get("theme") == "席"]
                 _designs = [x for x in _alldes if x.get("theme") not in ("宴会", "席")] or _alldes
-                # ★重複回避：直近で使った/予約した画像(fd_*.jpg)を後回しにし、開始位置を日替わりでずらす。
+                # ★重複回避：直近で使った/予約した画像(fd名)・内容(料理名)を後回しにし、開始位置を日替わりでずらす。
                 #   「予約した分がまた翌週同じ画像・同じ内容で提案される」のを防ぐ（used空でもローテーションは効く）。
-                _used = _recent_used_designs(ops, posts)
+                _imgs, _caps = _recent_used(ops, posts)
+                _capblob = "\n".join(_caps)
                 _rot = _now.toordinal()
-                _designs = _rotate_fresh(_designs, _used, _rot)
-                _seki = _rotate_fresh(_seki, _used, _rot)
+                _designs = _rotate_fresh(_designs, _imgs, _capblob, _rot)
+                _seki = _rotate_fresh(_seki, _imgs, _capblob, _rot)
+                # 調べやすさ：fresh/used が効いているかをログで確認できるようにする
+                #   （「また同じ画像」調査時にコード再読せず判別可能）。
+                _nfresh = sum(1 for d in _designs if not _design_used(d, _imgs, _capblob))
+                print("[MON] %-12s 提案① rot=%d 料理%d(fresh%d) 席%d usedImg=%d usedCap=%d" % (
+                    (suf or "三条"), _rot % max(1, len(_designs)), len(_designs), _nfresh,
+                    len(_seki), len(_imgs), len(_caps)))
                 _mon_now = store_voice._mon()
                 _di = 0; _si = 0
                 for _k, _it in enumerate(vitems):
@@ -610,8 +632,9 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None):
                     elif not _it.get("thumb") and _thumbs:
                         _it["thumb"] = _thumbs[_k % len(_thumbs)]
                 return vitems
-    except Exception:
-        pass
+    except Exception as _e:
+        # 声プロファイル経路が落ちたら②へフォールバックするが、無言だと気づけないのでログを残す。
+        print("[MON] %-12s 提案①失敗→②へ: %s" % ((suf or "三条"), str(_e)[:120]))
     # ② 声プロファイルが無い店は従来の文例エンジン（phrases／店別caption）で薄くならない下書きを作る。
     if not cats and not has_rich:
         return []
@@ -634,19 +657,21 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None):
     count = 30
     feed_hour = slots[len(slots) // 2] if slots else 18   # 日次フィードの投稿時刻（店の中央スロット＝概ね18時）
     tag = _store_tags(sid_ui)
-    _off = now.toordinal()                       # ★重複回避：開始位置を日替わりでずらし“翌週も同じ”を防ぐ
+    _rot = now.toordinal()                       # ★重複回避：開始位置を日替わりでずらし“翌週も同じ”を防ぐ（①と同じ _rot）
+    print("[MON] %-12s 提案② rot=%d 料理%d cats%d" % (
+        (suf or "三条"), _rot % max(1, len(dishes) or len(cats) or 1), len(dishes), len(cats)))
     for i in range(count):
         at = now.replace(hour=feed_hour, minute=0, second=0, microsecond=0) + datetime.timedelta(days=i + 1)
         cap = None
         theme = None
         if has_rich:
-            dish = dishes[(i + _off) % len(dishes)]   # 料理を日替わりで巡回（アプリ内と同じ品・開始位置は日替わり）
+            dish = dishes[(i + _rot) % len(dishes)]   # 料理を日替わりで巡回（アプリ内と同じ品・開始位置は日替わり）
             cap = _rich_caption(suf, dish, tag)
             theme = dish
         if cap is None:                          # モジュール未整備の新店は従来の文例エンジン
             if not cats:
                 continue
-            cat = cats[(i + _off) % len(cats)]
+            cat = cats[(i + _rot) % len(cats)]
             p = r.choice(ph[cat])
             cap = p + "\n" + store_name + " でお待ちしています。\nご予約はプロフィールから。\n\n" + tag
             theme = _THEME_JP.get(cat, cat)
