@@ -90,7 +90,7 @@ export const TaishuTanzaku: React.FC<{ storeName?: string; handle?: string; regi
       <div style={{ position: "absolute", top: 84, left: 0, width: "100%", textAlign: "center", opacity: titleO }}>
         <div style={{ display: "inline-block", background: "linear-gradient(180deg,#efe3c8,#e0cda4)", border: "4px solid #3a2412",
           borderRadius: 8, padding: "14px 60px", transform: "rotate(-1deg) scale(" + titleS + ")", boxShadow: "0 10px 26px rgba(0,0,0,0.5)" }}>
-          <span style={{ color: "#3a2412", fontFamily: fude, fontSize: 58, letterSpacing: 8 }}>本日のおしながき</span>
+          <span style={{ color: "#3a2412", fontFamily: fude, fontSize: 58, letterSpacing: 8 }}>本日のおすすめ</span>
         </div>
       </div>
       {/* 旨の赤ハンコがドン */}
