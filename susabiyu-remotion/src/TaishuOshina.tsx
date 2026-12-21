@@ -39,7 +39,7 @@ const TitleBar: React.FC = () => {
   const sealO = f >= 18 ? 1 : 0;
   return (
     <div style={{ position: "absolute", top: 100, left: 0, width: "100%", textAlign: "center", opacity: o }}>
-      <span style={{ color: SUMI, fontFamily: fude, fontSize: 84, letterSpacing: 8 }}>本日のおしながき</span>
+      <span style={{ color: SUMI, fontFamily: fude, fontSize: 84, letterSpacing: 8 }}>本日のおすすめ</span>
       <div style={{ position: "absolute", top: -16, right: 80, transform: "rotate(9deg) scale(" + sealS + ")", opacity: sealO }}>
         <div style={{ width: 112, height: 112, borderRadius: "50%", border: "7px solid " + AKA, background: "rgba(250,242,226,0.9)",
           display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 8px 20px rgba(90,35,5,0.35)" }}>

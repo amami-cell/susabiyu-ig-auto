@@ -104,6 +104,11 @@ def short_side(f):
 # 店舗別の非料理カテゴリ/ファイル除外（例: ロゴ/外観/内観/ランチ/集合/音楽）。GENRE_EXCLUDE_CATS で部分一致指定。
 # 未設定なら無効＝三条は従来どおり。ぎふやは stores.py が設定する。
 _EXCL = [s.strip() for s in os.environ.get("GENRE_EXCLUDE_CATS", "").split(",") if s.strip()]
+# ファイル名だけに効く除外（フォルダ名には効かせない）。GENRE_EXCLUDE_FILES でカンマ区切り部分一致。
+#   例：こまつ原の「ランチ・コース」フォルダ（＝昼メニュー）に混在するコース写真(○○コース.jpg)を、
+#       フォルダ自体は残したままファイル名だけで外す。_EXCL(GENRE_EXCLUDE_CATS)はフォルダ名にも
+#       部分一致するため「コース」を入れると "ランチ・コース" ごと消える＝ファイル名専用のこちらを使う。
+_EXCL_FILE = [s.strip() for s in os.environ.get("GENRE_EXCLUDE_FILES", "").split(",") if s.strip()]
 # フラット構造フラグ：写真がフォルダ直下にバラ置き＋一部サブフォルダ、という店舗（ぎふや等）向け。
 # 再帰的に画像を集め、除外フォルダ/ファイルを飛ばす（gifuya_photos と同じ考え方）。
 _FLAT = os.environ.get("GENRE_FOOD_FLAT") == "1"
@@ -122,6 +127,11 @@ def _excluded(name):
     return bool(_EXCL) and any(x in str(name or "") for x in _EXCL)
 
 
+def _excluded_file(name):
+    # ファイル名（葉）だけに部分一致。フォルダ名には呼ばない＝カテゴリは残す。
+    return bool(_EXCL_FILE) and any(x in str(name or "") for x in _EXCL_FILE)
+
+
 def _walk_images(fid, folder_name="", depth=0):
     """(画像, 直上フォルダ名) を再帰収集。除外フォルダは辿らない。"""
     out = []
@@ -133,6 +143,8 @@ def _walk_images(fid, folder_name="", depth=0):
             if depth < 3:
                 out += _walk_images(f["id"], nm, depth + 1)
         elif f["mimeType"].startswith("image/") and short_side(f) >= MIN_SIDE:
+            if _excluded_file(nm):     # ファイル名だけで除外（例：ランチ・コースフォルダ内の「○○コース.jpg」）
+                continue
             out.append((f, folder_name))
     return out
 

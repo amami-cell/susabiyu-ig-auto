@@ -307,6 +307,11 @@ STORES = {
         #    チキンカツ・小鉢定食どぶ漬けチーズチキンカツ・チョリカツ のみに一致）。
         "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "ドリンク", "飲み",
                          "どぶ漬け", "チョリカツ", "串カツ"],
+        # 「ランチ・コース」フォルダ＝昼メニュー（うどん/定食/カレー等）。ここに混在するコース写真
+        #   （てっちりコース/スタンダードコース/豚鍋コース/牛タン鍋コース/名物料理コース）を
+        #   ファイル名だけで外し、昼枠ストーリーを“全てランチ”にする（フォルダ名は "ランチ・コース" の
+        #   ため exclude_cats に「コース」を入れると丸ごと消える＝ファイル名専用の exclude_files を使う）。
+        "exclude_files": ["コース"],
         "food_flat": True,                # 「画像」直下は 小松原フード→カテゴリ のネスト＝再帰収集
         "phrases_file": "phrases_komatsubara.json",
         "fallback_phrase": "昼サケ、夜メシ。梅田・こまつ原で。",
@@ -749,6 +754,11 @@ def apply_fetch_env(store):
         excl = store.get("exclude_cats")
         if excl:
             os.environ["GENRE_EXCLUDE_CATS"] = ",".join(excl)
+        # ファイル名だけで外す除外（フォルダ名には効かせない）。こまつ原の「ランチ・コース」フォルダ
+        #   （＝昼メニュー）に混在するコース写真(○○コース.jpg)を、フォルダを残したまま外す用。
+        exf = store.get("exclude_files")
+        if exf:
+            os.environ["GENRE_EXCLUDE_FILES"] = ",".join(exf)
         if store.get("food_flat"):
             os.environ["GENRE_FOOD_FLAT"] = "1"
         if store.get("story_logo_scale"):
