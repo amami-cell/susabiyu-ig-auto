@@ -223,7 +223,7 @@ jobs:
           # ★投稿HOLD（最終確認待ち）★：トークンは入っている＝DM監視は動くが、オーナーの
           # 最終確認が済むまで“実投稿だけ”止めたい店をスペース区切りで列挙する。
           # 再開するにはこの値から店アカウントを外す（空＝通常運用）。
-          POST_HOLD_ACCOUNTS: "komatsubara temmabashi kabukicho shinjuku"
+          POST_HOLD_ACCOUNTS: "temmabashi kabukicho shinjuku"
         run: |
           # 店舗ごとに本日の全枠を順に試す（slots は stores.py 準拠：ぎふや11/17/20・ナガグツ12/18/20・GOLD11/18/20・こまつ原11/18/20）。
           # こまつ原はトークン未設定/承認待ちゼロのうちは post_approved が安全にskip（本番反映はオープン後）。
