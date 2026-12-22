@@ -4,7 +4,11 @@ name: susabiyu-reservations
 # 実投稿は Variables の RESV_LIVE=1 のときだけ。未設定＝DRY-RUN（ログのみ・投稿しない）。
 on:
   schedule:
-    - cron: "*/5 * * * *"   # 5分ごと。予約時刻から最大5分前後で投稿（※GitHub側のスケジュール遅延は残る）
+    # 投稿窓(10-22時JST)だけを5分おきにポーリング。UTC 0-13 = JST 9:00〜22:55。
+    #   ・窓内の5分密度は従来どおり維持＝遅延に強い（枠は窓内で最初に回った実行が1回だけ投稿）。
+    #   ・開始境界に1時間マージン(JST9〜)＝GitHubの発火遅延でも最初の枠(JST10)を取りこぼさない。
+    #   ・深夜(JST23〜翌8)は空回しを止める。post_*側の窓ガードで元々夜間は投稿しないため挙動は不変。
+    - cron: "*/5 0-13 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -155,9 +159,13 @@ jobs:
           POST_SCHED_GUARD: "1"
           POST_MAX_LATE_MIN: "600"
         run: |
-          # 本日の全枠(11/18/20時JST)を順に試す。JST日付で枠を作る。
+          # 本日の全枠を順に試す。枠は stores.py を唯一の正として生成（祝日/平日を自動判定）。
+          # 生成に失敗/空のときは従来の固定値(11/18/20)へ安全にフォールバック＝投稿を絶対に止めない。
           D=$(TZ=Asia/Tokyo date +%F)
-          for HH in 11 18 20; do
+          SLOTS="$(python gen_slots.py --hours karasuma || true)"
+          [ -z "$SLOTS" ] && { echo "::warning::[SLOTS] karasuma の枠生成に失敗→固定フォールバック(11 18 20)"; SLOTS="11 18 20"; }
+          echo "karasuma 本日の枠: $SLOTS"
+          for HH in $SLOTS; do
             DT="$D ${HH}:00"
             echo "=== 枠を試行: $DT ==="
             python post_approved.py creds.json "$DT" || true
@@ -225,10 +233,19 @@ jobs:
           # 再開するにはこの値から店アカウントを外す（空＝通常運用）。
           POST_HOLD_ACCOUNTS: "temmabashi kabukicho shinjuku"
         run: |
-          # 店舗ごとに本日の全枠を順に試す（slots は stores.py 準拠：ぎふや11/17/20・ナガグツ12/18/20・GOLD11/18/20・こまつ原11/18/20）。
-          # こまつ原はトークン未設定/承認待ちゼロのうちは post_approved が安全にskip（本番反映はオープン後）。
+          # ★スロットの単一ソース化★：従来は各店slotsをここに固定値で二重管理し、stores.pyと食い違う恐れがあった。
+          # stores.py を唯一の正とし、対象店の“本日”のスロット（祝日/平日を自動判定）を生成する。
+          # 生成に失敗/空になった場合は従来どおりの固定値へ安全にフォールバック＝自動投稿を絶対に止めない。
           D=$(TZ=Asia/Tokyo date +%F)
-          for ENTRY in "gifuyatenjin:11 17 20" "nagagutsu:12 18 20" "goldporta:11 18 20" "komatsubara:11 18 20" "temmabashi:11 18 20" "kabukicho:11 18 20" "shinjuku:11 18 20"; do
+          # stores.py を唯一の正にして“本日のスロット”を生成（祝日/平日を自動判定）。gen_slots.py が生成本体。
+          GEN="$(python gen_slots.py || true)"
+          if [ -z "$GEN" ]; then
+            echo "::warning::[SLOTS] stores.py からのスロット生成に失敗→固定フォールバックを使用"
+            GEN=$'gifuyatenjin:11 17 20\nnagagutsu:12 18 20\ngoldporta:11 18 20\nkomatsubara:11 18 20\ntemmabashi:11 18 20\nkabukicho:11 18 20\nshinjuku:11 18 20'
+          fi
+          echo "本日のスロット（stores.py由来 / holiday自動判定）:"; printf '%s\n' "$GEN"
+          while IFS= read -r ENTRY; do
+            [ -z "$ENTRY" ] && continue
             export STORE_ACCOUNT="${ENTRY%%:*}"
             SLOTS="${ENTRY##*:}"
             echo "########## 店舗: $STORE_ACCOUNT ##########"
@@ -259,4 +276,4 @@ jobs:
               # 1店の失敗が他店に波及しないよう各呼び出しは独立（|| true）。既存店の投稿は必ず続行する。
               python post_approved.py creds.json "$DT" || true
             done
-          done
+          done <<< "$GEN"

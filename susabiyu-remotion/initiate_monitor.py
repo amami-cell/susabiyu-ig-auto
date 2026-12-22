@@ -744,34 +744,27 @@ def _progress(sid_ui):
 
 
 def _check_slot_drift():
-    """投稿スロット時刻は reservations.yml(other_slots ループ) と stores.py の2箇所に手書きされている。
-    将来どちらかだけ変更すると「ズレた時刻で投稿／取りこぼし」を招くため、食い違いを monitor ログに
-    大きく警告して気づけるようにする（単一ソース化の代わりの、投稿経路に触れない安全な drift 検知）。"""
+    """投稿スロット時刻は gen_slots.py 経由で stores.py を唯一の正として生成する（単一ソース化済み）。
+    ここでは退行監視だけ行う：①reservations.yml が再び slots を固定値で手書きしていないか
+    （＝単一ソースが壊れていないか）、②gen_slots が stores.py 準拠の枠を正しく生成できるか。
+    どちらも投稿経路には触れない読み取りだけの検査で、異常があれば monitor ログに警告する。"""
     import re
     try:
-        import stores as _stores
         wf = os.path.join(_HERE, "..", ".github", "workflows", "reservations.yml")
         txt = open(wf, encoding="utf-8").read()
-        m = re.search(r"for ENTRY in (.*?); do", txt, re.S)
-        if not m:
-            print("[SLOTS DRIFT] reservations.yml の other_slots ループが見つからず検査スキップ")
-            return
-        entries = re.findall(r'"([a-z0-9_]+):([0-9 ]+)"', m.group(1))
-        by_acct = {v.get("account"): v for v in _stores.STORES.values()
-                   if isinstance(v, dict) and v.get("account")}
-        drift = 0
-        for acct, hrs in entries:
-            want = [int(x) for x in hrs.split()]
-            st = by_acct.get(acct)
-            if not st:
-                print("[SLOTS DRIFT] reservations.yml に %s があるが stores.py に無い" % acct); drift += 1; continue
-            for key in ("slots_weekday", "slots_holiday"):
-                sl = st.get(key)
-                if sl and list(sl) != want:
-                    print("[SLOTS DRIFT] %s: reservations.yml=%s ≠ stores.py %s=%s（どちらかの更新漏れ）"
-                          % (acct, want, key, list(sl))); drift += 1
-        print("[SLOTS] reservations.yml×stores.py 一致検査: %s（対象%d店）"
-              % ("OK" if not drift else "DRIFT %d件！要確認" % drift, len(entries)))
+        # ① 退行検知：昔の固定ENTRY列（"gifuyatenjin:11 17 20" …）が復活していたら単一ソースが壊れている。
+        if re.search(r'for ENTRY in\s+"[a-z0-9_]+:[0-9 ]+"', txt):
+            print("[SLOTS DRIFT] reservations.yml に slots の固定値手書きが復活＝単一ソース化が壊れています。gen_slots.py に戻してください")
+        elif "gen_slots.py" not in txt:
+            print("[SLOTS DRIFT] reservations.yml が gen_slots.py を参照していません＝slots の生成元が不明。要確認")
+        # ② gen_slots が stores.py 準拠の枠を生成できるかの健全性チェック。
+        import gen_slots
+        lines = gen_slots.build_lines()
+        if not lines:
+            print("[SLOTS DRIFT] gen_slots.py が空を返しました＝本番ではフォールバック固定値に落ちます。要確認")
+        else:
+            print("[SLOTS] 単一ソース化OK（gen_slots.py×stores.py）：%d店 / 本日の枠 %s"
+                  % (len(lines), ", ".join(lines)))
     except Exception as e:
         print("[SLOTS DRIFT] 検査スキップ: %s" % str(e)[:120])
 
