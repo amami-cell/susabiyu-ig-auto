@@ -670,6 +670,27 @@ def _season_label(now):
 _SEASON_KW = ("宴会", "忘年", "新年", "歓送", "歓迎", "席", "個室", "予約", "コース", "貸切", "パーティ")
 
 
+def _cap_hashtags(cap, limit=5):
+    """キャプションのハッシュタグを先頭 limit 個に揃える（CLAUDE.md：1投稿5個まで）。
+    本文はそのまま、6個目以降の #タグ だけ落とす。提案キャプションは承認後そのまま投稿本文に
+    なるため、ここで担保すると実投稿のタグ過多も防げる。"""
+    if not cap:
+        return cap
+    tags = re.findall(r"#\S+", cap)
+    if len(tags) <= limit:
+        return cap
+    seen = [0]
+
+    def _repl(m):
+        seen[0] += 1
+        return m.group(0) if seen[0] <= limit else ""
+    out = re.sub(r"#\S+", _repl, cap)
+    out = re.sub(r"[ \t]{2,}", " ", out)      # タグ削除後の連続スペースを詰める
+    out = re.sub(r"[ \t]+\n", "\n", out)       # 行末スペース
+    out = re.sub(r"\n{3,}", "\n\n", out).rstrip()
+    return out
+
+
 def _tag_reco(items, ins, now=None):
     """提案アイテムの質を高めるメタ情報を付与（追加フィールドのみ・既存caption/whyは壊さない）。
     ・reco/recoWhy：成果の良い曜日に当たる提案（曜日×時間帯）
@@ -682,6 +703,9 @@ def _tag_reco(items, ins, now=None):
         try:
             if it.get("kind") != "post":
                 continue
+            # ⓪ ハッシュタグ5個ルールの担保（提案＝実投稿本文。過多を必ず5個に揃える）
+            if it.get("caption"):
+                it["caption"] = _cap_hashtags(it["caption"], 5)
             # ① 狙い目（曜日）＋時間帯
             if ins and ins.get("ok") and _jst_dow(it.get("at", "")) == ins["dow"]:
                 it["reco"] = True
