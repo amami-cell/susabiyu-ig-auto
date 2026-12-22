@@ -460,6 +460,47 @@ function hourPanel(rows,days,opts){ days=days||56; opts=opts||{}; const sym=opts
 }
 
 /* ====== 総合ページ：今週の投稿達成率（月〜日・自動投稿の経過枠） ====== */
+/* ====== 総合ページ：投稿システムの稼働監視（テーマD） ======
+   サーバ算出の MON.health（心拍・今日の消化・深夜投稿・タグ超過）を1枚で可視化。
+   「出ていない/夜中に出た/5個超」のサイレント障害を、個別タブを開かずに気づけるようにする。 */
+function systemHealthPanel(){
+  const H=(typeof MON!=='undefined'&&MON&&MON.health)?MON.health:null;
+  if(!H) return '';
+  const agoTxt=(m)=>{ if(m==null) return '—'; if(m<60) return m+'分前'; const h=Math.floor(m/60); return h+'時間'+(m%60?(m%60+'分'):'')+'前'; };
+  const win=(H.window&&H.window.length===2)?(H.window[0]+'〜'+H.window[1]+'時'):'10〜22時';
+  const dn=(H.deepNight&&H.deepNight.length===2)?(H.deepNight[0]+'〜'+H.deepNight[1]+'時'):'23〜7時';
+  // 心拍：窓内で長時間（>200分）投稿が無く、かつ今日の未消化枠がある＝パイプライン停止の疑い。
+  const stalled = H.inWindow && (H.lastPostAgoMin==null || H.lastPostAgoMin>200) && (H.pendingDueToday>0);
+  const night=(H.nightPosts&&H.nightPosts.n)||0, tagover=(H.tagOver&&H.tagOver.n)||0;
+  const pend=H.pendingDueToday||0;
+  const level = stalled ? 'red' : ((pend>0||night>0||tagover>0||(H.missedStores||0)>=3) ? 'amber' : 'ok');
+  const frame = level==='red'?'border-red-300 bg-red-50':level==='amber'?'border-amber-300 bg-amber-50':'border-emerald-200 bg-emerald-50';
+  const dot = level==='red'?'bg-red-500':level==='amber'?'bg-amber-400':'bg-emerald-500';
+  const head = level==='red'?'投稿システム：要確認（長時間投稿なし）':level==='amber'?'投稿システム：おおむね稼働（確認あり）':'投稿システム：正常に稼働中';
+  const chip=(txt,cls)=>`<span class="text-[11px] font-semibold ${cls} rounded-full px-2 py-0.5">${txt}</span>`;
+  const heart = H.inWindow
+    ? chip('心拍 '+agoTxt(H.lastPostAgoMin)+(H.lastPostStore?('・'+storeName(H.lastPostStore)):''), stalled?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-700')
+    : chip('いまは投稿時間外（'+win+'）', 'bg-slate-100 text-slate-500');
+  const todayChip = chip('今日 '+(H.postedToday||0)+'/'+(H.dueToday||0)+' 投稿'+(pend>0?('・未消化'+pend):''), pend>0?'bg-amber-100 text-amber-700':'bg-emerald-100 text-emerald-700');
+  const liveChip = chip('自動投稿 '+(H.liveStores||0)+'店', 'bg-slate-100 text-slate-500');
+  const smp=(arr)=>arr.map(x=>storeName(x.store)+' '+fmtJP(+new Date(x.at)).replace(/^.*?\s/,'')).slice(0,3).join('／');
+  let notes='';
+  if(night>0) notes+=`<div class="text-[11px] text-amber-700 mt-1">🌙 深夜（${dn}）に出た投稿 <b>${night}</b> 件：${smp(H.nightPosts.sample||[])}${night>3?' ほか':''}<span class="text-slate-400">（自動投稿なら設定を確認／手動投稿なら問題ありません）</span></div>`;
+  if(tagover>0) notes+=`<div class="text-[11px] text-amber-700 mt-1"># ハッシュタグ5個超の投稿 <b>${tagover}</b> 件：${(H.tagOver.sample||[]).map(x=>storeName(x.store)+'('+x.tags+'個)').slice(0,3).join('／')}<span class="text-slate-400">（1投稿5個までが目安）</span></div>`;
+  if(stalled) notes+=`<div class="text-[11px] text-red-700 mt-1">⚠ 投稿時間内なのに長時間 自動投稿が記録されていません。GitHub Actions（reservations）の稼働をご確認ください。</div>`;
+  else if(pend>0) notes+=`<div class="text-[11px] text-amber-700 mt-1">予定時刻を過ぎて未消化の枠が ${pend} 本あります（まもなく次の巡回で投稿される場合があります）。<button onclick="POSTS_UI.tab='missed';location.hash='#sns/posts'" class="underline font-semibold">未投稿を見る</button></div>`;
+  return `<div class="border ${frame} rounded-xl p-3 mt-3">
+     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+       <span class="w-2 h-2 rounded-full ${dot} inline-block"></span>
+       <span class="font-bold text-[13px] text-slate-700">${head}</span>
+       <div class="flex-1"></div>
+       ${heart}${todayChip}${liveChip}
+     </div>
+     ${notes}
+     <div class="text-[10px] text-slate-400 mt-1">自動投稿は ${win} JST の中だけ・深夜は出しません。心拍＝全店で最後に自動投稿できた時刻。直近14日の実投稿を監査しています。</div>
+   </div>`;
+}
+
 function weekAchievePanel(){
   if(!(typeof RES!=='undefined'&&RES)) return '';
   const inSet=new Set(STORE_MASTER.filter(inDept).map(s=>s.id));
@@ -632,6 +673,8 @@ function renderSummary(){
        ${kpi('14日 本数', n14, '＋ST'+sn14)}
        ${kpi('フォロワー増(28日)', (folIncSum>=0?'+':'')+folIncSum,'')}
      </div>
+
+     ${systemHealthPanel()}
 
      ${todayStatusPanel()}
 
