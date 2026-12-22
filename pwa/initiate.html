@@ -428,6 +428,53 @@ function dowPanel(rows,opts){ opts=opts||{}; const days=opts.days||56; const dd=
    </div>`;
 }
 
+/* ====== 時間帯別の反応（成果タブ）：朝/昼/夕/夜/深夜の平均♥ ====== */
+function hourReaction(rows,days){ const since=Date.now()-days*864e5; const bands=[{l:'朝',r:[6,10]},{l:'昼',r:[11,14]},{l:'夕',r:[15,18]},{l:'夜',r:[19,23]},{l:'深夜',r:[0,5]}];
+  const acc=bands.map(b=>({l:b.l,r:b.r,n:0,likes:0}));
+  (rows||[]).forEach(r=>{ (r.posts||[]).forEach(p=>{ const t=+new Date(p.at); if(t>=since){ const h=jstDate(t).getUTCHours(); const bi=acc.findIndex(b=>h>=b.r[0]&&h<=b.r[1]); if(bi>=0){ acc[bi].n++; acc[bi].likes+=(p.likes||0); } } }); });
+  return acc.map(b=>({l:b.l,n:b.n,avg:b.n?b.likes/b.n:0})); }
+function hourPanel(rows,days){ days=days||56; const dd=hourReaction(rows,days); const maxAvg=Math.max(1,...dd.map(x=>x.avg)); const anyN=dd.some(x=>x.n);
+  let best=-1,bv=-1; dd.forEach((x,i)=>{ if(x.n&&x.avg>bv){ bv=x.avg; best=i; } });
+  const bars=dd.map((x,i)=>{ const h=x.n?Math.max(3,Math.round(x.avg/maxAvg*46)):2; const isBest=i===best;
+    return `<div class="flex-1 flex flex-col items-center justify-end gap-1" title="${x.l}：投稿${x.n}本・平均♥${x.avg.toFixed(1)}"><div class="text-[10px] tnum ${isBest?'text-rose-600 font-bold':'text-slate-400'}">${x.n?x.avg.toFixed(0):''}</div><div class="w-full max-w-[28px] ${isBest?'bg-rose-500':'bg-indigo-300'} rounded-t" style="height:${h}px"></div><div class="text-[10px] text-slate-500 font-semibold">${x.l}</div></div>`; }).join('');
+  const note=best>=0?`いちばん伸びる時間帯：<b class="text-rose-600">${dd[best].l}</b>（平均♥${dd[best].avg.toFixed(1)}）。投稿が少ない帯は参考値です。`:'まだ投稿が少なく、時間帯の傾向は出せていません。';
+  return `<div class="bg-white border border-slate-200 rounded-xl p-3">
+     <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="font-bold text-[13px] text-slate-700">時間帯別の反応</span><span class="text-[11px] text-slate-400">直近${days}日・1本あたり平均♥（朝6-10/昼11-14/夕15-18/夜19-23/深夜0-5）</span></div>
+     <div class="flex items-end gap-2 h-[72px]">${anyN?bars:'<div class="text-[12px] text-slate-400">データなし</div>'}</div>
+     <div class="text-[11px] text-slate-500 mt-1">${note}</div>
+   </div>`;
+}
+
+/* ====== 総合ページ：今週の投稿達成率（月〜日・自動投稿の経過枠） ====== */
+function weekAchievePanel(){
+  if(!(typeof RES!=='undefined'&&RES)) return '';
+  const inSet=new Set(STORE_MASTER.filter(inDept).map(s=>s.id));
+  const nowJ=jstDate(Date.now()); const dow=(nowJ.getUTCDay()+6)%7; // 月=0
+  const weekStart=Date.UTC(nowJ.getUTCFullYear(),nowJ.getUTCMonth(),nowJ.getUTCDate()-dow)-JST_OFF;
+  const weekEnd=weekStart+7*864e5; const now=Date.now();
+  let posted=0,missed=0,failed=0,heldP=0,future=0;
+  RES.filter(r=>inSet.has(r.storeId)).forEach(r=>{ const t=+new Date(r.at); if(t>=weekStart&&t<weekEnd){
+    if(r.state==='posted')posted++; else if(r.state==='missed')missed++; else if(r.state==='failed')failed++; else if(r.state==='held')heldP++; else if(r.state==='reserved')future++; } });
+  const due=posted+missed+failed; const rate=due?Math.round(posted/due*100):100;
+  const ws=jstDate(weekStart), we=jstDate(weekStart+6*864e5);
+  const span=`${ws.getUTCMonth()+1}/${ws.getUTCDate()}(月)〜${we.getUTCMonth()+1}/${we.getUTCDate()}(日)`;
+  const barCol=rate>=90?'bg-emerald-500':rate>=70?'bg-amber-400':'bg-red-500';
+  const stat=(n,l,cls)=>`<span class="text-[11px] font-semibold ${cls}">${l} <b class="tnum">${n}</b></span>`;
+  return `<div class="bg-white border ${(missed+failed)?'border-amber-300':'border-slate-200'} rounded-xl p-3 mt-3">
+     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+       <span class="font-bold text-[13px] text-slate-700">今週の投稿達成率</span>
+       <span class="text-[11px] text-slate-400 tnum">${span}</span>
+       <div class="flex-1"></div>
+       ${stat(posted,'投稿済','text-emerald-600')}${stat(missed,'未投稿','text-amber-600')}${failed?stat(failed,'失敗','text-red-600'):''}${future?stat(future,'これから','text-sky-600'):''}${heldP?stat(heldP,'保留','text-slate-400'):''}
+     </div>
+     <div class="flex items-center gap-2">
+       <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden"><span class="block h-full ${barCol}" style="width:${rate}%"></span></div>
+       <span class="text-[13px] font-extrabold tnum ${rate>=90?'text-emerald-600':rate>=70?'text-amber-600':'text-red-600'}">${rate}%</span>
+     </div>
+     <div class="text-[11px] text-slate-500 mt-1">経過した自動投稿枠 ${due} 本のうち ${posted} 本が投稿済み（未投稿/失敗は要対応。これからの枠と保留は分母に含めません）。</div>
+   </div>`;
+}
+
 /* ====== 総合ページ：今日の投稿状況パネル ====== */
 function todayStatusPanel(){
   if(!(typeof RES!=='undefined'&&RES)) return '';
@@ -570,6 +617,8 @@ function renderSummary(){
      </div>
 
      ${todayStatusPanel()}
+
+     ${weekAchievePanel()}
 
      ${publishStatusPanel(rows)}
 
@@ -949,13 +998,18 @@ function windowDaysFuture(n){ const nJ=nowJST(); const base=Date.UTC(nJ.getUTCFu
 function storeName(id){ const s=STORE_MASTER.find(x=>x.id===id); return s?s.name:id; }
 function storeHandle(id){ const s=STORE_MASTER.find(x=>x.id===id); return s?s.handle:''; }
 
-const POSTS_UI={ tab:'reserved', q:'', sort:'at', dir:'asc', store:'', kind:'all' };
+const POSTS_UI={ tab:'reserved', q:'', sort:'at', dir:'asc', store:'', kind:'all', date:'' };
 function renderPosts(){
   const root=document.getElementById('postsRoot');
   const inSet=new Set(STORE_MASTER.filter(inDept).map(s=>s.id));
   let all=RES.filter(r=>inSet.has(r.storeId));
   if(POSTS_UI.store) all=all.filter(r=>r.storeId===POSTS_UI.store);
   if(POSTS_UI.kind!=='all') all=all.filter(r=>(r.kind||'story')===POSTS_UI.kind);
+  if(POSTS_UI.date){ const key=ms=>ymd(jstDate(ms));
+    if(POSTS_UI.date==='today'){ const k=key(Date.now()); all=all.filter(r=>key(+new Date(r.at))===k); }
+    else if(POSTS_UI.date==='tomorrow'){ const k=key(Date.now()+864e5); all=all.filter(r=>key(+new Date(r.at))===k); }
+    else if(POSTS_UI.date==='week'){ const nJ=jstDate(Date.now()); const dow=(nJ.getUTCDay()+6)%7; const ws=Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth(),nJ.getUTCDate()-dow)-JST_OFF, we=ws+7*864e5; all=all.filter(r=>{const t=+new Date(r.at); return t>=ws&&t<we;}); }
+  }
   const cnt={reserved:0,missed:0,posted:0,failed:0,held:0}; all.forEach(r=>{ if(cnt[r.state]!==undefined)cnt[r.state]++; });
   let list = POSTS_UI.tab==='all'? all.slice() : all.filter(r=>r.state===POSTS_UI.tab);
   if(POSTS_UI.q.trim()){ list=list.filter(r=>andMatch(storeName(r.storeId)+' '+r.by+' '+r.caption+' '+(r.kind==='story'?'ストーリー':'フィード投稿'), POSTS_UI.q)); }
@@ -999,6 +1053,7 @@ function renderPosts(){
      <div class="flex flex-wrap items-center gap-2 px-3 py-2.5 border-b border-slate-100">
        ${tabBtn('reserved','予約',cnt.reserved)}${tabBtn('missed','未投稿',cnt.missed)}${cnt.held?tabBtn('held','公開前',cnt.held):''}${tabBtn('posted','投稿済み',cnt.posted)}${tabBtn('failed','失敗',cnt.failed)}${tabBtn('all','すべて',all.length)}
        <div class="flex-1"></div>
+       <div class="inline-flex bg-slate-100 rounded-lg p-0.5 text-[12px]" title="期間で絞る">${[['','全期間'],['today','今日'],['tomorrow','明日'],['week','今週']].map(([k,l])=>`<button onclick="postsDate('${k}')" class="px-2 py-1 rounded-md ${POSTS_UI.date===k?'bg-white shadow-sm font-bold':'text-slate-500'}">${l}</button>`).join('')}</div>
        <div class="inline-flex bg-slate-100 rounded-lg p-0.5 text-[12px]" title="種別で絞る">${[['all','すべて'],['story','スト'],['post','▦フィ']].map(([k,l])=>`<button onclick="postsKind('${k}')" class="px-2 py-1 rounded-md ${POSTS_UI.kind===k?'bg-white shadow-sm font-bold':'text-slate-500'}">${l}</button>`).join('')}</div>
        <select id="postsStore" class="border border-slate-300 rounded-lg px-2 py-1.5 text-sm max-w-[150px]" title="店で絞る"><option value="">全店</option>${STORE_MASTER.filter(inDept).map(s=>`<option value="${s.id}" ${POSTS_UI.store===s.id?'selected':''}>${s.name}</option>`).join('')}</select>
        <input id="postsSearch" value="${POSTS_UI.q.replace(/"/g,'&quot;')}" type="search" placeholder="店名・予約した人・本文" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm w-[220px] max-w-full">
@@ -1034,6 +1089,7 @@ function renderPosts(){
 }
 window.postsTab=t=>{ POSTS_UI.tab=t; renderPosts(); };
 window.postsKind=k=>{ POSTS_UI.kind=k; renderPosts(); };
+window.postsDate=k=>{ POSTS_UI.date=k; renderPosts(); };
 window.postsSort=k=>{ if(POSTS_UI.sort===k){ POSTS_UI.dir=POSTS_UI.dir==='asc'?'desc':'asc'; } else { POSTS_UI.sort=k; POSTS_UI.dir='asc'; } renderPosts(); };
 window.resNow=id=>{ const r=RES.find(x=>x.id===id); if(!r) return;
   uiConfirm({ title:'今すぐ投稿します', lines:[`<b>${storeName(r.storeId)}</b> を今すぐ Instagram に出します。`, `※モック：実際のInstagramには投稿しません。`, `この操作は取り消せません。`],
@@ -1085,7 +1141,7 @@ window.saveEditRes=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const d=
   if(d){ const dt=new Date(d+':00+09:00'); if(!isNaN(dt)){ r.at=dt.toISOString(); if(r.state==='failed') r.state='reserved'; } } r.caption=b;
   closeCompose(); renderActive(); };
 /* ====== ④ 成果 ====== */
-const SEIKA_UI={ sort:'grow' };
+const SEIKA_UI={ sort:'grow', q:'' };
 function aggWin(r,from,to){ const f=r.posts.filter(p=>{const t=+new Date(p.at);return t>=from&&t<to;}); const s=r.stories.filter(p=>{const t=+new Date(p.at);return t>=from&&t<to;});
   return { n:f.length, sn:s.length, likes:f.reduce((a,p)=>a+p.likes,0), reach:f.reduce((a,p)=>a+p.reach,0), views:f.reduce((a,p)=>a+(p.views||0),0), posts:f }; }
 function folInc(r,fromDays){ const fol=(MON.stores[r.store.id].stat||{}).fol||{}; const ks=Object.keys(fol).sort(); if(ks.length<2) return 0;
@@ -1131,14 +1187,15 @@ function renderSeika(){
   const mV=Math.max(1,...srows.map(x=>x.viewsM)),mN=Math.max(1,...srows.map(x=>x.n)),mL=Math.max(1,...srows.map(x=>x.likes));
   const gcol=pw=>pw<1?'bg-slate-300':pw<3?'bg-indigo-400':'bg-rose-500';
   const sortBtn=(k,l)=>`<button onclick="seikaSort('${k}')" class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${SEIKA_UI.sort===k?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-500'}">${l}</button>`;
-  const tableRows=srows.map(x=>`<tr class="border-b border-slate-100">
+  const srowsF=SEIKA_UI.q.trim()? srows.filter(x=>andMatch(x.name,SEIKA_UI.q)) : srows;
+  const tableRows=srowsF.map(x=>`<tr class="border-b border-slate-100">
     <td class="px-2 py-1.5"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${gcol(x.perWeek)}"></span><span class="font-semibold text-slate-700 text-[12px] truncate max-w-[150px]">${x.name}</span></div></td>
     <td class="px-2 py-1.5"><div class="flex items-center gap-1.5"><span class="tnum text-[11px] w-12 text-right">${x.viewsM.toLocaleString()}</span>${hbar(x.viewsM,mV,'bg-slate-400')}</div></td>
     <td class="px-2 py-1.5"><div class="flex items-center gap-1.5"><span class="tnum text-[11px] w-6 text-right">${x.n}</span>${hbar(x.n,mN,'bg-sky-400')}</div></td>
     <td class="px-2 py-1.5"><div class="flex items-center gap-1.5"><span class="tnum text-[11px] w-10 text-right text-rose-500">${x.likes}</span>${hbar(x.likes,mL,'bg-rose-400')}</div></td>
     <td class="px-2 py-1.5 text-[11px] font-bold ${x.grow>=0?'text-emerald-600':'text-red-600'} tnum">${x.grow>=0?'↑':'↓'}${Math.abs(x.grow)}%</td>
     <td class="px-2 py-1.5 tnum text-[11px] text-slate-600">${x.reach.toLocaleString()}</td>
-    <td class="px-2 py-1.5 tnum text-[11px] ${x.fol>=0?'text-emerald-600':'text-red-600'}">${x.fol>=0?'+':''}${x.fol}</td></tr>`).join('');
+    <td class="px-2 py-1.5 tnum text-[11px] ${x.fol>=0?'text-emerald-600':'text-red-600'}">${x.fol>=0?'+':''}${x.fol}</td></tr>`).join('')||'<tr><td colspan="7" class="text-center text-slate-400 py-5 text-[13px]">該当なし</td></tr>';
   // 月ごと
   const monKeys=[]; for(let m=5;m>=0;m--){ const d=new Date(Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth()-m,1)); monKeys.push(d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')); }
   const monViews=monKeys.map(k=>{ let v=0; rows.forEach(r=>{ v+=((MON.stores[r.store.id].stat||{}).mon||{})[k]||0; }); return v; });
@@ -1165,16 +1222,17 @@ function renderSeika(){
      <div class="bg-white border border-slate-200 rounded-xl p-3.5"><div class="text-[12px] font-bold text-slate-500 mb-2">週ごと（本数=青・♥=赤）</div><div class="flex items-end gap-3">${weekBars}</div></div>
      <div class="bg-white border border-slate-200 rounded-xl p-3.5"><div class="text-[12px] font-bold text-slate-500 mb-1">出す本数で、こう変わる（1店あたり28日平均）</div>${grow('lo','週1未満')}${grow('mid','週1〜2')}${grow('hi','週3以上')}<div class="text-[11px] text-slate-400 mt-1">💡 本数の多い店は♥が大きい傾向</div></div>
    </div>
-   <div class="mt-3">${dowPanel(rows,{days:56})}</div>
+   <div class="grid lg:grid-cols-2 gap-3 mt-3">${dowPanel(rows,{days:56})}${hourPanel(rows,56)}</div>
    <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3">
      <div class="text-[12px] font-bold text-slate-500 mb-2">♥が多かった投稿（28日）</div>
      <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">${top8.map((o,i)=>`<a href="${o.p.url}" target="_blank" rel="noreferrer" class="group relative" title="${o.s.name}"><img src="${o.p.thumb}" class="aspect-square w-full rounded-lg object-cover ring-1 ring-slate-200">${i<3?`<span class="absolute -top-1 -left-1 w-4 h-4 grid place-items-center text-[9px] font-bold text-white rounded-full ${i===0?'bg-amber-400':i===1?'bg-slate-400':'bg-orange-700'}">${i+1}</span>`:''}<div class="text-[10px] text-center text-rose-500 font-bold tnum">♥${o.p.likes}</div><div class="text-[9px] text-center text-slate-400 truncate">${o.s.name}</div></a>`).join('')}</div>
    </div>
    <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3">
-     <div class="flex items-center gap-2 mb-2"><div class="text-[12px] font-bold text-slate-500">店ごと（14日）</div><div class="flex-1"></div>${sortBtn('views','👁今月')}${sortBtn('grow','♥の伸び')}${sortBtn('likes','♥')}${sortBtn('n','本数')}${sortBtn('fol','フォロワー増')}</div>
+     <div class="flex flex-wrap items-center gap-2 mb-2"><div class="text-[12px] font-bold text-slate-500">店ごと（14日）</div><input id="seikaSearch" value="${SEIKA_UI.q.replace(/"/g,'&quot;')}" type="search" placeholder="店名で絞る" class="border border-slate-300 rounded-lg px-2 py-1 text-[12px] w-[140px]"><div class="flex-1"></div>${sortBtn('views','👁今月')}${sortBtn('grow','♥の伸び')}${sortBtn('likes','♥')}${sortBtn('n','本数')}${sortBtn('fol','フォロワー増')}</div>
      <div class="xscroll"><table class="w-full text-[12px]"><thead><tr class="text-left text-[11px] text-slate-400 border-b border-slate-100"><th class="px-2 py-1 font-semibold">店</th><th class="px-2 py-1 font-semibold">今月の見られた数</th><th class="px-2 py-1 font-semibold">本数</th><th class="px-2 py-1 font-semibold">♥</th><th class="px-2 py-1 font-semibold">伸び</th><th class="px-2 py-1 font-semibold">👁見た人</th><th class="px-2 py-1 font-semibold">👤</th></tr></thead><tbody>${tableRows}</tbody></table></div>
    </div>
    <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3"><div class="text-[12px] font-bold text-slate-500 mb-2">月ごと（見られた数=灰・本数=青・♥=赤）</div><div class="flex items-end gap-3">${monBars}</div></div>`;
+  const ssi=document.getElementById('seikaSearch'); if(ssi) ssi.oninput=e=>{ const p=e.target.selectionStart; SEIKA_UI.q=e.target.value; renderSeika(); const n=document.getElementById('seikaSearch'); if(n){ n.focus(); try{n.setSelectionRange(p,p);}catch(_){} } };
 }
 window.seikaSort=k=>{ SEIKA_UI.sort=k; renderSeika(); };
 
