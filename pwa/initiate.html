@@ -705,7 +705,7 @@ function groupHeader(rows){ const win=windowDays(14); const conn=rows.filter(r=>
 function storeRow(r){ const s=r.store;
   if(!r.connected){ return `<tr class="text-slate-400 bg-slate-50/40 border-b border-slate-100"><td></td><td class="px-3 py-2"><span class="font-semibold text-slate-400 truncate inline-block max-w-[190px] align-middle" title="${s.name}">${s.name}</span></td><td class="px-1.5 py-2"><span class="inline-block text-[11px] font-semibold text-slate-400 border border-dashed border-slate-300 rounded-full px-2 py-0.5" title="Instagram と連携していません（アカウントのタブで本部が結びます）">連携なし</span></td><td class="px-1 py-2 text-center text-slate-300 text-[11px]">0</td><td class="text-center text-slate-300">—</td><td class="text-center text-slate-300">—</td><td class="text-center text-slate-300">—</td><td class="text-center text-slate-300">—</td><td class="text-center text-slate-300">—</td><td class="text-center text-slate-300">—</td><td></td></tr>`; }
   const heat=r.win.map(w=>heatCell(r,w)).join(''); const last=relPosted(r.lastMs); const fN=r.feed14.length,stN=r.st14.length;
-  const igMark=`<a href="https://www.instagram.com/${s.handle}/" target="_blank" rel="noreferrer" onclick="event.stopPropagation()" class="inline-grid place-items-center w-6 h-6 rounded-[7px] ig-grad shrink-0 align-middle" title="プロフィールを開く"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="white" stroke="none"/></svg></a>`;
+  const igMark=s.handle?`<a href="https://www.instagram.com/${s.handle}/" target="_blank" rel="noreferrer" onclick="event.stopPropagation()" class="inline-grid place-items-center w-6 h-6 rounded-[7px] ig-grad shrink-0 align-middle" title="プロフィールを開く"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="white" stroke="none"/></svg></a>`:`<span class="inline-grid place-items-center w-6 h-6 rounded-[7px] bg-slate-200 text-slate-400 shrink-0 align-middle text-[11px]" title="Instagramユーザー名が未登録">—</span>`;
   const checked=UI.selected.has(s.id)?'checked':''; const latest=r.posts[0];
   const latestTd=latest?`<a href="${latest.url}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()" title="${(latest.caption||'').replace(/"/g,'')}"><img src="${latest.thumb}" class="w-8 h-8 rounded-[7px] object-cover border border-slate-200"></a>`:'';
   const reserveTd=r.reserveN?`<span class="inline-block text-[11px] font-bold bg-indigo-100 text-indigo-700 rounded-full px-2 py-0.5 tnum">${r.reserveN}</span>`:'<span class="text-slate-200">—</span>';
@@ -714,7 +714,7 @@ function storeRow(r){ const s=r.store;
   const main=`<tr class="border-b border-slate-100 hover:bg-slate-50 cursor-pointer ${open?'bg-violet-50':''}" onclick="toggleOpen('${s.id}')"><td class="px-2 text-center"><input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleSel('${s.id}')" class="rounded border-slate-300"></td><td class="px-3 py-2"><div class="flex items-center gap-1.5"><span class="font-bold text-slate-700 truncate max-w-[150px]" title="${s.name} @${s.handle}">${s.name}</span>${igMark}</div></td><td class="px-1.5 py-2"><span class="inline-block text-[11px] font-bold rounded-full px-2 py-0.5 ${last.cls}">${last.t}</span></td><td class="px-1 py-2"><div class="flex gap-0.5">${heat}</div></td><td class="px-1.5 text-center tnum" title="フィード ${fN}本・ストーリーズ ${stN}本"><span class="font-bold">${fN}</span>${stN?`<span class="text-fuchsia-500 text-[11px]">+${stN}</span>`:''}</td><td class="px-1.5 text-center tnum text-rose-600 font-semibold">${mL}</td><td class="px-1.5 text-center tnum text-indigo-700">${mS}</td><td class="px-1.5 text-center tnum text-sky-700 font-semibold">${mC}</td><td class="px-1.5 text-center">${reserveTd}</td><td class="px-1.5 text-center">${planTd}</td><td class="px-1.5 text-center">${latestTd}</td></tr>`;
   const detail=open?`<tr class="bg-slate-50/70"><td colspan="11" class="px-4 py-3">${storeDetail(r)}</td></tr>`:''; return main+detail; }
 function storeDetail(r){ const s=r.store; const stories=r.stories.slice(0,40); const feeds=r.posts.slice(0,18);
-  const prof=`<a href="https://www.instagram.com/${s.handle}/" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-full px-2.5 py-1 hover:bg-slate-100">📷 @${s.handle} ↗</a>`;
+  const prof=s.handle?`<a href="https://www.instagram.com/${s.handle}/" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-full px-2.5 py-1 hover:bg-slate-100">📷 @${s.handle} ↗</a>`:`<span class="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-400 bg-white border border-slate-200 rounded-full px-2.5 py-1" title="Instagramユーザー名が未登録">📷 ユーザー名未登録</span>`;
   let sh=''; if(stories.length){ sh=`<div class="mt-3"><div class="text-[12px] font-bold text-fuchsia-600 mb-1.5">ストーリーズ ${r.stories.length}</div><div class="flex gap-2 xscroll pb-1">`+stories.map(st=>{ const dj=jstDate(new Date(st.at).getTime()); return `<a href="${st.url}" target="_blank" rel="noreferrer" class="shrink-0 w-16"><div class="relative w-16 h-[113px] rounded-lg overflow-hidden ring-1 ring-fuchsia-300"><img src="${st.thumb}" class="w-full h-full object-cover">${st.type==='VIDEO'?'<span class="absolute top-1 right-1 text-white text-xs">▶</span>':''}</div><div class="text-[10px] text-slate-500 mt-0.5 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}</div><div class="text-[10px] text-slate-500 tnum" title="閲覧数・返信">👁${st.views} 💬${st.replies}</div></a>`; }).join('')+`</div></div>`; }
   let fh=''; if(feeds.length){ fh=`<div class="mt-3"><div class="text-[12px] font-bold text-slate-600 mb-1.5">フィード</div><div class="grid grid-cols-4 sm:grid-cols-6 gap-2">`+feeds.map(p=>{ const dj=jstDate(new Date(p.at).getTime()); return `<a href="${p.url}" target="_blank" rel="noreferrer" class="group" title="${(p.caption||'').replace(/"/g,'')}"><div class="relative aspect-square rounded-lg overflow-hidden bg-white ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400"><img src="${p.thumb}" class="w-full h-full object-cover">${p.type==='CAROUSEL_ALBUM'?'<span class="absolute top-1 right-1 text-white text-xs">❏</span>':''}</div><div class="text-[10px] text-slate-500 mt-0.5 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}(${WK[dj.getUTCDay()]})</div><div class="text-[10px] text-slate-500 tnum">♥${p.likes} 🔖${p.saved} 💬${p.comments}</div></a>`; }).join('')+`</div></div>`; } else fh='<div class="mt-3 text-slate-400">—</div>';
   return prof+sh+fh; }
@@ -1094,17 +1094,28 @@ window.postsKind=k=>{ POSTS_UI.kind=k; renderPosts(); };
 window.postsDate=k=>{ POSTS_UI.date=k; renderPosts(); };
 window.postsClear=()=>{ POSTS_UI.store=''; POSTS_UI.kind='all'; POSTS_UI.date=''; POSTS_UI.q=''; renderPosts(); };
 window.postsSort=k=>{ if(POSTS_UI.sort===k){ POSTS_UI.dir=POSTS_UI.dir==='asc'?'desc':'asc'; } else { POSTS_UI.sort=k; POSTS_UI.dir='asc'; } renderPosts(); };
-window.resNow=id=>{ const r=RES.find(x=>x.id===id); if(!r) return;
+window.resNow=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const REAL=!!(MON&&!MON._mock);
+  if(REAL){ // 実データでは即時投稿は未実装。モックのalertで“出せた”と誤信させない。
+    uiConfirm({ title:'即時投稿は準備中です',
+      lines:[`この画面から <b>${storeName(r.storeId)}</b> を今すぐ投稿する機能は<b>準備中</b>です。`,
+             `自動投稿は許容時間（10〜22時）の中で自動的に行われます。`],
+      okText:'閉じる', okClass:'bg-slate-600 hover:bg-slate-700', onOk:()=>{} }); return; }
   uiConfirm({ title:'今すぐ投稿します', lines:[`<b>${storeName(r.storeId)}</b> を今すぐ Instagram に出します。`, `※モック：実際のInstagramには投稿しません。`, `この操作は取り消せません。`],
     okText:'今すぐ出す', okClass:'bg-emerald-600 hover:bg-emerald-700',
     onOk:()=>alert(`【テスト・今すぐ出す】${storeName(r.storeId)}\n※モックです。`) }); };
-window.resDelete=id=>{ const r=RES.find(x=>x.id===id); if(!r) return;
+window.resDelete=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const REAL=!!(MON&&!MON._mock);
+  if(REAL){ // 実データでは取消/削除は未実装。ローカル削除で“取り消せた”と誤信させない（＝本番は投稿されうる）。
+    const future=(r.state==='reserved'||r.state==='missed'||r.state==='held');
+    uiConfirm({ title:'取り消し・削除は準備中です',
+      lines:[`この一覧から${future?'予約を取り消す':'記録を消す'}機能は<b>準備中</b>です。`,
+             future?'※この画面では自動投稿は止まりません。止めたい時はご連絡ください。':'※Instagram上の投稿も一覧の記録も、この画面からは消せません。'],
+      okText:'閉じる', okClass:'bg-slate-600 hover:bg-slate-700', onOk:()=>{} }); return; }
   uiConfirm({ title:(r.state==='posted'?'記録を消します':'予約を消します'),
     lines:[`<b>${storeName(r.storeId)}</b> の${r.state==='posted'?'投稿記録':'予約'}を消します。`,
            r.state==='posted'?'※Instagram上の投稿は消えません（一覧の記録のみ）。':'予約時刻の自動投稿は行われなくなります。'],
     okText:'消す', okClass:'bg-red-600 hover:bg-red-700',
     onOk:()=>{ RES=RES.filter(x=>x.id!==id); closeCompose(); renderActive(); } }); };
-window.openResDetail=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const s=STORE_MASTER.find(x=>x.id===r.storeId); const past=new Date(r.at).getTime()<Date.now();
+window.openResDetail=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const s=STORE_MASTER.find(x=>x.id===r.storeId); const past=new Date(r.at).getTime()<Date.now(); const REAL=!!(MON&&!MON._mock);
   const pill=r.state==='reserved'?'<span class="text-[11px] font-bold bg-sky-100 text-sky-700 rounded-full px-2 py-0.5">予約</span>':r.state==='posted'?'<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">投稿済み</span>':r.state==='missed'?'<span class="text-[11px] font-bold bg-amber-100 text-amber-700 rounded-full px-2 py-0.5">未投稿</span>':r.state==='held'?'<span class="text-[11px] font-bold bg-slate-100 text-slate-600 rounded-full px-2 py-0.5">公開前</span>':'<span class="text-[11px] font-bold bg-red-100 text-red-700 rounded-full px-2 py-0.5">失敗</span>';
   document.getElementById('modalRoot').innerHTML=`<div class="fixed inset-0 z-50 bg-black/40 grid place-items-center p-3" id="composeBg"><div class="bg-white w-full max-w-[640px] rounded-2xl shadow-2xl overflow-hidden">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><h3 class="font-bold text-[14px]">予約・投稿の詳細</h3><button onclick="closeCompose()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
@@ -1119,11 +1130,11 @@ window.openResDetail=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const 
       </div>
     </div>
     <div class="flex items-center gap-2 px-4 py-3 border-t border-slate-100">
-      ${(r.state==='reserved'||r.state==='missed')?`<button onclick="resNow('${r.id}')" class="text-[13px] font-bold text-white bg-emerald-600 rounded-lg px-3 py-1.5">今すぐ出す</button><button onclick="openEditRes('${r.id}')" class="text-[13px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5">直す</button>`:''}
+      ${(r.state==='reserved'||r.state==='missed')?`<button onclick="resNow('${r.id}')" class="text-[13px] font-bold text-white bg-emerald-600 rounded-lg px-3 py-1.5">今すぐ出す${REAL?'<span class="text-[9px] font-semibold opacity-80 ml-1">準備中</span>':''}</button><button onclick="openEditRes('${r.id}')" class="text-[13px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5">直す${REAL?'<span class="text-[9px] opacity-70 ml-0.5">準備中</span>':''}</button>`:''}
       ${r.state==='posted'?`<a href="${r.url}" target="_blank" rel="noreferrer" class="text-[13px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5">↗ Instagramで見る</a>`:''}
-      ${r.state==='failed'?`<button onclick="openEditRes('${r.id}')" class="text-[13px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5">直す</button>`:''}
+      ${r.state==='failed'?`<button onclick="openEditRes('${r.id}')" class="text-[13px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5">直す${REAL?'<span class="text-[9px] opacity-70 ml-0.5">準備中</span>':''}</button>`:''}
       <div class="flex-1"></div>
-      <button onclick="resDelete('${r.id}')" class="text-[13px] font-semibold text-slate-500 bg-slate-100 rounded-lg px-3 py-1.5">消す</button>
+      <button onclick="resDelete('${r.id}')" class="text-[13px] font-semibold text-slate-500 bg-slate-100 rounded-lg px-3 py-1.5">消す${REAL?'<span class="text-[9px] opacity-70 ml-0.5">準備中</span>':''}</button>
     </div></div></div>`;
   document.getElementById('composeBg').addEventListener('click',e=>{ if(e.target.id==='composeBg') closeCompose(); });
 };
@@ -1140,7 +1151,13 @@ window.openEditRes=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const s=
   </div></div>`;
   document.getElementById('composeBg').addEventListener('click',e=>{ if(e.target.id==='composeBg') closeCompose(); });
 };
-window.saveEditRes=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const d=document.getElementById('eDate').value; const b=document.getElementById('eBody').value;
+window.saveEditRes=id=>{ const r=RES.find(x=>x.id===id); if(!r) return; const REAL=!!(MON&&!MON._mock);
+  if(REAL){ // 実データでは保存は未実装。ローカル変更で“直せた”と誤信させない（refreshで元に戻る）。
+    closeCompose();
+    uiConfirm({ title:'編集の保存は準備中です',
+      lines:['予約日時・本文の変更をこの画面から保存する機能は<b>準備中</b>です。','※まだ予約には反映されません。'],
+      okText:'閉じる', okClass:'bg-slate-600 hover:bg-slate-700', onOk:()=>{} }); return; }
+  const d=document.getElementById('eDate').value; const b=document.getElementById('eBody').value;
   if(d){ const dt=new Date(d+':00+09:00'); if(!isNaN(dt)){ r.at=dt.toISOString(); if(r.state==='failed') r.state='reserved'; } } r.caption=b;
   closeCompose(); renderActive(); };
 /* ====== ④ 成果 ====== */
@@ -1248,8 +1265,11 @@ window.accProgFilter=function(k){ ACC_UI.progFilter=k; renderAccounts(); };
 const CONN_LEFT_DAYS=48;   // Facebook接続の残り日数（本番はトークン期限から算出）。10日未満で警告。
 const UNASSIGNED=['susabiyu_umeda','gold_ohatsu','gifuya_temma','hiyoko_hanten','arata_osaka','ndanda_bar'];
 const AUTO_LINKED={ komatsubara:'11/23' };
+// 未実装（モック）の操作を押した時のメッセージ。実データでは“テスト”でなく“準備中”と正直に出す。
+window.mockMsg=(t)=>alert((MON&&!MON._mock)?'この機能は準備中です。':('【テスト】'+t+'（モック）'));
 function renderAccounts(){
   const root=document.getElementById('accountsRoot');
+  const REAL=!!(MON&&!MON._mock);   // 実データか（接続残り日数・🆕自動日などのダミー固定値を実データでは出さない）
   let stores=STORE_MASTER.filter(inDept);
   if(ACC_UI.onlyUn) stores=stores.filter(s=>!s.connected);
   if(ACC_UI.autoOnly) stores=stores.filter(s=>AUTO_LINKED[s.id]);
@@ -1297,23 +1317,23 @@ function renderAccounts(){
    </div>`;
   const rowsHtml=stores.map(s=>{
     const ig = s.connected
-      ? `<div class="flex items-center gap-1.5"><span class="w-6 h-6 rounded-full ig-grad shrink-0"></span><span class="text-[12px] font-semibold text-emerald-600">@${s.handle}</span>${AUTO_LINKED[s.id]?`<span class="text-[10px] font-bold text-sky-600 bg-sky-50 rounded px-1">🆕自動 ${AUTO_LINKED[s.id]}</span>`:''}<button onclick="alert('【テスト】連携を外す（モック）')" class="text-[11px] text-slate-400 border border-slate-200 rounded px-1.5 ml-1">外す</button></div>`
-      : `<div class="flex items-center gap-1.5"><span class="text-[11px] font-semibold text-slate-400">○未接続</span><select class="border border-slate-300 rounded-lg px-1.5 py-1 text-[12px]" onchange="if(this.value)alert('【テスト】'+this.value+' を割り当て（モック）')">${unOpts}</select></div>`;
+      ? `<div class="flex items-center gap-1.5"><span class="w-6 h-6 rounded-full ig-grad shrink-0"></span><span class="text-[12px] font-semibold text-emerald-600">@${s.handle||'（ユーザー名未登録）'}</span>${(!REAL&&AUTO_LINKED[s.id])?`<span class="text-[10px] font-bold text-sky-600 bg-sky-50 rounded px-1">🆕自動 ${AUTO_LINKED[s.id]}</span>`:''}<button onclick="mockMsg('連携を外す')" class="text-[11px] text-slate-400 border border-slate-200 rounded px-1.5 ml-1">外す</button></div>`
+      : `<div class="flex items-center gap-1.5"><span class="text-[11px] font-semibold text-slate-400">○未接続</span><select class="border border-slate-300 rounded-lg px-1.5 py-1 text-[12px]" onchange="if(this.value)mockMsg(this.value+' を割り当て')">${unOpts}</select></div>`;
     return `<tr class="border-b border-slate-100"><td class="px-3 py-2 font-semibold text-slate-700 text-[13px]" style="min-width:160px">${s.name}</td><td class="px-3 py-2 text-[12px] text-slate-500 whitespace-nowrap">${s.area||'—'}</td><td class="px-3 py-2">${ig}</td></tr>`;
   }).join('');
   root.innerHTML=`
-   ${connWarn?`<div class="mb-3 flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-800 rounded-xl px-3 py-2 text-[13px]"><span>⏳</span><span class="font-semibold">Facebook 接続の残り ${CONN_LEFT_DAYS}日。期限切れ前につなぎ直してください。</span><button onclick="alert('【テスト】Facebookでつなぎ直す（モック）')" class="ml-auto font-bold bg-amber-500 text-white rounded-lg px-2.5 py-1 text-xs">つなぎ直す</button></div>`:''}
+   ${(!REAL&&connWarn)?`<div class="mb-3 flex items-center gap-2 bg-amber-50 border border-amber-300 text-amber-800 rounded-xl px-3 py-2 text-[13px]"><span>⏳</span><span class="font-semibold">Facebook 接続の残り ${CONN_LEFT_DAYS}日。期限切れ前につなぎ直してください。</span><button onclick="mockMsg('Facebookでつなぎ直す')" class="ml-auto font-bold bg-amber-500 text-white rounded-lg px-2.5 py-1 text-xs">つなぎ直す</button></div>`:''}
    <div class="bg-white border border-slate-200 rounded-xl p-3.5">
      <div class="flex flex-wrap items-center gap-2">
        <input id="accSearch" value="${ACC_UI.q.replace(/"/g,'&quot;')}" type="search" placeholder="店名で絞る" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm w-[180px]">
        <label class="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-600"><input type="checkbox" ${ACC_UI.onlyUn?'checked':''} onchange="ACC_UI.onlyUn=this.checked; renderAccounts()" class="rounded border-slate-300">○未接続だけ</label>
-       <button onclick="alert('【テスト】店名で自動で結ぶ（モック）')" class="text-[12px] font-bold text-white bg-emerald-600 rounded-lg px-2.5 py-1.5">🔗店名で自動で結ぶ</button>
+       <button onclick="mockMsg('店名で自動で結ぶ')" class="text-[12px] font-bold text-white bg-emerald-600 rounded-lg px-2.5 py-1.5">🔗店名で自動で結ぶ</button>
        <button onclick="ACC_UI.settings=!ACC_UI.settings; renderAccounts()" class="text-[12px] font-semibold px-2.5 py-1.5 rounded-lg ${ACC_UI.settings?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-600'}">⚙設定</button>
      </div>
-     ${ACC_UI.settings?`<div class="mt-2 bg-slate-50 border border-slate-200 rounded-lg p-3"><div class="text-[11px] font-semibold text-slate-500 mb-1">予備：グラフ API エクスプローラのトークンを直接入れる（本部のみ）</div><div class="flex gap-2"><input placeholder="Facebook のトークンを貼る" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 text-sm"><button onclick="alert('【テスト】トークン登録（モック）')" class="text-[12px] font-bold text-white bg-[var(--btn)] rounded-lg px-3">入れる</button></div></div>`:''}
+     ${ACC_UI.settings?`<div class="mt-2 bg-slate-50 border border-slate-200 rounded-lg p-3"><div class="text-[11px] font-semibold text-slate-500 mb-1">予備：グラフ API エクスプローラのトークンを直接入れる（本部のみ）</div><div class="flex gap-2"><input placeholder="Facebook のトークンを貼る" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 text-sm"><button onclick="mockMsg('トークン登録')" class="text-[12px] font-bold text-white bg-[var(--btn)] rounded-lg px-3">入れる</button></div></div>`:''}
      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-[12px] text-slate-500">
-       <span>● 新しい店を自動で結ぶ（最終 ${fmtJP(Date.now()-3*864e5)}）</span><button onclick="ACC_UI.autoOnly=!ACC_UI.autoOnly;renderAccounts()" class="${ACC_UI.autoOnly?'text-sky-700 font-bold':'hover:underline'}" title="押すと自動で結んだ店だけに絞り込み">🔗自動で結んだ店 <b class="text-slate-700 tnum">${autoN}</b></button><span class="${connWarn?'text-amber-700 font-bold':''}">接続の残り <b class="${connWarn?'text-amber-700':'text-slate-700'} tnum">${CONN_LEFT_DAYS}</b>日</span><span class="text-emerald-600 font-semibold">✓投稿の接続は期限なし</span>
-       <button onclick="alert('【テスト】Facebookから読み直す（モック）')" class="text-sky-600 font-semibold">↻Facebookから読み直す</button><button onclick="alert('【テスト】Facebookでつなぎ直す（モック）')" class="text-sky-600 font-semibold">fFacebookでつなぎ直す</button>
+       ${REAL?'':`<span>● 新しい店を自動で結ぶ（最終 ${fmtJP(Date.now()-3*864e5)}）</span><button onclick="ACC_UI.autoOnly=!ACC_UI.autoOnly;renderAccounts()" class="${ACC_UI.autoOnly?'text-sky-700 font-bold':'hover:underline'}" title="押すと自動で結んだ店だけに絞り込み">🔗自動で結んだ店 <b class="text-slate-700 tnum">${autoN}</b></button><span class="${connWarn?'text-amber-700 font-bold':''}">接続の残り <b class="${connWarn?'text-amber-700':'text-slate-700'} tnum">${CONN_LEFT_DAYS}</b>日</span>`}<span class="text-emerald-600 font-semibold">✓投稿の接続は期限なし</span>
+       <button onclick="mockMsg('Facebookから読み直す')" class="text-sky-600 font-semibold">↻Facebookから読み直す</button><button onclick="mockMsg('Facebookでつなぎ直す')" class="text-sky-600 font-semibold">↻Facebookでつなぎ直す</button>
      </div>
    </div>
    ${progressCard}
