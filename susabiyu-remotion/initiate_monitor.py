@@ -955,6 +955,7 @@ def fleet_health(stores, now):
     missed_now = 0; missed_stores = 0
     due_today = 0; posted_today = 0; pending_due_today = 0
     night = []; tagover = []
+    behind = {}        # sid → 本日・予定時刻を過ぎて未消化の枠数（＝その店が遅れている＝名指しで出す）
     live_set = set(_PROG_AUTOPOST_LIVE); live_n = 0
     for sid, s in stores.items():
         if sid in live_set:
@@ -977,6 +978,7 @@ def fleet_health(stores, now):
                         posted_today += 1
                     elif st in ("missed", "reserved"):
                         pending_due_today += 1
+                        behind[sid] = behind.get(sid, 0) + 1
         if store_missed:
             missed_stores += 1
         for p in (s.get("posts") or []):
@@ -1009,11 +1011,15 @@ def fleet_health(stores, now):
             ago = int((now - datetime.datetime.fromisoformat(last_posted_at)).total_seconds() // 60)
         except Exception:
             ago = None
+    behind_list = sorted(({"store": k, "n": v} for k, v in behind.items()), key=lambda x: -x["n"])
     return {
         "window": [win_from, win_to], "deepNight": [deep_hi, deep_lo], "inWindow": (win_from <= now.hour < win_to),
         "lastPostAt": last_posted_at, "lastPostAgoMin": ago, "lastPostStore": last_posted_store,
         "missedNow": missed_now, "missedStores": missed_stores, "liveStores": live_n,
         "dueToday": due_today, "postedToday": posted_today, "pendingDueToday": pending_due_today,
+        "behindStores": behind_list,
+        # 窓外(深夜)投稿とタグ超過は“参考情報”。我々の枠投稿は 11-20時＋夜間ガードで深夜に出ないため、
+        #   深夜の実投稿はほぼ手動。アラート色は上げず（狼少年化を防ぐ）、参考として件数と実例だけ出す。
         "nightPosts": {"n": len(night), "sample": night[:6]},
         "tagOver": {"n": len(tagover), "sample": tagover[:6]},
     }
