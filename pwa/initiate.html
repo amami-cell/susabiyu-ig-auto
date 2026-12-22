@@ -681,30 +681,45 @@ let PLAN_SELECT=null, PLAN_BULK=null;
 let PLAN_SPAN=7;  // 提案の表示/予約の期間：7=1週間 / 30=1ヶ月（毎日1フィード）
 window.planSpan=n=>{ PLAN_SPAN=n; renderPlan(); };
 function planSpanItems(id){ const pl=PLANS[id]; return pl?pl.items.slice(0,PLAN_SPAN):[]; }
-const PLAN_UI={ filter:'linked', period:14, count:6, hint:'' };
+const PLAN_UI={ filter:'linked', period:14, count:6, hint:'', q:'' };
 const PLAN_PENDING=new Set();   // まとめて作成中の店（タブ ⏳ 表示用）
 function updatePlanWait(){ const e=document.querySelector('[data-badge="plan-wait"]'); if(!e) return; if(PLAN_PENDING.size){ e.hidden=false; e.classList.remove('hidden'); } else { e.hidden=true; e.classList.add('hidden'); } }
 function planRealPanel(){
   const rows=computeAll().filter(r=>r.connected);
   const withPlan=rows.filter(r=>planStats(r.store.id).has);
-  const selId = PLAN_SELECT || (withPlan[0]||rows[0]||{store:{}}).store.id; PLAN_SELECT=selId;
-  const listHtml=rows.map(r=>{ const ps=planStats(r.store.id); const sel=r.store.id===selId;
+  const cntLinked=rows.length, cntHas=withPlan.length, cntNo=rows.length-cntHas;
+  let list; if(PLAN_UI.filter==='has') list=withPlan.slice(); else if(PLAN_UI.filter==='no') list=rows.filter(r=>!planStats(r.store.id).has); else list=rows.slice();
+  if(PLAN_UI.q.trim()) list=list.filter(r=>andMatch(r.store.name+' '+(r.store.area||''), PLAN_UI.q));
+  const selId = PLAN_SELECT || (list.find(r=>planStats(r.store.id).has)||list[0]||{store:{}}).store.id; PLAN_SELECT=selId;
+  const fpill=(k,l,n)=>`<button onclick="planFilter('${k}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-full ${PLAN_UI.filter===k?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${l} ${n}</button>`;
+  const listHtml=list.map(r=>{ const ps=planStats(r.store.id); const sel=r.store.id===selId;
+    const planCell = ps.has? `<span class="text-[11px] font-bold text-slate-600 tnum">${ps.open}${ps.booked?`<span class="text-emerald-600 ml-0.5" title="予約済み ${ps.booked}">✔${ps.booked}</span>`:''}</span>` : '<span class="text-slate-300">—</span>';
+    const cdate = PLANS[r.store.id]? (jstDate(new Date(PLANS[r.store.id].at).getTime()).getUTCMonth()+1)+'/'+jstDate(new Date(PLANS[r.store.id].at).getTime()).getUTCDate() : '';
     return `<button onclick="planSelect('${r.store.id}')" class="w-full flex items-center gap-2 px-1.5 py-2 text-left ${sel?'bg-violet-50':''} hover:bg-slate-50 rounded-lg">
       <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
       <span class="flex-1 font-semibold text-[13px] text-slate-700 truncate">${r.store.name}</span>
-      <span class="text-[11px] font-bold text-slate-600 tnum">${ps.has?ps.open:'—'}</span></button>`;
-  }).join('');
+      ${planCell}<span class="text-[10px] text-slate-400 tnum w-8 text-right" title="提案の作成日">${cdate}</span></button>`;
+  }).join('')||'<div class="text-center text-slate-400 py-6 text-[13px]">該当なし</div>';
   return `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 mb-3 text-[13px] text-slate-600 leading-7">
       <b>② 提案（自動下書き・無料の文例エンジン）</b>：各店の<b>実数値＋店別文例</b>から投稿の下書き案を自動生成します。
       <b class="text-rose-600">OK/NGは“確認のみ”で、本番Instagramには投稿しません</b>（実投稿は従来の レンダー→確認アプリ→自動投稿）。この下書きを参考に確認アプリで承認してください。</div>
     <div class="grid lg:grid-cols-[300px_1fr] gap-3">
-      <div class="bg-white border border-slate-200 rounded-xl p-2.5"><div class="yscroll max-h-[560px] divide-y divide-slate-100">${listHtml}</div></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+        <div class="flex flex-wrap items-center gap-1.5 mb-2">${fpill('linked','連携済み',cntLinked)}${fpill('has','提案あり',cntHas)}${fpill('no','提案なし',cntNo)}</div>
+        <input id="planSearch" value="${PLAN_UI.q.replace(/"/g,'&quot;')}" type="search" placeholder="店名・エリアで絞る" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm mb-2">
+        <div class="yscroll max-h-[520px] divide-y divide-slate-100">${listHtml}</div>
+      </div>
       <div id="planDetail"></div>
     </div>`;
 }
+function paintRealPlan(){
+  const root=document.getElementById('planRoot'); if(!root) return;
+  root.innerHTML=planRealPanel(); renderPlanDetail(PLAN_SELECT);
+  const psr=document.getElementById('planSearch'); if(psr) psr.oninput=e=>{ const p=e.target.selectionStart; PLAN_UI.q=e.target.value; paintRealPlan(); const n=document.getElementById('planSearch'); if(n){ n.focus(); try{n.setSelectionRange(p,p);}catch(_){} } };
+}
 function renderPlan(){
   const root=document.getElementById('planRoot');
-  if(MON && !MON._mock){ root.innerHTML=planRealPanel(); renderPlanDetail(PLAN_SELECT); return; }
+  if(MON && !MON._mock){ paintRealPlan(); return; }
   const rows=computeAll();
   const withPlan=rows.filter(r=>planStats(r.store.id).has);
   // フィルタ件数
@@ -942,7 +957,7 @@ function renderPosts(){
       <td class="px-2 py-2"><img src="${r.thumb}" class="w-8 h-8 rounded-[7px] object-cover border border-slate-200"></td>
       <td class="px-2 py-2 tnum text-[12px] whitespace-nowrap">${fmtJP(new Date(r.at).getTime())}</td>
       <td class="px-2 py-2 font-semibold text-slate-700 text-[12px] whitespace-nowrap">${storeName(r.storeId)}</td>
-      <td class="px-2 py-2 text-[12px] text-slate-600"><div class="truncate max-w-[340px]">${(r.caption||'').replace(/\n/g,' ').replace(/</g,'&lt;')}</div>${r.state==='failed'?`<div class="text-[11px] text-red-600">理由：${r.reason}</div>`:r.state==='missed'?`<div class="text-[11px] text-amber-600">${r.reason}</div>`:r.state==='held'?`<div class="text-[11px] text-slate-400">${r.reason}</div>`:''}</td>
+      <td class="px-2 py-2 text-[12px] text-slate-600"><div class="truncate max-w-[340px]"><span class="inline-block align-middle text-[10px] font-bold rounded px-1 mr-1 ${r.kind==='story'?'bg-fuchsia-50 text-fuchsia-600':'bg-slate-100 text-slate-500'}" title="${r.kind==='story'?'ストーリー':'フィード投稿'}">${r.kind==='story'?'スト':'▦フィ'}</span>${(r.caption||'').replace(/\n/g,' ').replace(/</g,'&lt;')}</div>${r.state==='failed'?`<div class="text-[11px] text-red-600">理由：${r.reason}</div>`:r.state==='missed'?`<div class="text-[11px] text-amber-600">${r.reason}</div>`:r.state==='held'?`<div class="text-[11px] text-slate-400">${r.reason}</div>`:''}</td>
       <td class="px-2 py-2 text-[12px] text-slate-500 whitespace-nowrap">${r.by}</td>
       <td class="px-2 py-2 whitespace-nowrap">${pill}</td>
       <td class="px-2 py-2 whitespace-nowrap"><div class="flex items-center gap-1 justify-end">${ops}</div></td>
