@@ -420,35 +420,40 @@ function renderDeptChips(){
 }
 
 /* ====== 曜日別の反応（直近N日の投稿の曜日ごと平均♥）：総合・成果で共用 ====== */
-function dowReaction(rows,days){ const since=Date.now()-days*864e5; const by=Array.from({length:7},()=>({n:0,likes:0}));
-  (rows||[]).forEach(r=>{ (r.posts||[]).forEach(p=>{ const t=+new Date(p.at); if(t>=since){ const d=jstDate(t).getUTCDay(); by[d].n++; by[d].likes+=(p.likes||0); } }); });
+// pick: 'posts'(フィード/♥) か 'stories'(ストーリーズ/👁)。metric: 1本の反応値を返す関数。
+function dowReaction(rows,days,pick,metric){ pick=pick||'posts'; metric=metric||(p=>p.likes||0);
+  const since=Date.now()-days*864e5; const by=Array.from({length:7},()=>({n:0,likes:0}));
+  (rows||[]).forEach(r=>{ (r[pick]||[]).forEach(p=>{ const t=+new Date(p.at); if(t>=since){ const d=jstDate(t).getUTCDay(); by[d].n++; by[d].likes+=metric(p); } }); });
   return by.map(d=>({n:d.n,avg:d.n?d.likes/d.n:0,likes:d.likes})); }
-function dowPanel(rows,opts){ opts=opts||{}; const days=opts.days||56; const dd=dowReaction(rows,days);
+function dowPanel(rows,opts){ opts=opts||{}; const days=opts.days||56; const sym=opts.sym||'♥'; const src=opts.src||'フィード';
+  const dd=dowReaction(rows,days,opts.pick,opts.metric);
   const maxAvg=Math.max(1,...dd.map(x=>x.avg)); const anyN=dd.some(x=>x.n);
   let best=-1,bv=-1; dd.forEach((x,i)=>{ if(x.n&&x.avg>bv){ bv=x.avg; best=i; } });
   const bars=dd.map((x,i)=>{ const h=x.n?Math.max(3,Math.round(x.avg/maxAvg*(opts.compact?30:46))):2; const isBest=i===best;
     const dcol=i===6?'text-sky-500':i===0?'text-rose-500':'text-slate-400';
-    return `<div class="flex-1 flex flex-col items-center justify-end gap-1" title="${WK[i]}曜：投稿${x.n}本・平均♥${x.avg.toFixed(1)}"><div class="text-[10px] tnum ${isBest?'text-rose-600 font-bold':'text-slate-400'}">${x.n?x.avg.toFixed(0):''}</div><div class="w-full max-w-[20px] ${isBest?'bg-rose-500':'bg-indigo-300'} rounded-t" style="height:${h}px"></div><div class="text-[10px] ${dcol} font-semibold">${WK[i]}</div></div>`; }).join('');
-  const note = best>=0?`いちばん伸びる曜日：<b class="text-rose-600">${WK[best]}曜</b>（平均♥${dd[best].avg.toFixed(1)}）。投稿が少ない曜日は参考値です。`:'まだ投稿が少なく、曜日の傾向は出せていません。';
+    return `<div class="flex-1 flex flex-col items-center justify-end gap-1" title="${WK[i]}曜：${x.n}本・平均${sym}${x.avg.toFixed(1)}"><div class="text-[10px] tnum ${isBest?'text-rose-600 font-bold':'text-slate-400'}">${x.n?x.avg.toFixed(0):''}</div><div class="w-full max-w-[20px] ${isBest?'bg-rose-500':'bg-indigo-300'} rounded-t" style="height:${h}px"></div><div class="text-[10px] ${dcol} font-semibold">${WK[i]}</div></div>`; }).join('');
+  const note = best>=0?`いちばん伸びる曜日：<b class="text-rose-600">${WK[best]}曜</b>（平均${sym}${dd[best].avg.toFixed(1)}）。本数が少ない曜日は参考値です。`:'まだ本数が少なく、曜日の傾向は出せていません。';
   return `<div class="bg-white border border-slate-200 rounded-xl p-3 ${opts.compact?'mt-3':''}">
-     <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="font-bold text-[13px] text-slate-700">曜日別の反応</span><span class="text-[11px] text-slate-400">直近${days}日・投稿1本あたりの平均♥（フィード）</span></div>
+     <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="font-bold text-[13px] text-slate-700">曜日別の反応</span><span class="text-[11px] text-slate-400">直近${days}日・1本あたり平均${sym}（${src}）</span></div>
      <div class="flex items-end gap-1 ${opts.compact?'h-[56px]':'h-[80px]'}">${anyN?bars:'<div class="text-[12px] text-slate-400">データなし</div>'}</div>
      <div class="text-[11px] text-slate-500 mt-1">${note}</div>
    </div>`;
 }
 
 /* ====== 時間帯別の反応（成果タブ）：朝/昼/夕/夜/深夜の平均♥ ====== */
-function hourReaction(rows,days){ const since=Date.now()-days*864e5; const bands=[{l:'朝',r:[6,10]},{l:'昼',r:[11,14]},{l:'夕',r:[15,18]},{l:'夜',r:[19,23]},{l:'深夜',r:[0,5]}];
+function hourReaction(rows,days,pick,metric){ pick=pick||'posts'; metric=metric||(p=>p.likes||0);
+  const since=Date.now()-days*864e5; const bands=[{l:'朝',r:[6,10]},{l:'昼',r:[11,14]},{l:'夕',r:[15,18]},{l:'夜',r:[19,23]},{l:'深夜',r:[0,5]}];
   const acc=bands.map(b=>({l:b.l,r:b.r,n:0,likes:0}));
-  (rows||[]).forEach(r=>{ (r.posts||[]).forEach(p=>{ const t=+new Date(p.at); if(t>=since){ const h=jstDate(t).getUTCHours(); const bi=acc.findIndex(b=>h>=b.r[0]&&h<=b.r[1]); if(bi>=0){ acc[bi].n++; acc[bi].likes+=(p.likes||0); } } }); });
+  (rows||[]).forEach(r=>{ (r[pick]||[]).forEach(p=>{ const t=+new Date(p.at); if(t>=since){ const h=jstDate(t).getUTCHours(); const bi=acc.findIndex(b=>h>=b.r[0]&&h<=b.r[1]); if(bi>=0){ acc[bi].n++; acc[bi].likes+=metric(p); } } }); });
   return acc.map(b=>({l:b.l,n:b.n,avg:b.n?b.likes/b.n:0})); }
-function hourPanel(rows,days){ days=days||56; const dd=hourReaction(rows,days); const maxAvg=Math.max(1,...dd.map(x=>x.avg)); const anyN=dd.some(x=>x.n);
+function hourPanel(rows,days,opts){ days=days||56; opts=opts||{}; const sym=opts.sym||'♥';
+  const dd=hourReaction(rows,days,opts.pick,opts.metric); const maxAvg=Math.max(1,...dd.map(x=>x.avg)); const anyN=dd.some(x=>x.n);
   let best=-1,bv=-1; dd.forEach((x,i)=>{ if(x.n&&x.avg>bv){ bv=x.avg; best=i; } });
   const bars=dd.map((x,i)=>{ const h=x.n?Math.max(3,Math.round(x.avg/maxAvg*46)):2; const isBest=i===best;
-    return `<div class="flex-1 flex flex-col items-center justify-end gap-1" title="${x.l}：投稿${x.n}本・平均♥${x.avg.toFixed(1)}"><div class="text-[10px] tnum ${isBest?'text-rose-600 font-bold':'text-slate-400'}">${x.n?x.avg.toFixed(0):''}</div><div class="w-full max-w-[28px] ${isBest?'bg-rose-500':'bg-indigo-300'} rounded-t" style="height:${h}px"></div><div class="text-[10px] text-slate-500 font-semibold">${x.l}</div></div>`; }).join('');
-  const note=best>=0?`いちばん伸びる時間帯：<b class="text-rose-600">${dd[best].l}</b>（平均♥${dd[best].avg.toFixed(1)}）。投稿が少ない帯は参考値です。`:'まだ投稿が少なく、時間帯の傾向は出せていません。';
+    return `<div class="flex-1 flex flex-col items-center justify-end gap-1" title="${x.l}：${x.n}本・平均${sym}${x.avg.toFixed(1)}"><div class="text-[10px] tnum ${isBest?'text-rose-600 font-bold':'text-slate-400'}">${x.n?x.avg.toFixed(0):''}</div><div class="w-full max-w-[28px] ${isBest?'bg-rose-500':'bg-indigo-300'} rounded-t" style="height:${h}px"></div><div class="text-[10px] text-slate-500 font-semibold">${x.l}</div></div>`; }).join('');
+  const note=best>=0?`いちばん伸びる時間帯：<b class="text-rose-600">${dd[best].l}</b>（平均${sym}${dd[best].avg.toFixed(1)}）。本数が少ない帯は参考値です。`:'まだ本数が少なく、時間帯の傾向は出せていません。';
   return `<div class="bg-white border border-slate-200 rounded-xl p-3">
-     <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="font-bold text-[13px] text-slate-700">時間帯別の反応</span><span class="text-[11px] text-slate-400">直近${days}日・1本あたり平均♥（朝6-10/昼11-14/夕15-18/夜19-23/深夜0-5）</span></div>
+     <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="font-bold text-[13px] text-slate-700">時間帯別の反応</span><span class="text-[11px] text-slate-400">直近${days}日・1本あたり平均${sym}（朝6-10/昼11-14/夕15-18/夜19-23/深夜0-5）</span></div>
      <div class="flex items-end gap-2 h-[72px]">${anyN?bars:'<div class="text-[12px] text-slate-400">データなし</div>'}</div>
      <div class="text-[11px] text-slate-500 mt-1">${note}</div>
    </div>`;
@@ -724,11 +729,43 @@ function storeRow(r){ const s=r.store;
   const mL=r.hLikes!=null?r.hLikes.toFixed(1):'—',mS=r.hSaved!=null?r.hSaved.toFixed(1):'—',mC=r.hCom!=null?r.hCom.toFixed(1):'—'; const open=UI.open===s.id;
   const main=`<tr class="border-b border-slate-100 hover:bg-slate-50 cursor-pointer ${open?'bg-violet-50':''}" onclick="toggleOpen('${s.id}')"><td class="px-2 text-center"><input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleSel('${s.id}')" class="rounded border-slate-300"></td><td class="px-3 py-2"><div class="flex items-center gap-1.5"><span class="font-bold text-slate-700 truncate max-w-[150px]" title="${s.name} @${s.handle}">${s.name}</span>${igMark}</div></td><td class="px-1.5 py-2"><span class="inline-block text-[11px] font-bold rounded-full px-2 py-0.5 ${last.cls}">${last.t}</span></td><td class="px-1 py-2"><div class="flex gap-0.5">${heat}</div></td><td class="px-1.5 text-center tnum" title="フィード ${fN}本・ストーリーズ ${stN}本"><span class="font-bold">${fN}</span>${stN?`<span class="text-fuchsia-500 text-[11px]">+${stN}</span>`:''}</td><td class="px-1.5 text-center tnum text-rose-600 font-semibold">${mL}</td><td class="px-1.5 text-center tnum text-indigo-700">${mS}</td><td class="px-1.5 text-center tnum text-sky-700 font-semibold">${mC}</td><td class="px-1.5 text-center">${reserveTd}</td><td class="px-1.5 text-center">${planTd}</td><td class="px-1.5 text-center">${latestTd}</td></tr>`;
   const detail=open?`<tr class="bg-slate-50/70"><td colspan="11" class="px-4 py-3">${storeDetail(r)}</td></tr>`:''; return main+detail; }
+/* ====== 店別・勝ちパターン＋次の一手（その店自身の投稿だけで分析） ====== */
+function storeInsight(r){
+  const days=56, since=Date.now()-days*864e5;
+  const fs=(r.posts||[]).filter(p=>+new Date(p.at)>=since);     // 直近56日のフィード
+  const ss=(r.stories||[]).filter(p=>+new Date(p.at)>=since);   // 直近56日のストーリーズ
+  // フィード(♥)が十分ならフィードで、少なければストーリーズ(👁 閲覧数)で分析する。
+  let pick,arr,sym,src,metric,metricName;
+  if(fs.length>=6){ pick='posts'; arr=fs; sym='♥'; src='フィード'; metric=p=>p.likes||0; metricName='いいね'; }
+  else if(ss.length>=6){ pick='stories'; arr=ss; sym='👁'; src='ストーリーズ'; metric=p=>p.views||0; metricName='閲覧数'; }
+  else {
+    return `<div class="bg-white border border-slate-200 rounded-xl p-3">
+       <div class="text-[12px] font-bold text-slate-700 mb-1">📊 この店の勝ちパターン</div>
+       <div class="text-[12px] text-slate-500">まだ分析に使える投稿が少なめです（直近${days}日：フィード${fs.length}本・ストーリーズ${ss.length}本）。本数が増えると「伸びる曜日・時間帯」を出せます。</div></div>`;
+  }
+  const dd=dowReaction([r],days,pick,metric), hh=hourReaction([r],days,pick,metric);
+  const avgAll=arr.reduce((a,p)=>a+metric(p),0)/arr.length;
+  let bd=-1,bdv=-1; dd.forEach((x,i)=>{ if(x.n&&x.avg>bdv){bdv=x.avg;bd=i;} });
+  let bh=-1,bhv=-1; hh.forEach((x,i)=>{ if(x.n&&x.avg>bhv){bhv=x.avg;bh=i;} });
+  // 次の一手：伸びる曜日×時間帯。本数が少ない枠は「参考値」と正直に注記。
+  let move='';
+  if(bd>=0&&bh>=0){
+    const weak = dd[bd].n<3 || hh[bh].n<3;
+    const lift = avgAll>0?Math.round((Math.max(bdv,bhv)-avgAll)/avgAll*100):0;
+    move=`<div class="mt-2 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-[12px] text-amber-900">
+       💡 <b>次の一手：${WK[bd]}曜 × ${hh[bh].l}</b> の${src}が伸びやすい${lift>0?`（平均${sym}がこの店の平均より約+${lift}%）`:''}。この枠の提案を優先してOKを。
+       ${weak?'<span class="text-amber-600">※まだ本数が少なく参考値です。</span>':''}</div>`;
+  }
+  return `<div class="bg-white border border-slate-200 rounded-xl p-3">
+     <div class="text-[12px] font-bold text-slate-700 mb-1.5">📊 この店の勝ちパターン <span class="text-[11px] font-normal text-slate-400">直近${days}日・${src}${arr.length}本の${metricName}から</span></div>
+     <div class="grid sm:grid-cols-2 gap-2">${dowPanel([r],{days:days,compact:true,pick:pick,sym:sym,src:src,metric:metric})}${hourPanel([r],days,{pick:pick,sym:sym,metric:metric})}</div>
+     ${move}</div>`;
+}
 function storeDetail(r){ const s=r.store; const stories=r.stories.slice(0,40); const feeds=r.posts.slice(0,18);
   const prof=s.handle?`<a href="https://www.instagram.com/${s.handle}/" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-full px-2.5 py-1 hover:bg-slate-100">📷 @${s.handle} ↗</a>`:`<span class="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-400 bg-white border border-slate-200 rounded-full px-2.5 py-1" title="Instagramユーザー名が未登録">📷 ユーザー名未登録</span>`;
   let sh=''; if(stories.length){ sh=`<div class="mt-3"><div class="text-[12px] font-bold text-fuchsia-600 mb-1.5">ストーリーズ ${r.stories.length}</div><div class="flex gap-2 xscroll pb-1">`+stories.map(st=>{ const dj=jstDate(new Date(st.at).getTime()); return `<a href="${st.url}" target="_blank" rel="noreferrer" class="shrink-0 w-16"><div class="relative w-16 h-[113px] rounded-lg overflow-hidden ring-1 ring-fuchsia-300"><img src="${st.thumb}" class="w-full h-full object-cover">${st.type==='VIDEO'?'<span class="absolute top-1 right-1 text-white text-xs">▶</span>':''}</div><div class="text-[10px] text-slate-500 mt-0.5 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}</div><div class="text-[10px] text-slate-500 tnum" title="閲覧数・返信">👁${st.views} 💬${st.replies}</div></a>`; }).join('')+`</div></div>`; }
   let fh=''; if(feeds.length){ fh=`<div class="mt-3"><div class="text-[12px] font-bold text-slate-600 mb-1.5">フィード</div><div class="grid grid-cols-4 sm:grid-cols-6 gap-2">`+feeds.map(p=>{ const dj=jstDate(new Date(p.at).getTime()); return `<a href="${p.url}" target="_blank" rel="noreferrer" class="group" title="${(p.caption||'').replace(/"/g,'')}"><div class="relative aspect-square rounded-lg overflow-hidden bg-white ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400"><img src="${p.thumb}" class="w-full h-full object-cover">${p.type==='CAROUSEL_ALBUM'?'<span class="absolute top-1 right-1 text-white text-xs">❏</span>':''}</div><div class="text-[10px] text-slate-500 mt-0.5 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}(${WK[dj.getUTCDay()]})</div><div class="text-[10px] text-slate-500 tnum">♥${p.likes} 🔖${p.saved} 💬${p.comments}</div></a>`; }).join('')+`</div></div>`; } else fh='<div class="mt-3 text-slate-400">—</div>';
-  return prof+sh+fh; }
+  return prof+`<div class="mt-3">${storeInsight(r)}</div>`+sh+fh; }
 function renderSNS(){ const rows=computeAll(); renderCards(rows); let view=UI.filter?rows.filter(r=>r.bucket===UI.filter):rows; renderAvg(view); renderSortPills();
   const sorted=sortRows(view); document.getElementById('snsBody').innerHTML=groupHeader(sorted)+sorted.map(storeRow).join('');
   document.getElementById('storeCount').textContent=`${view.length}店`;
