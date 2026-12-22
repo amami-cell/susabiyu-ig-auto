@@ -79,6 +79,22 @@ def _pool_ids(drive, root, exclude_cats, depth=0, _seen=None):
     return _seen
 
 
+def _folder_loc(drive, fid):
+    """フォルダが共有ドライブ上か個人(マイ)ドライブ上かを返す。"""
+    try:
+        f = drive.files().get(fileId=fid, fields="driveId,name", supportsAllDrives=True).execute()
+        did = f.get("driveId")
+        if did:
+            try:
+                dn = drive.drives().get(driveId=did).execute().get("name", "")
+            except Exception:
+                dn = ""
+            return "共有ドライブ" + ("[" + dn + "]" if dn else "[" + did + "]")
+        return "マイドライブ(個人)"
+    except Exception as e:
+        return "判定不可(" + str(e)[:40] + ")"
+
+
 def _used_rows(sh, sid):
     try:
         r = sh.values().get(spreadsheetId=sid, range=USED_TAB + "!A2:B").execute()
@@ -111,6 +127,7 @@ def main():
     print("[INV] 使用写真ログ：%d枚ぶんの使用履歴" % len(uses))
 
     results = []
+    _loc_cache = {}
     for account, store in STORES_MOD.STORES.items():
         name = store.get("name") or (account or "三条")
         folders = store.get("folders") or {}
@@ -119,6 +136,9 @@ def main():
             # food フォルダ未設定の店（準備中等）はスキップ対象として記録
             results.append({"acc": account, "name": name, "pool": 0, "note": "料理フォルダ未設定（準備中）"})
             continue
+        if food not in _loc_cache:
+            _loc_cache[food] = _folder_loc(drive, food)
+        loc = _loc_cache[food]
         pool = _pool_ids(drive, food, store.get("exclude_cats"))
         pooln = len(pool)
         used21 = sum(1 for pid in pool if any(d >= cut21 for d in uses.get(pid, [])))
@@ -138,9 +158,9 @@ def main():
         results.append({"acc": account, "name": name, "pool": pooln, "used21": used21,
                         "fresh": fresh, "need": need_week, "slots": len(slots),
                         "reuse7": reuse7, "ex": reuse_ex, "food": food})
-        print("[INV] %-14s pool=%4d used21=%4d fresh=%4d need/週=%4d reuse7d=%d %s" % (
-            (account or "三条"), pooln, used21, fresh, need_week, reuse7,
-            ("例:" + " ".join(reuse_ex)) if reuse_ex else ""))
+        print("[INV] %-14s pool=%4d used21=%4d fresh=%4d %-22s %s" % (
+            (account or "三条"), pooln, used21, fresh, loc,
+            ("reuse7d=%d" % reuse7)))
 
     # まとめ：fresh が少ない／reuse7d が多い店を上に
     scored = [r for r in results if r.get("pool", 0) > 0]
