@@ -750,6 +750,16 @@ function storeBestSlot(r,days){
   return {ok:true, pick, sym, src, metric, metricName, arr, dd, hh, avgAll, bd, bh,
           dowLabel:WK[bd]+'曜', bandLabel:hh[bh].l, bestAvg:Math.max(bdv,bhv), lift, weak, n:arr.length};
 }
+// 投稿タイプの表示名（フィード：単写真/カルーセル/リール・動画／ストーリーズ：画像/動画）。
+function typeLabel(pick,t){
+  if(pick==='stories') return t==='VIDEO'?'動画':'画像';
+  return t==='CAROUSEL_ALBUM'?'カルーセル':t==='VIDEO'?'リール・動画':'単写真';
+}
+// 型ごとの平均反応（効いている順）。
+function storeTypeBreakdown(arr,pick,metric){
+  const m={}; (arr||[]).forEach(p=>{ const l=typeLabel(pick,p.type); (m[l]=m[l]||{n:0,sum:0}); m[l].n++; m[l].sum+=metric(p); });
+  return Object.keys(m).map(l=>({l,n:m[l].n,avg:m[l].n?m[l].sum/m[l].n:0})).sort((a,b)=>b.avg-a.avg);
+}
 function storeInsight(r){
   const days=56; const bs=storeBestSlot(r,days);
   if(!bs.ok){
@@ -757,13 +767,23 @@ function storeInsight(r){
        <div class="text-[12px] font-bold text-slate-700 mb-1">📊 この店の勝ちパターン</div>
        <div class="text-[12px] text-slate-500">まだ分析に使える投稿が少なめです（直近${days}日：フィード${bs.fs}本・ストーリーズ${bs.ss}本）。本数が増えると「伸びる曜日・時間帯」を出せます。</div></div>`;
   }
+  // 効く型（単写真/カルーセル/リール・動画 など）。本数2本以上の型から最良を採用。
+  const types=storeTypeBreakdown(bs.arr,bs.pick,bs.metric);
+  const bestType=types.find(t=>t.n>=2)||types[0];
+  const typeChips = types.length>1 ? `<div class="mt-2 flex flex-wrap items-center gap-1.5">
+      <span class="text-[11px] font-semibold text-slate-500">効く型</span>${types.map((t,i)=>`<span class="text-[11px] rounded-full px-2 py-0.5 ${i===0?'bg-indigo-100 text-indigo-700 font-bold':'bg-slate-100 text-slate-500'}" title="${t.n}本・平均${bs.sym}${t.avg.toFixed(0)}">${t.l} ${bs.sym}${t.avg.toFixed(0)}<span class="text-slate-400">·${t.n}</span></span>`).join('')}</div>` : '';
+  // お手本：この店自身の、よく見られた上位3件。
+  const top3=bs.arr.slice().sort((a,b)=>bs.metric(b)-bs.metric(a)).slice(0,3);
+  const tehon = top3.length ? `<div class="mt-2"><div class="text-[11px] font-semibold text-slate-500 mb-1">お手本（よく見られた${top3.length}件）</div>
+      <div class="flex gap-2">${top3.map(p=>{ const dj=jstDate(+new Date(p.at)); return `<a href="${p.url}" target="_blank" rel="noreferrer" class="shrink-0 w-14" title="${(p.caption||'').replace(/"/g,'')}"><div class="relative w-14 h-14 rounded-lg overflow-hidden ring-1 ring-slate-200"><img src="${p.thumb}" class="w-full h-full object-cover"></div><div class="text-[10px] text-center text-slate-500 tnum mt-0.5">${bs.sym}${bs.metric(p)}</div><div class="text-[9px] text-center text-slate-400 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}</div></a>`; }).join('')}</div></div>` : '';
+  const typeMove = (bestType&&bestType.n>=2) ? `／型は<b>「${bestType.l}」</b>が伸びやすい` : '';
   const move=`<div class="mt-2 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-[12px] text-amber-900">
-       💡 <b>次の一手：${bs.dowLabel} × ${bs.bandLabel}</b> の${bs.src}が伸びやすい${bs.lift>0?`（平均${bs.sym}がこの店の平均より約+${bs.lift}%）`:''}。この枠の提案を優先してOKを。
+       💡 <b>次の一手：${bs.dowLabel} × ${bs.bandLabel}</b> の${bs.src}が伸びやすい${bs.lift>0?`（平均${bs.sym}がこの店の平均より約+${bs.lift}%）`:''}${typeMove}。この枠・型の提案を優先してOKを。
        ${bs.weak?'<span class="text-amber-600">※まだ本数が少なく参考値です。</span>':''}</div>`;
   return `<div class="bg-white border border-slate-200 rounded-xl p-3">
      <div class="text-[12px] font-bold text-slate-700 mb-1.5">📊 この店の勝ちパターン <span class="text-[11px] font-normal text-slate-400">直近${days}日・${bs.src}${bs.n}本の${bs.metricName}から</span></div>
      <div class="grid sm:grid-cols-2 gap-2">${dowPanel([r],{days:days,compact:true,pick:bs.pick,sym:bs.sym,src:bs.src,metric:bs.metric})}${hourPanel([r],days,{pick:bs.pick,sym:bs.sym,metric:bs.metric})}</div>
-     ${move}</div>`;
+     ${typeChips}${tehon}${move}</div>`;
 }
 // 成果タブ：全店の勝ちパターンを集め、効いている順に上位を一覧（25店を開かずに把握）。
 function winPatternSummary(rows){
