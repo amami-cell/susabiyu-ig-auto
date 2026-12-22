@@ -1406,6 +1406,53 @@ window.seikaSort=k=>{ SEIKA_UI.sort=k; renderSeika(); };
 const ACC_UI={ q:'', onlyUn:false, settings:false, autoOnly:false, progFilter:'all' };
 window.gotoStore=function(id){ UI.open=id; location.hash='#sns'; };
 window.accProgFilter=function(k){ ACC_UI.progFilter=k; renderAccounts(); };
+// ── 新店オンボーディング：本番化までに必要な手順の達成状況を実データから判定（読み取りのみ）──
+function storeReadiness(s){
+  const st=(MON&&MON.stores&&MON.stores[s.id])||{};
+  const p=st.progress||{};
+  const props=(st.proposals||[]).length;
+  const ins=st.insight&&st.insight.ok;
+  // 各手順：done=達成 / ok=“無くても出せる”任意 / label=名前 / miss=不足時の一手
+  const steps=[
+    { key:'conn',  label:'Instagram接続', done:!!s.connected, miss:'Instagramトークンを設定（⚙設定）' },
+    { key:'story', label:'ストーリー生成', done:!!p.storyMade, miss:'投稿スロットとストーリー生成を用意' },
+    { key:'feed',  label:'フィード写真',   done:!!p.feed,      miss:'フィード写真（feed.json）を用意' },
+    { key:'lp',    label:'LPページ',       done:!!p.lp,        miss:'LPページを中立URLで公開' },
+    { key:'prop',  label:'提案が出ている', done:props>0,       miss:'提案の素材（写真・文例）を用意' },
+    { key:'live',  label:'自動投稿ON',     done:p.autopost==='live', hold:p.autopost==='hold',
+      miss:(p.autopost==='hold'?'保留を解除して自動投稿をON':'自動投稿をON（本番化）') },
+  ];
+  const stage = p.autopost==='live' ? 'live' : p.autopost==='hold' ? 'hold' : 'prep';
+  const next = steps.find(x=>!x.done);           // 先頭の未達＝次の一手
+  const doneN = steps.filter(x=>x.done).length;
+  return { steps, stage, next, doneN, total:steps.length, hasInsight:!!ins, props };
+}
+function onboardingCard(allDept){
+  const prep=allDept.filter(s=>{const a=((MON.stores[s.id]||{}).progress||{}).autopost; return a!=='live';});
+  if(!prep.length) return '';   // 全店 live なら出さない
+  const rows=prep.map(s=>{ const r=storeReadiness(s);
+    const chips=r.steps.map(x=>{
+      const cls=x.done?'bg-emerald-100 text-emerald-800':x.hold?'bg-amber-100 text-amber-800':'bg-slate-100 text-slate-400';
+      const mk=x.done?'✓':x.hold?'🟡':'•';
+      return `<span class="text-[10px] font-bold rounded-full px-1.5 py-0.5 ${cls}" title="${x.done?'完了':'未'}">${mk}${x.label}</span>`;
+    }).join(' ');
+    const nextTxt = r.next ? `<span class="text-amber-800">次の一手：${r.next.miss}</span>` : '<span class="text-emerald-700 font-bold">全ステップ完了・本番化できます</span>';
+    const stBadge = r.stage==='hold' ? '<span class="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-full px-1.5 py-0.5">保留</span>' : '<span class="text-[10px] font-bold text-slate-500 bg-slate-100 rounded-full px-1.5 py-0.5">準備中</span>';
+    return `<div onclick="gotoStore('${s.id}')" class="cursor-pointer border border-slate-100 rounded-lg px-2.5 py-2 hover:bg-slate-50" title="${s.name} の投稿を見る">
+      <div class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[13px] text-slate-800">${s.name}</span>${stBadge}<span class="text-[10px] font-semibold text-slate-400 tnum">${r.doneN}/${r.total}</span><div class="flex-1"></div><span class="h-1.5 w-20 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full bg-emerald-500" style="width:${Math.round(r.doneN/r.total*100)}%"></span></span></div>
+      <div class="mt-1.5 flex flex-wrap gap-1">${chips}</div>
+      <div class="mt-1.5 text-[12px] font-semibold">${nextTxt}</div>
+    </div>`;
+  }).join('');
+  return `<div class="bg-white border border-slate-200 rounded-xl mt-3">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 border-b border-slate-100">
+      <span class="font-bold text-[13px] text-slate-700">🆕 新店の本番化：あと何が必要か</span>
+      <span class="text-[11px] text-slate-400">準備中・保留の ${prep.length}店</span>
+    </div>
+    <div class="p-2.5 grid md:grid-cols-2 gap-2">${rows}</div>
+    <div class="px-3 py-2 text-[11px] text-slate-400 border-t border-slate-100">各手順はリポジトリの実ファイル・接続状況・提案の有無から自動判定（店が増えれば自動で反映）。「次の一手」は先頭の未達ステップ。押すとその店の投稿画面へ。</div>
+  </div>`;
+}
 const CONN_LEFT_DAYS=48;   // Facebook接続の残り日数（本番はトークン期限から算出）。10日未満で警告。
 const UNASSIGNED=['susabiyu_umeda','gold_ohatsu','gifuya_temma','hiyoko_hanten','arata_osaka','ndanda_bar'];
 const AUTO_LINKED={ komatsubara:'11/23' };
@@ -1480,6 +1527,7 @@ function renderAccounts(){
        <button onclick="mockMsg('Facebookから読み直す')" class="text-sky-600 font-semibold">↻Facebookから読み直す</button><button onclick="mockMsg('Facebookでつなぎ直す')" class="text-sky-600 font-semibold">↻Facebookでつなぎ直す</button>
      </div>
    </div>
+   ${onboardingCard(allDept)}
    ${progressCard}
    <div class="bg-white border border-slate-200 rounded-xl mt-3">
      <div class="flex items-center gap-2 px-3 py-2 border-b border-slate-100"><span class="font-bold text-[13px] text-slate-700">${UI.dept}</span><span class="h-1.5 w-24 rounded-full bg-slate-200 overflow-hidden"><span class="block h-full bg-emerald-500" style="width:${Math.round(conn/total*100)}%"></span></span><span class="text-[11px] font-semibold text-slate-500 tnum">${conn} / ${total}</span></div>
