@@ -366,7 +366,7 @@ async function loadMonitor(){
 }
 
 /* ---------- 集計 ---------- */
-function windowDays(n){ const nJ=nowJST(); const base=Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth(),nJ.getUTCDate()); const a=[]; for(let i=n-1;i>=0;i--){ const ms=base-i*86400000; a.push({ms,str:ymd(jstDate(ms)),dow:jstDate(ms).getUTCDay()}); } return a; }
+function windowDays(n){ const nJ=nowJST(); const base=Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth(),nJ.getUTCDate())-JST_OFF; const a=[]; for(let i=n-1;i>=0;i--){ const ms=base-i*86400000; a.push({ms,str:ymd(jstDate(ms)),dow:jstDate(ms).getUTCDay()}); } return a; }
 function planStats(id){ const pl=PLANS[id]; if(!pl) return {open:0,ok:0,booked:0,ng:0,has:false};
   let open=0,ok=0,booked=0,ng=0; pl.items.slice(0,PLAN_SPAN).forEach(it=>{ if(it.booked){booked++;} else if(it.mark==='ok'){ok++;} else if(it.mark==='ng'){ng++;} else {open++;} }); return {open,ok,booked,ng,has:true}; }
 function computeStore(s){
@@ -560,8 +560,9 @@ function renderSummary(){
   const _spMax=Math.max(1,..._monViews);
   const _spark=_monViews.map((v,i)=>`<span class="inline-block w-1.5 rounded-sm ${i===_monViews.length-1?'bg-indigo-500':'bg-indigo-300'}" style="height:${Math.max(2,Math.round(v/_spMax*16))}px" title="${_monKeys[i]}：${v.toLocaleString()}回"></span>`).join('');
   const _ppUp=pctPrev>=100, _ppArrow=pctPrev===0?'':(_ppUp?'▲':'▼'), _ppCol=pctPrev===0?'text-slate-400':(_ppUp?'text-emerald-600':'text-red-500');
+  const _dom=nJ.getUTCDate(); const _ppNote=_dom<28?`今月はまだ${_dom}日目（前月は1ヶ月ぶん）`:'';
   const kpiPrev=`<div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5">
-     <div class="text-[11px] font-semibold text-slate-400">先月比</div>
+     <div class="text-[11px] font-semibold text-slate-400">先月比${_ppNote?`<span class="font-normal text-slate-300 ml-1">${_ppNote}</span>`:''}</div>
      <div class="text-xl font-extrabold tnum mt-0.5 ${_ppCol}">${pctPrev}%<span class="text-xs ml-0.5">${_ppArrow}</span></div>
      <div class="flex items-end gap-0.5 h-4 mt-1" title="月次の見られた数（直近6ヶ月）">${_spark}</div></div>`;
   // 14日 KPI
@@ -569,7 +570,8 @@ function renderSummary(){
   const n14=conn.reduce((a,r)=>a+r.feed14.length,0); const sn14=conn.reduce((a,r)=>a+r.st14.length,0);
   const reach14=conn.reduce((a,r)=>a+r.feed14.reduce((x,p)=>x+p.reach,0),0);
   // フォロワー増（28日）
-  let folInc=0; conn.forEach(r=>{ const fol=(MON.stores[r.store.id].stat||{}).fol||{}; const ks=Object.keys(fol).sort(); if(ks.length>=2) folInc+=(fol[ks[ks.length-1]]-fol[ks[0]]); });
+  // フォロワー増は28日窓で統一（成果タブと同じ folInc(r,28)）。以前は全履歴の差分で成果タブと食い違っていた。
+  let folIncSum=0; conn.forEach(r=>{ folIncSum+=folInc(r,28); });
   // やること
   const okWait=rows.reduce((a,r)=>a+r.planN,0);
   const reserveN=rows.reduce((a,r)=>a+r.reserveN,0);
@@ -614,7 +616,7 @@ function renderSummary(){
        ${kpi('14日 いいね', likes14.toLocaleString(),'')}
        ${kpi('14日 見た人', reach14.toLocaleString(),'')}
        ${kpi('14日 本数', n14, '＋ST'+sn14)}
-       ${kpi('フォロワー増(28日)', (folInc>=0?'+':'')+folInc,'')}
+       ${kpi('フォロワー増(28日)', (folIncSum>=0?'+':'')+folIncSum,'')}
      </div>
 
      ${todayStatusPanel()}
@@ -982,9 +984,17 @@ function buildReservations(){
     Object.keys(MON.stores||{}).forEach(sid=>{
       const st=MON.stores[sid]; const ops=(st&&st.ops)||[]; const s=STORE_MASTER.find(x=>x.id===sid); if(!s) return;
       ops.forEach((o,i)=>{ const img=(o.thumb && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(o.thumb))? o.thumb : svgThumb(sid+(o.id||i), s.name);
-        res.push({ id:'res_'+sid+'_'+(o.id||i), storeId:sid, at:o.at, kind:o.kind||'story', caption:o.caption||'', by:'自動投稿', state:o.state, reason:o.state==='failed'?'投稿に失敗（ログ要確認）':o.state==='missed'?'予定時刻を過ぎましたが自動投稿されていません（夜間/遅延でスキップ等）。今すぐ出す・直すができます':o.state==='held'?'公開前のため自動投稿は保留中です（Instagram連携の確認後に開始）。見本の確認用です':'', thumb:img, url:'https://www.instagram.com/'+s.handle+'/' }); });
+        res.push({ id:'res_'+sid+'_'+(o.id||i), storeId:sid, at:o.at, kind:o.kind||'story', caption:o.caption||'', by:'自動投稿', state:o.state, reason:o.state==='failed'?'投稿に失敗（ログ要確認）':o.state==='missed'?'予定時刻を過ぎましたが自動投稿されていません（夜間/遅延でスキップ等）。復旧は準備中です':o.state==='held'?'公開前のため自動投稿は保留中です（Instagram連携の確認後に開始）。見本の確認用です':'', thumb:img, url:'https://www.instagram.com/'+s.handle+'/' }); });
     });
-    return res;
+    // 同一スロット(店×時刻×種別)の重複を1つに畳む（承認待ち＋予約投稿の二重登録対策）。
+    //   これで「今日の投稿状況」も「今週達成率」も「③タブ件数」も同じ母数になる（パネル間のズレ解消）。
+    //   実結果を優先：posted>failed>missed>held>reserved。
+    const PRI={posted:0,failed:1,missed:2,held:3,reserved:4};
+    const dd={};
+    res.forEach(r=>{ const d=jstDate(new Date(r.at).getTime());
+      const key=r.storeId+'|'+ymd(d)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+'|'+(r.kind||'');
+      const cur=dd[key]; if(!cur || (PRI[r.state]??9)<(PRI[cur.state]??9)) dd[key]=r; });
+    return Object.values(dd);
   }
   const res=[];
   Object.values(PLANS||{}).forEach(pl=>{ pl.items.forEach(it=>{ if(it.booked){ const t=new Date(it.at).getTime();
@@ -995,7 +1005,7 @@ function buildReservations(){
   return res;
 }
 function reservedFuture(id){ if(!RES) return planStats(id).booked; return RES.filter(r=>r.storeId===id && r.state==='reserved' && new Date(r.at).getTime()>Date.now()).length; }
-function windowDaysFuture(n){ const nJ=nowJST(); const base=Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth(),nJ.getUTCDate()); const a=[]; for(let i=0;i<n;i++){ const ms=base+i*86400000; a.push({ms,str:ymd(jstDate(ms)),dow:jstDate(ms).getUTCDay()}); } return a; }
+function windowDaysFuture(n){ const nJ=nowJST(); const base=Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth(),nJ.getUTCDate())-JST_OFF; const a=[]; for(let i=0;i<n;i++){ const ms=base+i*86400000; a.push({ms,str:ymd(jstDate(ms)),dow:jstDate(ms).getUTCDay()}); } return a; }
 function storeName(id){ const s=STORE_MASTER.find(x=>x.id===id); return s?s.name:id; }
 function storeHandle(id){ const s=STORE_MASTER.find(x=>x.id===id); return s?s.handle:''; }
 
