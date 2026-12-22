@@ -520,9 +520,10 @@ function todayStatusPanel(){
 function publishStatusPanel(rows){
   const PGof=sid=>(MON&&MON.stores&&MON.stores[sid]&&MON.stores[sid].progress)||{};
   const live=[],hold=[],prep=[],unlink=[];
-  rows.forEach(r=>{ if(!r.connected){ unlink.push(r.store.name); return; } const ap=PGof(r.store.id).autopost; if(ap==='live')live.push(r.store.name); else if(ap==='hold')hold.push(r.store.name); else prep.push(r.store.name); });
-  const chip=(n,label,cls,names)=>`<button onclick="location.hash='#sns/accounts'" title="${(names.join('、')||'なし').replace(/"/g,'')}" class="flex items-center gap-1.5 ${cls} rounded-lg px-2.5 py-1 hover:opacity-80"><span class="text-[11px] font-semibold">${label}</span><b class="tnum text-[13px]">${n}</b></button>`;
-  const nameRow=(label,names,cls)=> names.length?`<div class="text-[11px] ${cls} leading-5"><b>${label}</b>：${names.join('、')}</div>`:'';
+  rows.forEach(r=>{ if(!r.connected){ unlink.push(r.store); return; } const ap=PGof(r.store.id).autopost; if(ap==='live')live.push(r.store); else if(ap==='hold')hold.push(r.store); else prep.push(r.store); });
+  const chip=(n,label,cls,arr)=>`<button onclick="location.hash='#sns/accounts'" title="${(arr.map(s=>s.name).join('、')||'なし').replace(/"/g,'')}" class="flex items-center gap-1.5 ${cls} rounded-lg px-2.5 py-1 hover:opacity-80"><span class="text-[11px] font-semibold">${label}</span><b class="tnum text-[13px]">${n}</b></button>`;
+  const nameChips=arr=>arr.map(s=>`<button onclick="gotoStore('${s.id}')" class="text-[11px] bg-white border border-slate-200 rounded-md px-1.5 py-0.5 hover:border-violet-300" title="${s.name.replace(/"/g,'')} を開く">${s.name}</button>`).join('');
+  const nameRow=(label,arr,cls)=> arr.length?`<div class="flex flex-wrap items-center gap-1 mt-1 text-[11px] ${cls}"><b class="shrink-0">${label}</b>${nameChips(arr)}</div>`:'';
   return `<div class="bg-white border border-slate-200 rounded-xl p-3 mt-3">
      <div class="flex flex-wrap items-center gap-2 mb-1">
        <span class="font-bold text-[13px] text-slate-700">公開状況</span>
@@ -1057,6 +1058,7 @@ function renderPosts(){
        <div class="inline-flex bg-slate-100 rounded-lg p-0.5 text-[12px]" title="種別で絞る">${[['all','すべて'],['story','スト'],['post','▦フィ']].map(([k,l])=>`<button onclick="postsKind('${k}')" class="px-2 py-1 rounded-md ${POSTS_UI.kind===k?'bg-white shadow-sm font-bold':'text-slate-500'}">${l}</button>`).join('')}</div>
        <select id="postsStore" class="border border-slate-300 rounded-lg px-2 py-1.5 text-sm max-w-[150px]" title="店で絞る"><option value="">全店</option>${STORE_MASTER.filter(inDept).map(s=>`<option value="${s.id}" ${POSTS_UI.store===s.id?'selected':''}>${s.name}</option>`).join('')}</select>
        <input id="postsSearch" value="${POSTS_UI.q.replace(/"/g,'&quot;')}" type="search" placeholder="店名・予約した人・本文" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm w-[220px] max-w-full">
+       ${(POSTS_UI.store||POSTS_UI.kind!=='all'||POSTS_UI.date||POSTS_UI.q.trim())?`<button onclick="postsClear()" class="text-[12px] font-semibold text-slate-500 border border-slate-200 rounded-lg px-2 py-1.5 hover:bg-slate-50" title="絞り込みを全部解除">絞り込みクリア ✕</button>`:''}
      </div>
      <div class="xscroll">
        <table class="w-full border-collapse text-[13px]">
@@ -1090,6 +1092,7 @@ function renderPosts(){
 window.postsTab=t=>{ POSTS_UI.tab=t; renderPosts(); };
 window.postsKind=k=>{ POSTS_UI.kind=k; renderPosts(); };
 window.postsDate=k=>{ POSTS_UI.date=k; renderPosts(); };
+window.postsClear=()=>{ POSTS_UI.store=''; POSTS_UI.kind='all'; POSTS_UI.date=''; POSTS_UI.q=''; renderPosts(); };
 window.postsSort=k=>{ if(POSTS_UI.sort===k){ POSTS_UI.dir=POSTS_UI.dir==='asc'?'desc':'asc'; } else { POSTS_UI.sort=k; POSTS_UI.dir='asc'; } renderPosts(); };
 window.resNow=id=>{ const r=RES.find(x=>x.id===id); if(!r) return;
   uiConfirm({ title:'今すぐ投稿します', lines:[`<b>${storeName(r.storeId)}</b> を今すぐ Instagram に出します。`, `※モック：実際のInstagramには投稿しません。`, `この操作は取り消せません。`],
@@ -1188,6 +1191,8 @@ function renderSeika(){
   const gcol=pw=>pw<1?'bg-slate-300':pw<3?'bg-indigo-400':'bg-rose-500';
   const sortBtn=(k,l)=>`<button onclick="seikaSort('${k}')" class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${SEIKA_UI.sort===k?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-500'}">${l}</button>`;
   const srowsF=SEIKA_UI.q.trim()? srows.filter(x=>andMatch(x.name,SEIKA_UI.q)) : srows;
+  const tot=srowsF.reduce((a,x)=>({viewsM:a.viewsM+x.viewsM,n:a.n+x.n,likes:a.likes+x.likes,reach:a.reach+x.reach,fol:a.fol+x.fol}),{viewsM:0,n:0,likes:0,reach:0,fol:0});
+  const tfoot=srowsF.length?`<tr class="border-t-2 border-slate-200 bg-slate-50 font-bold"><td class="px-2 py-1.5 text-[12px] text-slate-600">合計 ${srowsF.length}店</td><td class="px-2 py-1.5 tnum text-[11px] text-slate-700">${tot.viewsM.toLocaleString()}</td><td class="px-2 py-1.5 tnum text-[11px] text-slate-700">${tot.n}</td><td class="px-2 py-1.5 tnum text-[11px] text-rose-600">${tot.likes}</td><td class="px-2 py-1.5 text-[11px] text-slate-400">—</td><td class="px-2 py-1.5 tnum text-[11px] text-slate-600">${tot.reach.toLocaleString()}</td><td class="px-2 py-1.5 tnum text-[11px] ${tot.fol>=0?'text-emerald-600':'text-red-600'}">${tot.fol>=0?'+':''}${tot.fol}</td></tr>`:'';
   const tableRows=srowsF.map(x=>`<tr class="border-b border-slate-100">
     <td class="px-2 py-1.5"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full ${gcol(x.perWeek)}"></span><span class="font-semibold text-slate-700 text-[12px] truncate max-w-[150px]">${x.name}</span></div></td>
     <td class="px-2 py-1.5"><div class="flex items-center gap-1.5"><span class="tnum text-[11px] w-12 text-right">${x.viewsM.toLocaleString()}</span>${hbar(x.viewsM,mV,'bg-slate-400')}</div></td>
@@ -1229,7 +1234,7 @@ function renderSeika(){
    </div>
    <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3">
      <div class="flex flex-wrap items-center gap-2 mb-2"><div class="text-[12px] font-bold text-slate-500">店ごと（14日）</div><input id="seikaSearch" value="${SEIKA_UI.q.replace(/"/g,'&quot;')}" type="search" placeholder="店名で絞る" class="border border-slate-300 rounded-lg px-2 py-1 text-[12px] w-[140px]"><div class="flex-1"></div>${sortBtn('views','👁今月')}${sortBtn('grow','♥の伸び')}${sortBtn('likes','♥')}${sortBtn('n','本数')}${sortBtn('fol','フォロワー増')}</div>
-     <div class="xscroll"><table class="w-full text-[12px]"><thead><tr class="text-left text-[11px] text-slate-400 border-b border-slate-100"><th class="px-2 py-1 font-semibold">店</th><th class="px-2 py-1 font-semibold">今月の見られた数</th><th class="px-2 py-1 font-semibold">本数</th><th class="px-2 py-1 font-semibold">♥</th><th class="px-2 py-1 font-semibold">伸び</th><th class="px-2 py-1 font-semibold">👁見た人</th><th class="px-2 py-1 font-semibold">👤</th></tr></thead><tbody>${tableRows}</tbody></table></div>
+     <div class="xscroll"><table class="w-full text-[12px]"><thead><tr class="text-left text-[11px] text-slate-400 border-b border-slate-100"><th class="px-2 py-1 font-semibold">店</th><th class="px-2 py-1 font-semibold">今月の見られた数</th><th class="px-2 py-1 font-semibold">本数</th><th class="px-2 py-1 font-semibold">♥</th><th class="px-2 py-1 font-semibold">伸び</th><th class="px-2 py-1 font-semibold">👁見た人</th><th class="px-2 py-1 font-semibold">👤</th></tr></thead><tbody>${tableRows}</tbody><tfoot>${tfoot}</tfoot></table></div>
    </div>
    <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3"><div class="text-[12px] font-bold text-slate-500 mb-2">月ごと（見られた数=灰・本数=青・♥=赤）</div><div class="flex items-end gap-3">${monBars}</div></div>`;
   const ssi=document.getElementById('seikaSearch'); if(ssi) ssi.oninput=e=>{ const p=e.target.selectionStart; SEIKA_UI.q=e.target.value; renderSeika(); const n=document.getElementById('seikaSearch'); if(n){ n.focus(); try{n.setSelectionRange(p,p);}catch(_){} } };
