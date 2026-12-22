@@ -815,56 +815,57 @@ def build(suf, store_name, stats, count, start_dt, slots, id_prefix):
     kind = _store_kind(suf)
     feed_hour = slots[len(slots) // 2] if slots else 18
     lunch_hour = slots[0] if slots else 11
-    # ストーリーは約6本に1本（＝毎週1本）。4本目・10本目…の位置に置き、残りは投稿。
+    # ストーリーは約6日に1本（＝ほぼ毎週1本）。暦日で位置を決め、同じ日付なら常に同じ枠。
+    # ★週替わりの肝：テーマ・本文・ストーリー・CTA を「今日からの位置 i」ではなく“その投稿の暦日”に紐付ける。
+    #   以前は i（=今日からの位置）で回し、かつ本文カウンタを毎回0リセットしていたため、
+    #   毎回リスト先頭が order[0]（宴会）＋本文#0から始まり、「翌週も先週と同じ並び・同じ文面」になっていた。
+    #   暦日 ordinal に紐付けると、(a) 同じ日付の下書きは何度生成しても同じ＝OK/予約した枠がブレない、
+    #   (b) 1週間後(=+7日)は別の暦日なのでテーマも本文も必ず進む＝週替わりで変わる（経路②と同じ思想）。
     items = []
-    bi = 0  # body rotation per theme
-    si = 0  # story rotation
-    qi = 0  # 宴会(季節)枠の文面ローテ＝宴会が回るたびに2種を交互に出す
-    ti = 0  # 宴会以外の補足1行ローテ
+    n_order = max(1, len(order))
     for i in range(count):
-        at = (start_dt + datetime.timedelta(days=i)).replace(
-            hour=(lunch_hour if i % 2 == 0 else feed_hour), minute=0, second=0, microsecond=0)
-        if i % 6 == 3:
-            st = prof["stories"][si % len(prof["stories"])]
-            si += 1
+        d = start_dt + datetime.timedelta(days=i)
+        o = d.toordinal()                 # その投稿の暦日（絶対日数）。これを全ローテの軸にする。
+        cyc = o // n_order                # テーマが一巡した回数＝同テーマが再登場するたび本文を1つ進める。
+        at = d.replace(
+            hour=(lunch_hour if o % 2 == 0 else feed_hour), minute=0, second=0, microsecond=0)
+        if o % 6 == 3:
+            st = prof["stories"][(o // 6) % len(prof["stories"])]
             cap = st[0] + "\n" + st[1]
             items.append({"id": "%s_%d" % (id_prefix, i), "at": at.isoformat(), "kind": "story",
-                          "theme": "ストーリー（予約の後押し）", "why": whys[i % len(whys)],
+                          "theme": "ストーリー（予約の後押し）", "why": whys[o % len(whys)],
                           "caption": cap, "photoName": "", "thumb": "", "mark": "", "booked": False})
             continue
-        theme = order[i % len(order)]
+        theme = order[o % n_order]
         if theme in ("宴会", "忘年会"):
             # 宴会枠は全店で季節替り。こまつ原は自前banquet、他店は業態別の共通カレンダー。
-            #   同じ月でも bi ローテで文面(2種)が入れ替わる＝毎回同じにならない。
+            #   cyc（一巡回数）で文面(2種)が入れ替わる＝宴会が再登場するたび違う文面。
             if banquet:
                 label, pool, btags = banquet.get(_mon()) or banquet.get(12)
                 theme_disp = "宴会・予約（%s）" % label
             else:
                 theme_disp, pool, btags = _banquet_for(kind, _mon())
-            body = pool[qi % len(pool)]
-            qi += 1
+            body = pool[cyc % len(pool)]
             if suf == "ndanda":   # 絵文字なし運用の店
                 body = _strip_emoji(body)
             ttags = list(btags)[:3]
         else:
             bodies = prof["bodies"].get(theme) or prof["bodies"].get("看板")
-            body = bodies[bi % len(bodies)]
+            body = bodies[cyc % len(bodies)]
             # 本文が3行以下なら補足1行を足して4行に（宴会文と同ボリューム）。既に長い店は据え置き。
             if body.count("\n") < 3:
                 subs = _THEME_SUB.get(theme)
                 if subs:
-                    body = body + "\n" + subs[ti % len(subs)]
-                    ti += 1
+                    body = body + "\n" + subs[cyc % len(subs)]
             ttags = prof["theme_tags"].get(theme, [])[:3]
             theme_disp = THEME_JP.get(theme, theme)
-        bi += 1
         opener = prof["open"]
-        cta = prof["cta"][i % len(prof["cta"])]
+        cta = prof["cta"][o % len(prof["cta"])]
         pad = [t for lst in prof["theme_tags"].values() for t in lst]  # 重複でタグが5個を割った時の補填
         tags = _five_tags(store_tag, area_tags, ttags, pad)
         cap = "%s\n%s\n%s\n\n%s" % (opener, body, cta, " ".join(tags))
         items.append({"id": "%s_%d" % (id_prefix, i), "at": at.isoformat(), "kind": "post",
-                      "theme": theme_disp, "why": whys[i % len(whys)],
+                      "theme": theme_disp, "why": whys[o % len(whys)],
                       "caption": cap, "photoName": "", "thumb": "", "mark": "", "booked": False})
     return items
 
