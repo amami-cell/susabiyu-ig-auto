@@ -938,6 +938,87 @@ def _check_slot_drift():
         print("[SLOTS DRIFT] 検査スキップ: %s" % str(e)[:120])
 
 
+def fleet_health(stores, now):
+    """投稿システムの“サイレント障害”監視（テーマD）。全店の実投稿と枠から、以下を算出する：
+      ・心拍：全店で最後に自動投稿できた枠の時刻（＝パイプラインが生きている証拠）
+      ・今日の消化：既に予定時刻を過ぎた窓内の枠のうち、投稿済み/未消化の本数（全店同時多発＝cron遅延等の系障害の兆候）
+      ・窓外投稿：直近14日で 10-22時JST の外に公開された投稿（自動なら要設定確認／手動なら問題なし）
+      ・タグ超過：直近14日の実投稿キャプションでハッシュタグ5個超（CLAUDE.mdの1投稿5個ルール）
+    いずれも既取得データのみで算出＝追加の読み取り無し。"""
+    win_from, win_to = 10, 22
+    # 「夜中（迷惑な時刻）」の監査は深夜帯 23:00〜7:00 に絞る。taidai など朝9時投稿の店や
+    #   夜22時台の投稿を“窓外”と誤検知しないため（CLAUDE.mdの主旨＝深夜に出さない、を厳密に見る）。
+    deep_lo, deep_hi = 7, 23   # hour < deep_lo または hour >= deep_hi を深夜とみなす
+    today = now.date().isoformat()
+    since14 = (now - datetime.timedelta(days=14)).isoformat()
+    last_posted_at = ""; last_posted_store = ""
+    missed_now = 0; missed_stores = 0
+    due_today = 0; posted_today = 0; pending_due_today = 0
+    night = []; tagover = []
+    live_set = set(_PROG_AUTOPOST_LIVE); live_n = 0
+    for sid, s in stores.items():
+        if sid in live_set:
+            live_n += 1
+        store_missed = 0
+        for o in (s.get("ops") or []):
+            st = o.get("state"); at = o.get("at") or ""
+            if st == "posted" and at > last_posted_at:
+                last_posted_at = at; last_posted_store = sid
+            if st == "missed":
+                missed_now += 1; store_missed += 1
+            if at[:10] == today:
+                try:
+                    slot = datetime.datetime.fromisoformat(at)
+                except Exception:
+                    slot = None
+                if slot is not None and slot <= now and (win_from <= slot.hour < win_to):
+                    due_today += 1
+                    if st == "posted":
+                        posted_today += 1
+                    elif st in ("missed", "reserved"):
+                        pending_due_today += 1
+        if store_missed:
+            missed_stores += 1
+        for p in (s.get("posts") or []):
+            at = p.get("at") or ""
+            if at < since14:
+                continue
+            try:
+                h = datetime.datetime.fromisoformat(at).hour
+            except Exception:
+                continue
+            if h < deep_lo or h >= deep_hi:
+                night.append({"store": sid, "at": at, "kind": "post"})
+            if len(re.findall(r"#\S+", p.get("caption") or "")) > 5:
+                tagover.append({"store": sid, "at": at, "tags": len(re.findall(r"#\S+", p.get("caption") or ""))})
+        for p in (s.get("stories") or []):
+            at = p.get("at") or ""
+            if at < since14:
+                continue
+            try:
+                h = datetime.datetime.fromisoformat(at).hour
+            except Exception:
+                continue
+            if h < deep_lo or h >= deep_hi:
+                night.append({"store": sid, "at": at, "kind": "story"})
+    night.sort(key=lambda x: x["at"], reverse=True)
+    tagover.sort(key=lambda x: x["at"], reverse=True)
+    ago = None
+    if last_posted_at:
+        try:
+            ago = int((now - datetime.datetime.fromisoformat(last_posted_at)).total_seconds() // 60)
+        except Exception:
+            ago = None
+    return {
+        "window": [win_from, win_to], "deepNight": [deep_hi, deep_lo], "inWindow": (win_from <= now.hour < win_to),
+        "lastPostAt": last_posted_at, "lastPostAgoMin": ago, "lastPostStore": last_posted_store,
+        "missedNow": missed_now, "missedStores": missed_stores, "liveStores": live_n,
+        "dueToday": due_today, "postedToday": posted_today, "pendingDueToday": pending_due_today,
+        "nightPosts": {"n": len(night), "sample": night[:6]},
+        "tagOver": {"n": len(tagover), "sample": tagover[:6]},
+    }
+
+
 def main():
     _check_slot_drift()
     if not os.path.exists("creds.json") and os.environ.get("GOOGLE_CREDS_B64"):
@@ -1014,7 +1095,12 @@ def main():
                       "reach": round(sum(a[1] for a in arr) / n, 1) if n else 0,
                       "fol": round(sum(a[2] for a in arr) / n, 1) if n else 0})
 
-    data = {"stores": stores, "bench": bench, "generatedAt": nowiso}
+    health = fleet_health(stores, now)
+    print("[MON] 健全性 心拍=%s分前(%s) 今日消化 %d/%d 未投稿%d(店%d) 窓外%d タグ超過%d" % (
+        health["lastPostAgoMin"], health["lastPostStore"] or "—",
+        health["postedToday"], health["dueToday"], health["missedNow"], health["missedStores"],
+        health["nightPosts"]["n"], health["tagOver"]["n"]))
+    data = {"stores": stores, "bench": bench, "health": health, "generatedAt": nowiso}
     outp = os.path.abspath(OUT_MON)
     os.makedirs(os.path.dirname(outp), exist_ok=True)
     with open(outp, "w", encoding="utf-8") as f:
