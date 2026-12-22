@@ -410,6 +410,47 @@ function renderDeptChips(){
   });
 }
 
+/* ====== 総合ページ：今日の投稿状況パネル ====== */
+function todayStatusPanel(){
+  if(!(typeof RES!=='undefined'&&RES)) return '';
+  const todayKey=ymd(jstDate(Date.now()));
+  const inSet=new Set(STORE_MASTER.filter(inDept).map(s=>s.id));
+  const today=RES.filter(r=>inSet.has(r.storeId) && ymd(jstDate(new Date(r.at).getTime()))===todayKey);
+  // 同一スロット（店×時刻×種別）の重複は1つに畳む（承認待ちと予約の二重登録対策）。表示優先度=実結果を優先
+  const PRI={posted:0,failed:1,missed:2,held:3,reserved:4};
+  const dedup={}; today.forEach(r=>{ const d=jstDate(new Date(r.at).getTime()); const key=r.storeId+'|'+ymd(d)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+'|'+(r.kind||''); const cur=dedup[key]; if(!cur || (PRI[r.state]??9)<(PRI[cur.state]??9)) dedup[key]=r; });
+  const uniq=Object.values(dedup);
+  const c={posted:0,reserved:0,missed:0,held:0,failed:0}; uniq.forEach(r=>{ if(c[r.state]!==undefined)c[r.state]++; });
+  const byStore={}; uniq.forEach(r=>{ (byStore[r.storeId]=byStore[r.storeId]||[]).push(r); });
+  const rank=arr=>arr.some(x=>x.state==='failed')?0:arr.some(x=>x.state==='missed')?1:arr.some(x=>x.state==='reserved')?2:arr.some(x=>x.state==='held')?3:4;
+  const order=Object.keys(byStore).sort((a,b)=>{ const ra=rank(byStore[a]),rb=rank(byStore[b]); if(ra!==rb)return ra-rb; return storeName(a).localeCompare(storeName(b),'ja'); });
+  const chip=r=>{ const d=jstDate(new Date(r.at).getTime()); const hh=String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
+    const map={posted:['bg-emerald-100 text-emerald-700 border-emerald-200','✓'],reserved:['bg-sky-50 text-sky-700 border-sky-200','🕒'],missed:['bg-amber-100 text-amber-700 border-amber-300','!'],held:['bg-slate-100 text-slate-500 border-slate-200','前'],failed:['bg-red-100 text-red-700 border-red-300','×']};
+    const m=map[r.state]||['bg-slate-100 text-slate-500 border-slate-200',''];
+    const kindL=r.kind==='story'?'ストーリー':'フィード投稿'; const kindMark=r.kind==='post'?'<span class="opacity-70">▦</span> ':''; const title=(kindL+' '+hh+(r.reason?'｜'+r.reason:'')).replace(/"/g,'');
+    return `<button onclick="POSTS_UI.tab='${r.state}';location.hash='#sns/posts'" title="${title}" class="text-[11px] font-bold rounded-md border px-1.5 py-0.5 ${m[0]}">${m[1]} ${kindMark}${hh}</button>`; };
+  const rowsH=order.map(sid=>{ const arr=byStore[sid].slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
+    return `<div class="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"><span class="truncate font-semibold text-slate-700 text-[13px] min-w-[92px] max-w-[140px]" title="${storeName(sid).replace(/"/g,'')}">${storeName(sid)}</span><div class="flex flex-wrap gap-1">${arr.map(chip).join('')}</div></div>`; }).join('');
+  const nd=jstDate(Date.now()); const dstr=`${nd.getUTCMonth()+1}/${nd.getUTCDate()}(${WK[nd.getUTCDay()]})`;
+  const stat=(n,l,cls)=>`<span class="text-[11px] font-semibold ${cls}">${l} <b class="tnum">${n}</b></span>`;
+  const attn=c.missed+c.failed;
+  return `<div class="bg-white border ${attn?'border-amber-300':'border-slate-200'} rounded-xl p-3 mt-3">
+     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+       <span class="font-bold text-[13px] text-slate-700">今日の投稿状況</span>
+       <span class="text-[11px] text-slate-400 tnum">${dstr}</span>
+       <div class="flex-1"></div>
+       ${stat(c.posted,'投稿済','text-emerald-600')}
+       ${stat(c.reserved,'時刻待ち','text-sky-600')}
+       ${stat(c.missed,'未投稿','text-amber-600')}
+       ${c.held?stat(c.held,'公開前','text-slate-500'):''}
+       ${stat(c.failed,'失敗','text-red-600')}
+     </div>
+     ${order.length?`<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-1.5">${rowsH}</div>`:'<div class="text-[12px] text-slate-400">今日の予定枠はまだありません（各店の承認待ちが入ると表示されます）。</div>'}
+     ${order.length?`<div class="mt-2 text-[10px] text-slate-400">チップ＝今日の各枠（時刻）。✓投稿済／🕒時刻待ち／!未投稿(時間切れ)／前=公開前(保留)／×失敗。<span class="opacity-70">▦</span>はフィード投稿、無印はストーリー。押すと該当タブへ。</div>`:''}
+     ${attn?`<div class="mt-1 text-[11px] text-amber-700">⚠ 未投稿／失敗があります。チップを押すと該当タブで「今すぐ出す・直す」ができます。</div>`:''}
+   </div>`;
+}
+
 /* ====== 総合ページ 上部サマリー ====== */
 function renderSummary(){
   const rows=computeAll();
@@ -475,6 +516,8 @@ function renderSummary(){
        ${kpi('14日 本数', n14, '＋ST'+sn14)}
        ${kpi('フォロワー増(28日)', (folInc>=0?'+':'')+folInc,'')}
      </div>
+
+     ${todayStatusPanel()}
 
      <div class="grid lg:grid-cols-3 gap-3 mt-3">
        <!-- やること -->
