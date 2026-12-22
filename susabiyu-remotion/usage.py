@@ -120,10 +120,28 @@ def pending_ids(creds_path):
         print("[USAGE] 承認待ち読取失敗:", e)
     return out
 
-def _lru_half(images, used):
-    """全部使用済みの時の逃げ道：最後に使ってから時間が経っている順の古い半分。"""
-    ranked = sorted(images, key=lambda f: used.get(f.get("id"), ""))
+MIN_GAP_DAYS = 5   # 枯渇時(逃げ道)でも、直近この日数に使った写真は再利用しない＝“週内で被る”を防ぐ下限
+
+def _age_days(used, fid):
+    s = used.get(fid, "")
+    if not s:
+        return 9999      # 記録なし＝未使用扱い（最優先で選べる）
+    try:
+        return (datetime.date.today() - datetime.datetime.strptime(s[:10], "%Y-%m-%d").date()).days
+    except Exception:
+        return 9999
+
+def _lru_half(images, used, min_gap_days=MIN_GAP_DAYS):
+    """全部使用済みの時の逃げ道：最後に使ってから時間が経っている順に選ぶ。
+    まず『直近 min_gap_days 日に使っていない写真』だけに絞る＝プールが致命的に小さくない限り
+    “数日前に出した写真がまたすぐ出る（週内の被り）”を防ぐ。それでも尽きたら従来どおり古い半分。"""
+    ranked = sorted(images, key=lambda f: used.get(f.get("id"), ""))   # 最終使用が古い順
+    gap = [f for f in ranked if _age_days(used, f.get("id")) >= min_gap_days]
+    if gap:
+        print("[USAGE] 逃げ道：直近%d日未使用の%d枚から選択（週内の被りを回避）" % (min_gap_days, len(gap)))
+        return gap
     k = max(1, len(ranked) // 2)
+    print("[USAGE] 逃げ道：プールが小さく全て直近%d日内に使用済み→古い半分%d枚から選択（写真の追加を推奨）" % (min_gap_days, k))
     return ranked[:k]
 
 def prefer(images, creds_path, days=DAYS):
