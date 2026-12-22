@@ -517,7 +517,12 @@ function photoStockPanel(){
   const P=(typeof MON!=='undefined'&&MON&&MON.photoStock)?MON.photoStock:null;
   if(!P||!Array.isArray(P.pools)||!P.pools.length) return '';
   const pools=P.pools;
-  const nm=(p)=>(p.names&&p.names.length)?p.names.join('／'):(p.members||[]).join('／');
+  // 店名はアプリの STORE_MASTER（日本語名）で解決。未登録の店はJSONの名前→IDの順でフォールバック。
+  const nm=(p)=>{
+    const ms=(p.members||[]); const ns=(p.names||[]);
+    if(ms.length) return ms.map((m,i)=>{ const jp=storeName(m); return (jp&&jp!==m)?jp:(ns[i]||m); }).join('／');
+    return ns.join('／');
+  };
   const short=pools.filter(p=>p.status==='short');
   const watch=pools.filter(p=>p.status==='watch');
   const okn=pools.filter(p=>p.status==='ok').length;
