@@ -352,7 +352,7 @@ function buildPlansFromMON(){
     const st=MON.stores[sid]; const props=(st&&st.proposals)||[]; if(!props.length) return;
     const s=STORE_MASTER.find(x=>x.id===sid); if(!s) return;
     plans[sid]={ store:s, at:(st.at||new Date().toISOString()), by:'自動下書き（文例）', yen:0, days:7, count:props.length, photos:0, hint:'',
-      items: props.map((p,i)=>({ id:p.id||('prop_'+sid+'_'+i), at:rollFutureISO(p.at), kind:p.kind||'post', theme:p.theme||'提案', why:p.why||'', caption:p.caption||'', photoName:'', thumb:p.thumb||'', reco:!!p.reco, recoWhy:p.recoWhy||'', mark:'', booked:false })) };
+      items: props.map((p,i)=>({ id:p.id||('prop_'+sid+'_'+i), at:rollFutureISO(p.at), kind:p.kind||'post', theme:p.theme||'提案', why:p.why||'', caption:p.caption||'', photoName:'', thumb:p.thumb||'', reco:!!p.reco, recoWhy:p.recoWhy||'', tipType:p.tipType||'', season:p.season||'', mark:'', booked:false })) };
   });
   return plans;
 }
@@ -808,8 +808,9 @@ function winPatternSummary(rows){
 function planSlotHint(id){
   const r=computeAll().find(x=>x.store.id===id); if(!r||!r.connected) return '';
   const bs=storeBestSlot(r,56); if(!bs.ok) return '';
+  const tb=storeTypeBreakdown(bs.arr,bs.pick,bs.metric); const bt=(tb&&tb[0])?tb[0].l:'';
   return `<div class="mb-2 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-[12px] text-amber-900">
-     💡 <b>この店の勝ちパターン：${bs.dowLabel} × ${bs.bandLabel}</b> が伸びやすい（${bs.src}の${bs.metricName}・店平均より約+${bs.lift}%${bs.weak?'／参考値':''}）。この曜日・時間帯に合う案を優先してOKを。</div>`;
+     💡 <b>この店の勝ちパターン：${bs.dowLabel} × ${bs.bandLabel}</b> が伸びやすい（${bs.src}の${bs.metricName}・店平均より約+${bs.lift}%${bs.weak?'／参考値':''}）${bt?`。型は<b>「${bt}」</b>が好反応`:''}。この曜日・時間帯に合う案を優先してOKを。</div>`;
 }
 // 直近4週 vs その前4週で、店の主指標の1本平均を比較してトレンド判定。
 function storeTrend(r){
@@ -1029,7 +1030,7 @@ function planCard(id,it,i){
       <div class="p-2.5">
         <button id="ptime_${id}_${i}" onclick="planEditTime('${id}',${i})" class="w-full flex items-center justify-between text-left ${past?'bg-slate-100 text-slate-500':'bg-slate-800 text-white'} rounded-lg px-2 py-1 text-[12px]" title="押して日時を直す">
           <span class="tnum">${fmtJP(t)}</span>${past?'<span class="text-rose-500 font-bold">過去</span>':''}</button>
-        <div class="mt-1.5 flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[13px] text-slate-800">${it.theme}</span>${isStory?'<span class="text-[11px] font-bold text-pink-700 bg-pink-100 rounded-full px-1.5">ストーリー</span>':''}${it.reco?`<span class="text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5" title="この店の反応が良い曜日です（成果データ）">🎯 狙い目${it.recoWhy?'・'+it.recoWhy:''}</span>`:''}</div>
+        <div class="mt-1.5 flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[13px] text-slate-800">${it.theme}</span>${isStory?'<span class="text-[11px] font-bold text-pink-700 bg-pink-100 rounded-full px-1.5">ストーリー</span>':''}${it.reco?`<span class="text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5" title="この店の反応が良い曜日です（成果データ）">🎯 狙い目${it.recoWhy?'・'+it.recoWhy:''}</span>`:''}${it.season?`<span class="text-[10px] font-bold text-rose-700 bg-rose-100 rounded-full px-1.5" title="いまが旬の訴求です">🎍 ${it.season}</span>`:''}</div>
         <div class="mt-1.5 text-xs font-bold leading-relaxed text-violet-800 bg-violet-50 rounded-md px-2 py-1">💡 ${it.why}</div>
         <button onclick="planEditBody('${id}',${i})" class="mt-1.5 w-full text-left text-[12px] text-slate-700 whitespace-pre-wrap leading-relaxed" title="押して直す" id="pbody_${id}_${i}">${it.caption.replace(/</g,'&lt;')}</button>
         <div class="flex gap-1.5 mt-2">${okBtn}</div>

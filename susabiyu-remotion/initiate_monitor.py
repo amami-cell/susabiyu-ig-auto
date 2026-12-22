@@ -660,15 +660,41 @@ def store_insight(posts, stories, days=56):
         return None
 
 
-def _tag_reco(items, ins):
-    """提案アイテムに“狙い目（伸びる曜日）”フラグを付ける（追加のみ・既存は壊さない）。"""
-    if not ins or not ins.get("ok"):
-        return items
+def _season_label(now):
+    """季節の“今やるべき訴求”ラベル（提案の質＝旬を外さない）。"""
+    m = now.month
+    return {12: "忘年会シーズン", 1: "新年会シーズン", 2: "歓送迎会の準備",
+            3: "歓送迎会シーズン", 4: "歓迎会シーズン"}.get(m)
+
+
+_SEASON_KW = ("宴会", "忘年", "新年", "歓送", "歓迎", "席", "個室", "予約", "コース", "貸切", "パーティ")
+
+
+def _tag_reco(items, ins, now=None):
+    """提案アイテムの質を高めるメタ情報を付与（追加フィールドのみ・既存caption/whyは壊さない）。
+    ・reco/recoWhy：成果の良い曜日に当たる提案（曜日×時間帯）
+    ・tipType：この店で伸びやすい“型”（例 リール・動画／単写真）
+    ・season：旬の訴求ラベル（忘年会シーズン等）を、宴会・予約系テーマの提案に付与"""
+    now = now or datetime.datetime.now(JST)
+    season = _season_label(now)
+    best_type = (ins or {}).get("bestType") if (ins and ins.get("ok")) else None
     for it in (items or []):
         try:
-            if it.get("kind") == "post" and _jst_dow(it.get("at", "")) == ins["dow"]:
+            if it.get("kind") != "post":
+                continue
+            # ① 狙い目（曜日）＋時間帯
+            if ins and ins.get("ok") and _jst_dow(it.get("at", "")) == ins["dow"]:
                 it["reco"] = True
-                it["recoWhy"] = "伸びる%s" % ins["dowLabel"]
+                band = ins.get("band")
+                it["recoWhy"] = "伸びる%s%s" % (ins["dowLabel"], ("×" + band) if band else "")
+            # ② 効く型（店全体の傾向。参考値のときは控えめに“参考”を付ける）
+            if best_type:
+                it["tipType"] = best_type + ("（参考）" if ins.get("weak") else "")
+            # ③ 旬：宴会・予約系テーマにだけ季節ラベル（的外れな全件付与はしない）
+            if season:
+                blob = (it.get("theme", "") or "") + (it.get("caption", "") or "")
+                if any(k in blob for k in _SEASON_KW):
+                    it["season"] = season
         except Exception:
             pass
     return items
