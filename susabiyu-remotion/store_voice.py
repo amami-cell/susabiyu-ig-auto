@@ -823,6 +823,7 @@ def build(suf, store_name, stats, count, start_dt, slots, id_prefix):
     #   (b) 1週間後(=+7日)は別の暦日なのでテーマも本文も必ず進む＝週替わりで変わる（経路②と同じ思想）。
     items = []
     n_order = max(1, len(order))
+    _seen = set()   # 直近窓で同一キャプションが再登場するのを避ける（既存の本文バリエ内で選び直す）
     for i in range(count):
         d = start_dt + datetime.timedelta(days=i)
         o = d.toordinal()                 # その投稿の暦日（絶対日数）。これを全ローテの軸にする。
@@ -837,33 +838,40 @@ def build(suf, store_name, stats, count, start_dt, slots, id_prefix):
                           "caption": cap, "photoName": "", "thumb": "", "mark": "", "booked": False})
             continue
         theme = order[o % n_order]
-        if theme in ("宴会", "忘年会"):
-            # 宴会枠は全店で季節替り。こまつ原は自前banquet、他店は業態別の共通カレンダー。
-            #   cyc（一巡回数）で文面(2種)が入れ替わる＝宴会が再登場するたび違う文面。
-            if banquet:
-                label, pool, btags = banquet.get(_mon()) or banquet.get(12)
-                theme_disp = "宴会・予約（%s）" % label
-            else:
-                theme_disp, pool, btags = _banquet_for(kind, _mon())
-            body = pool[cyc % len(pool)]
-            if suf == "ndanda":   # 絵文字なし運用の店
-                body = _strip_emoji(body)
-            ttags = list(btags)[:3]
-        else:
-            bodies = prof["bodies"].get(theme) or prof["bodies"].get("看板")
-            body = bodies[cyc % len(bodies)]
-            # 本文が3行以下なら補足1行を足して4行に（宴会文と同ボリューム）。既に長い店は据え置き。
-            if body.count("\n") < 3:
-                subs = _THEME_SUB.get(theme)
-                if subs:
-                    body = body + "\n" + subs[cyc % len(subs)]
-            ttags = prof["theme_tags"].get(theme, [])[:3]
-            theme_disp = THEME_JP.get(theme, theme)
         opener = prof["open"]
-        cta = prof["cta"][o % len(prof["cta"])]
         pad = [t for lst in prof["theme_tags"].values() for t in lst]  # 重複でタグが5個を割った時の補填
-        tags = _five_tags(store_tag, area_tags, ttags, pad)
-        cap = "%s\n%s\n%s\n\n%s" % (opener, body, cta, " ".join(tags))
+        # ★近接重複の回避：本文は cyc で巡回するが、同テーマの本文が2種しかない店は12日周期で
+        #   同一キャプションが窓内に再登場する。bump で“既存の本文バリエ”を1つ進めて選び直し、
+        #   直近窓で全く同じ文が出ないようにする（新規文は作らない＝voice/文法は不変）。
+        theme_disp = None; cap = None
+        for bump in range(0, 9):
+            if theme in ("宴会", "忘年会"):
+                # 宴会枠は全店で季節替り。こまつ原は自前banquet、他店は業態別の共通カレンダー。
+                if banquet:
+                    label, pool, btags = banquet.get(_mon()) or banquet.get(12)
+                    theme_disp = "宴会・予約（%s）" % label
+                else:
+                    theme_disp, pool, btags = _banquet_for(kind, _mon())
+                body = pool[(cyc + bump) % len(pool)]
+                if suf == "ndanda":   # 絵文字なし運用の店
+                    body = _strip_emoji(body)
+                ttags = list(btags)[:3]
+            else:
+                bodies = prof["bodies"].get(theme) or prof["bodies"].get("看板")
+                body = bodies[(cyc + bump) % len(bodies)]
+                # 本文が3行以下なら補足1行を足して4行に（宴会文と同ボリューム）。既に長い店は据え置き。
+                if body.count("\n") < 3:
+                    subs = _THEME_SUB.get(theme)
+                    if subs:
+                        body = body + "\n" + subs[(cyc + bump) % len(subs)]
+                ttags = prof["theme_tags"].get(theme, [])[:3]
+                theme_disp = THEME_JP.get(theme, theme)
+            cta = prof["cta"][(o + bump) % len(prof["cta"])]
+            tags = _five_tags(store_tag, area_tags, ttags, pad)
+            cap = "%s\n%s\n%s\n\n%s" % (opener, body, cta, " ".join(tags))
+            if cap not in _seen:
+                break   # 窓内で未出のバリエを採用。全バリエ尽きたら最後の cap を使う。
+        _seen.add(cap)
         items.append({"id": "%s_%d" % (id_prefix, i), "at": at.isoformat(), "kind": "post",
                       "theme": theme_disp, "why": whys[o % len(whys)],
                       "caption": cap, "photoName": "", "thumb": "", "mark": "", "booked": False})
