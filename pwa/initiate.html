@@ -509,6 +509,64 @@ function systemHealthPanel(){
    </div>`;
 }
 
+/* ====== 総合ページ：写真の在庫（枯渇＝週内の被りの原因）======
+   photo_inventory.yml が生成する MON.photoStock を可視化。各店の料理写真プールのうち
+   「直近21日に未使用で残っている枚数(fresh)」が少ない店＝毎週 古い写真を再利用して“先週のがまた今週”
+   になる店。追加すべき店を名指しで出す。共有フォルダの店は1プールにまとめて表示。 */
+function photoStockPanel(){
+  const P=(typeof MON!=='undefined'&&MON&&MON.photoStock)?MON.photoStock:null;
+  if(!P||!Array.isArray(P.pools)||!P.pools.length) return '';
+  const pools=P.pools;
+  const nm=(p)=>(p.names&&p.names.length)?p.names.join('／'):(p.members||[]).join('／');
+  const short=pools.filter(p=>p.status==='short');
+  const watch=pools.filter(p=>p.status==='watch');
+  const okn=pools.filter(p=>p.status==='ok').length;
+  const prep=pools.filter(p=>p.status==='prep');
+  const level = short.length?'amber':(watch.length?'sky':'ok');
+  const frame = level==='amber'?'border-amber-300 bg-amber-50':level==='sky'?'border-sky-200 bg-sky-50':'border-emerald-200 bg-emerald-50';
+  const dot = level==='amber'?'bg-amber-400':level==='sky'?'bg-sky-400':'bg-emerald-500';
+  const head = short.length?'写真の在庫：追加が必要な店があります':(watch.length?'写真の在庫：そろそろ追加を':'写真の在庫：十分です');
+  const badge=(st)=>{
+    if(st==='short') return '<span class="text-[10px] font-bold bg-red-100 text-red-700 rounded-full px-1.5 py-0.5">不足</span>';
+    if(st==='watch') return '<span class="text-[10px] font-bold bg-amber-100 text-amber-700 rounded-full px-1.5 py-0.5">注意</span>';
+    return '<span class="text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full px-1.5 py-0.5">十分</span>';
+  };
+  const row=(p)=>{
+    const wk=(p.weeks!=null)?('・残り約'+p.weeks+'週分'):'';
+    const wkly=(p.weekly>0)?('（週約'+p.weekly+'枚使用）'):'';
+    return `<div class="flex items-baseline gap-2 text-[12px] py-0.5">
+       ${badge(p.status)}
+       <span class="font-semibold text-slate-700">${nm(p)}</span>
+       <span class="text-slate-500 tnum">在庫${p.pool}枚 / 未使用残り<b class="${p.status==='short'?'text-red-700':p.status==='watch'?'text-amber-700':'text-slate-700'}">${p.fresh}枚</b>${wk}</span>
+       <span class="text-[10px] text-slate-400">${wkly}</span>
+     </div>`;
+  };
+  let body='';
+  short.forEach(p=>body+=row(p));
+  watch.forEach(p=>body+=row(p));
+  let foot='';
+  if(okn>0) foot+=`<span class="text-[11px] text-slate-400">十分な店：${okn}プール</span>`;
+  if(prep.length){
+    const pn=prep.map(p=>nm(p)+'('+p.pool+'枚)').join('／');
+    foot+=`<div class="text-[11px] text-slate-400 mt-1">準備中（未投稿）：${pn}<span class="opacity-80">　※公開前に写真を増やすと初日から被りません</span></div>`;
+  }
+  if((P.skipped||[]).length){
+    foot+=`<div class="text-[11px] text-slate-400 mt-0.5">料理フォルダ未設定：${P.skipped.map(s=>s.name).join('／')}</div>`;
+  }
+  const d=(P.generatedAt||'').slice(0,10);
+  return `<div class="border ${frame} rounded-xl p-3 mt-3">
+     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+       <span class="w-2 h-2 rounded-full ${dot} inline-block"></span>
+       <span class="font-bold text-[13px] text-slate-700">${head}</span>
+       <div class="flex-1"></div>
+       ${short.length?badge('short')+' '+short.length+'プール':''} ${watch.length?badge('watch')+' '+watch.length+'プール':''}
+     </div>
+     ${body?('<div class="mt-2">'+body+'</div>'):'<div class="text-[12px] text-slate-500 mt-2">全プールに十分な未使用写真があります。</div>'}
+     <div class="mt-1">${foot}</div>
+     <div class="text-[10px] text-slate-400 mt-1">未使用残り＝直近21日に使っていない写真の枚数。少ないほど“先週の写真がまた今週”になりやすく、ここに写真を足すのが根本解決です。複数店が同じ写真フォルダを共有している場合は1行にまとめています。${d?('　更新 '+d):''}</div>
+   </div>`;
+}
+
 function weekAchievePanel(){
   if(!(typeof RES!=='undefined'&&RES)) return '';
   const inSet=new Set(STORE_MASTER.filter(inDept).map(s=>s.id));
@@ -683,6 +741,8 @@ function renderSummary(){
      </div>
 
      ${systemHealthPanel()}
+
+     ${photoStockPanel()}
 
      ${todayStatusPanel()}
 

@@ -1106,7 +1106,18 @@ def main():
         health["lastPostAgoMin"], health["lastPostStore"] or "—",
         health["postedToday"], health["dueToday"], health["missedNow"], health["missedStores"],
         health["nightPosts"]["n"], health["tagOver"]["n"]))
-    data = {"stores": stores, "bench": bench, "health": health, "generatedAt": nowiso}
+    # 写真在庫（photo_inventory.yml が別途生成）を取り込む。無ければ null のまま。
+    photo_stock = None
+    try:
+        pj = os.path.abspath(os.path.join(_HERE, "..", "pwa", "photo_inventory.json"))
+        if os.path.exists(pj):
+            with open(pj, encoding="utf-8") as f:
+                photo_stock = json.load(f)
+            print("[MON] 写真在庫 %dプールを取り込み" % len(photo_stock.get("pools", [])))
+    except Exception as e:
+        print("[MON] photo_inventory.json 読取失敗:", str(e)[:80])
+    data = {"stores": stores, "bench": bench, "health": health,
+            "photoStock": photo_stock, "generatedAt": nowiso}
     outp = os.path.abspath(OUT_MON)
     os.makedirs(os.path.dirname(outp), exist_ok=True)
     with open(outp, "w", encoding="utf-8") as f:

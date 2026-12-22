@@ -137,7 +137,7 @@ def main():
         need_week = len(slots) * PER_STORY * 7
         results.append({"acc": account, "name": name, "pool": pooln, "used21": used21,
                         "fresh": fresh, "need": need_week, "slots": len(slots),
-                        "reuse7": reuse7, "ex": reuse_ex})
+                        "reuse7": reuse7, "ex": reuse_ex, "food": food})
         print("[INV] %-14s pool=%4d used21=%4d fresh=%4d need/週=%4d reuse7d=%d %s" % (
             (account or "三条"), pooln, used21, fresh, need_week, reuse7,
             ("例:" + " ".join(reuse_ex)) if reuse_ex else ""))
@@ -154,6 +154,44 @@ def main():
     skipped = [r for r in results if r.get("pool", 0) == 0]
     if skipped:
         print("\n（料理フォルダ未設定＝準備中でスキップ: %s）" % ", ".join((r["acc"] or "三条") for r in skipped))
+
+    # ── アプリ（総合ページ）用 JSON を書き出す。共有フォルダは1プールに集約する ──
+    groups = collections.OrderedDict()
+    for r in scored:
+        key = r["food"]
+        g = groups.setdefault(key, {"members": [], "names": [], "pool": r["pool"],
+                                    "used21": r["used21"], "fresh": r["fresh"]})
+        g["members"].append(r["acc"] or "sanjo")
+        g["names"].append(r["name"])
+    pools = []
+    for g in groups.values():
+        used21 = g["used21"]
+        pool = g["pool"]
+        fresh = g["fresh"]
+        weekly = round(used21 / 3.0, 1)                 # 直近21日の使用数→1週間あたり
+        weeks = round(fresh / weekly, 1) if weekly > 0 else None   # 未使用残りで何週もつか
+        if used21 == 0:
+            status = "prep"                             # まだ投稿していない（準備中）
+        elif weekly <= 0 or fresh < weekly:
+            status = "short"                            # 1週間分の余裕なし＝週内に被る
+        elif fresh < weekly * 2:
+            status = "watch"                            # 2週間分未満＝そろそろ追加を
+        else:
+            status = "ok"
+        pools.append({"members": g["members"], "names": g["names"], "pool": pool,
+                      "used21": used21, "fresh": fresh, "weekly": weekly,
+                      "weeks": weeks, "status": status})
+    # 緊急度順：short → watch → prep(写真少) → ok。同status内は未使用残りの少ない順。
+    order = {"short": 0, "watch": 1, "prep": 2, "ok": 3}
+    pools.sort(key=lambda p: (order.get(p["status"], 9), p["fresh"]))
+    out = {"generatedAt": datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+           "pools": pools,
+           "skipped": [{"name": r["name"], "note": r.get("note", "")} for r in skipped]}
+    outp = os.path.abspath(os.path.join(HERE, "..", "pwa", "photo_inventory.json"))
+    os.makedirs(os.path.dirname(outp), exist_ok=True)
+    with open(outp, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print("\n[INV] アプリ用 JSON を書き出し: %s（%dプール）" % (outp, len(pools)))
 
 
 if __name__ == "__main__":

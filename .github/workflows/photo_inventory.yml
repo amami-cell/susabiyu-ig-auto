@@ -4,8 +4,11 @@ name: photo-inventory
 #     “週内の被り”を起こしているかをログに出すだけ。コミットもしない・Instagram にも触れない。
 on:
   workflow_dispatch:
+  schedule:
+    # 1日1回 JST 10:20 ごろ（UTC 1:20）。写真在庫はゆっくりしか変わらないので頻度は低くてよい。
+    - cron: '20 1 * * *'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: photo-inventory
   cancel-in-progress: false
@@ -31,6 +34,18 @@ jobs:
           GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
         run: python photo_inventory.py
+      - name: Commit pwa/photo_inventory.json if changed
+        run: |
+          set -e
+          rm -f susabiyu-remotion/creds.json
+          if [ -z "$(git status --porcelain -- pwa/photo_inventory.json)" ]; then
+            echo "変更なし（コミットなし）。"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add pwa/photo_inventory.json
+          git commit -m "photo: 写真在庫(photo_inventory.json)を更新"
+          git push origin HEAD:main
       - name: Cleanup
         if: always()
         run: rm -f susabiyu-remotion/creds.json
