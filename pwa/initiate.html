@@ -784,6 +784,47 @@ function winPatternSummary(rows){
      <div class="text-[11px] text-slate-400 mt-2">※直近56日・各店自身の反応から。フィードが少ない店はストーリーズ(閲覧数)で判定。「参考値」は本数が少ない枠。</div>
    </div>`;
 }
+// 提案タブ：その店の勝ちパターンを一言ヒントに（提案を見ながら「この枠が効く」を思い出せる）。
+function planSlotHint(id){
+  const r=computeAll().find(x=>x.store.id===id); if(!r||!r.connected) return '';
+  const bs=storeBestSlot(r,56); if(!bs.ok) return '';
+  return `<div class="mb-2 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-[12px] text-amber-900">
+     💡 <b>この店の勝ちパターン：${bs.dowLabel} × ${bs.bandLabel}</b> が伸びやすい（${bs.src}の${bs.metricName}・店平均より約+${bs.lift}%${bs.weak?'／参考値':''}）。この曜日・時間帯に合う案を優先してOKを。</div>`;
+}
+// 直近4週 vs その前4週で、店の主指標の1本平均を比較してトレンド判定。
+function storeTrend(r){
+  const now=Date.now(), d28=now-28*864e5, d56=now-56*864e5;
+  const f56=(r.posts||[]).filter(p=>+new Date(p.at)>=d56), s56=(r.stories||[]).filter(p=>+new Date(p.at)>=d56);
+  let pick,metric,sym,src;
+  if(f56.length>=6){ pick='posts'; metric=p=>p.likes||0; sym='♥'; src='フィード'; }
+  else if(s56.length>=6){ pick='stories'; metric=p=>p.views||0; sym='👁'; src='ストーリーズ'; }
+  else return {ok:false};
+  const arr=r[pick]||[];
+  const cur=arr.filter(p=>{const t=+new Date(p.at);return t>=d28&&t<now;});
+  const prev=arr.filter(p=>{const t=+new Date(p.at);return t>=d56&&t<d28;});
+  if(cur.length<3||prev.length<3) return {ok:false};
+  const avg=a=>a.reduce((x,p)=>x+metric(p),0)/a.length;
+  const c=avg(cur),p=avg(prev); const delta=p>0?Math.round((c-p)/p*100):0;
+  const dir = delta>=15?'up':delta<=-15?'down':'flat';
+  return {ok:true, pick, sym, src, c, p, delta, dir, n:cur.length};
+}
+// 成果タブ：伸びている店／頭打ちの店を要約（直近4週 vs 前4週）。
+function trendSummary(rows){
+  const up=[],down=[]; let flat=0,na=0;
+  (rows||[]).forEach(r=>{ const t=storeTrend(r); if(!t.ok){na++;return;} if(t.dir==='up')up.push({r,t}); else if(t.dir==='down')down.push({r,t}); else flat++; });
+  if(!up.length&&!down.length&&!flat) return '';
+  up.sort((a,b)=>b.t.delta-a.t.delta); down.sort((a,b)=>a.t.delta-b.t.delta);
+  const chip=(o,cls,sign)=>`<button onclick="gotoStore('${o.r.store.id}')" class="inline-flex items-center gap-1 ${cls} rounded-full px-2 py-0.5 text-[11px] font-semibold hover:brightness-95" title="${o.t.src}の${o.t.sym} 前4週 平均${o.t.p.toFixed(0)}→直近4週 ${o.t.c.toFixed(0)}">${o.r.store.name}<span class="tnum">${sign}${Math.abs(o.t.delta)}%</span></button>`;
+  const col=(title,arr,cls,sign,empty)=>`<div><div class="text-[12px] font-bold text-slate-600 mb-1.5">${title}</div><div class="flex flex-wrap gap-1.5">${arr.length?arr.slice(0,6).map(o=>chip(o,cls,sign)).join(''):`<span class="text-[12px] text-slate-400">${empty}</span>`}</div></div>`;
+  return `<div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3">
+     <div class="flex items-center gap-2 mb-2 flex-wrap"><span class="font-bold text-[13px] text-slate-700">📈 トレンド要約</span><span class="text-[11px] text-slate-400">直近4週 vs その前4週・1本あたりの反応。押すとその店へ。</span></div>
+     <div class="grid sm:grid-cols-2 gap-3">
+       ${col('🔼 伸びている店',up,'bg-emerald-100 text-emerald-700','+','いまは目立つ上げはありません')}
+       ${col('🔽 頭打ち・下げの店',down,'bg-rose-100 text-rose-700','−','下げている店はありません')}
+     </div>
+     <div class="text-[11px] text-slate-400 mt-2">横ばい ${flat}店／判定するには本数が少ない ${na}店。±15%以上を上げ・下げと判定（各期3本以上）。</div>
+   </div>`;
+}
 function storeDetail(r){ const s=r.store; const stories=r.stories.slice(0,40); const feeds=r.posts.slice(0,18);
   const prof=s.handle?`<a href="https://www.instagram.com/${s.handle}/" target="_blank" rel="noreferrer" class="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-full px-2.5 py-1 hover:bg-slate-100">📷 @${s.handle} ↗</a>`:`<span class="inline-flex items-center gap-1 text-[12px] font-semibold text-slate-400 bg-white border border-slate-200 rounded-full px-2.5 py-1" title="Instagramユーザー名が未登録">📷 ユーザー名未登録</span>`;
   let sh=''; if(stories.length){ sh=`<div class="mt-3"><div class="text-[12px] font-bold text-fuchsia-600 mb-1.5">ストーリーズ ${r.stories.length}</div><div class="flex gap-2 xscroll pb-1">`+stories.map(st=>{ const dj=jstDate(new Date(st.at).getTime()); return `<a href="${st.url}" target="_blank" rel="noreferrer" class="shrink-0 w-16"><div class="relative w-16 h-[113px] rounded-lg overflow-hidden ring-1 ring-fuchsia-300"><img src="${st.thumb}" class="w-full h-full object-cover">${st.type==='VIDEO'?'<span class="absolute top-1 right-1 text-white text-xs">▶</span>':''}</div><div class="text-[10px] text-slate-500 mt-0.5 tnum">${dj.getUTCMonth()+1}/${dj.getUTCDate()}</div><div class="text-[10px] text-slate-500 tnum" title="閲覧数・返信">👁${st.views} 💬${st.replies}</div></a>`; }).join('')+`</div></div>`; }
@@ -938,6 +979,7 @@ function renderPlanDetail(id){
         ${chip('OK',ps.ok,'bg-emerald-100 text-emerald-700')}${chip('NG',ps.ng,'bg-rose-100 text-rose-700')}${chip('未定',ps.open,'bg-slate-100 text-slate-600')}${chip('予約済',ps.booked,'bg-indigo-100 text-indigo-700')}
         ${REAL?'':`<button onclick="planRemake('${id}')" class="text-[12px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-2 py-1 hover:bg-slate-100" title="この店だけ、すぐ作る（1〜2分）。NG にした案は避けます">↻作り直す</button>`}
       </div>
+      ${planSlotHint(id)}
       <div class="grid xl:grid-cols-2 gap-3 mt-2">${cards}</div>
       <div class="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100 sticky bottom-0 bg-white">
         <button onclick="planAllOk('${id}')" class="text-[12px] font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5 hover:bg-slate-100">未定を全部 OK</button>
@@ -1324,6 +1366,7 @@ function renderSeika(){
      <div class="bg-white border border-slate-200 rounded-xl p-3.5"><div class="text-[12px] font-bold text-slate-500 mb-2">週ごと（本数=青・♥=赤）</div><div class="flex items-end gap-3">${weekBars}</div></div>
      <div class="bg-white border border-slate-200 rounded-xl p-3.5"><div class="text-[12px] font-bold text-slate-500 mb-1">出す本数で、こう変わる（1店あたり28日平均）</div>${grow('lo','週1未満')}${grow('mid','週1〜2')}${grow('hi','週3以上')}<div class="text-[11px] text-slate-400 mt-1">💡 本数の多い店は♥が大きい傾向</div></div>
    </div>
+   ${trendSummary(rows)}
    <div class="grid lg:grid-cols-2 gap-3 mt-3">${dowPanel(rows,{days:56})}${hourPanel(rows,56)}</div>
    ${winPatternSummary(rows)}
    <div class="bg-white border border-slate-200 rounded-xl p-3.5 mt-3">
