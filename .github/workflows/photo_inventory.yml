@@ -1,0 +1,36 @@
+name: photo-inventory
+# 写真在庫の診断（読み取り専用・手動実行のみ）。
+#   - 各店の Drive 料理フォルダの写真枚数と「使用写真」ログを突合し、どの店が写真不足で
+#     “週内の被り”を起こしているかをログに出すだけ。コミットもしない・Instagram にも触れない。
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: photo-inventory
+  cancel-in-progress: false
+jobs:
+  inv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: pip install google-api-python-client google-auth
+      - name: Write creds.json
+        working-directory: susabiyu-remotion
+        run: echo "$GOOGLE_CREDS_B64" | base64 -d > creds.json
+        env:
+          GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+      - name: Photo inventory (read-only)
+        working-directory: susabiyu-remotion
+        env:
+          GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+        run: python photo_inventory.py
+      - name: Cleanup
+        if: always()
+        run: rm -f susabiyu-remotion/creds.json
