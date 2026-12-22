@@ -210,7 +210,7 @@ _MISSED_GRACE = datetime.timedelta(hours=72)
 _POST_HOLD = {"temmabashi", "kabukicho", "shinjuku"}   # komatsubara は公開済み（2026-12 go-live）
 
 
-def read_ops(sh, suf, held=False):
+def read_ops(sh, suf, held=False, live=True):
     """承認待ち_<店>（＝予約・投稿の実体）を読み、予約/投稿済み/未投稿/失敗の運用アイテムを返す。
     我々の系は pending＝これから自動投稿される枠 / posted＝投稿済み / error＝失敗。
     予定時刻を過ぎても pending のままの枠＝窓外/遅延でスキップ＝“未投稿(missed)”として直近分だけ出す。
@@ -246,8 +246,10 @@ def read_ops(sh, suf, held=False):
         elif future:
             state = "reserved"            # pending/ok/approved の未来枠＝これから自動投稿
         elif (now - t) <= _MISSED_GRACE:
-            # 保留店（公開前）は未投稿でも“失敗”扱いにしない＝held。それ以外は従来どおり missed。
-            state = "held" if held else "missed"
+            # 保留店（公開前）は未投稿でも“失敗”扱いにしない＝held。
+            # さらに「自動投稿していない店（準備中＝live でない店）」の過去枠も missed にしない。
+            #   手動 prepare 等で承認待ち枠だけ出来た準備中店を“失敗”と誤表示しないため（held扱い＝非警告）。
+            state = "missed" if (live and not held) else "held"
         else:
             continue                      # それより古い未投稿枠は出さない（過去の山を溜めない）
         items.append({"id": dt.replace(" ", "_"), "at": t.isoformat(), "caption": cap,
@@ -741,7 +743,41 @@ def _progress(sid_ui):
             "feed": bool(feed), "lp": bool(lp)}
 
 
+def _check_slot_drift():
+    """投稿スロット時刻は reservations.yml(other_slots ループ) と stores.py の2箇所に手書きされている。
+    将来どちらかだけ変更すると「ズレた時刻で投稿／取りこぼし」を招くため、食い違いを monitor ログに
+    大きく警告して気づけるようにする（単一ソース化の代わりの、投稿経路に触れない安全な drift 検知）。"""
+    import re
+    try:
+        import stores as _stores
+        wf = os.path.join(_HERE, "..", ".github", "workflows", "reservations.yml")
+        txt = open(wf, encoding="utf-8").read()
+        m = re.search(r"for ENTRY in (.*?); do", txt, re.S)
+        if not m:
+            print("[SLOTS DRIFT] reservations.yml の other_slots ループが見つからず検査スキップ")
+            return
+        entries = re.findall(r'"([a-z0-9_]+):([0-9 ]+)"', m.group(1))
+        by_acct = {v.get("account"): v for v in _stores.STORES.values()
+                   if isinstance(v, dict) and v.get("account")}
+        drift = 0
+        for acct, hrs in entries:
+            want = [int(x) for x in hrs.split()]
+            st = by_acct.get(acct)
+            if not st:
+                print("[SLOTS DRIFT] reservations.yml に %s があるが stores.py に無い" % acct); drift += 1; continue
+            for key in ("slots_weekday", "slots_holiday"):
+                sl = st.get(key)
+                if sl and list(sl) != want:
+                    print("[SLOTS DRIFT] %s: reservations.yml=%s ≠ stores.py %s=%s（どちらかの更新漏れ）"
+                          % (acct, want, key, list(sl))); drift += 1
+        print("[SLOTS] reservations.yml×stores.py 一致検査: %s（対象%d店）"
+              % ("OK" if not drift else "DRIFT %d件！要確認" % drift, len(entries)))
+    except Exception as e:
+        print("[SLOTS DRIFT] 検査スキップ: %s" % str(e)[:120])
+
+
 def main():
+    _check_slot_drift()
     if not os.path.exists("creds.json") and os.environ.get("GOOGLE_CREDS_B64"):
         open("creds.json", "wb").write(base64.b64decode(os.environ["GOOGLE_CREDS_B64"]))
     sid = os.environ.get("SHEET_ID", "") or getattr(poster, "SHEET_ID", "")
@@ -760,7 +796,8 @@ def main():
     for sid_ui, suf in STORE_MAP:
         posts, stories = read_posts(sh, suf)
         fol, mon = read_daily(sh, suf)
-        ops = read_ops(sh, suf, held=(sid_ui in _POST_HOLD)) + RESV.get(suf, [])
+        ops = read_ops(sh, suf, held=(sid_ui in _POST_HOLD),
+                       live=(sid_ui in _PROG_AUTOPOST_LIVE)) + RESV.get(suf, [])
         mf = [p for p in posts if p["at"][:7] == tm]
         ms = [p for p in stories if p["at"][:7] == tm]
         hist = {tm: {"n": len(mf), "sn": len(ms),

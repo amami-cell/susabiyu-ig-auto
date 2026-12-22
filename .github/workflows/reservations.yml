@@ -237,7 +237,14 @@ jobs:
             # 足しても、既存店の自動投稿に絶対にエラーを波及させない。トークンが入って初めて投稿対象になる。
             TOKVAR="IG_ACCESS_TOKEN_$(printf '%s' "$STORE_ACCOUNT" | tr '[:lower:]' '[:upper:]')"
             if [ -z "${!TOKVAR:-}" ]; then
-              echo "[READY-GUARD] $STORE_ACCOUNT はIGトークン未設定＝未整備のためスキップ（既存店に影響させない）"
+              # live(自動投稿中)の店がトークン未設定なら“無言の未投稿”になるため警告で可視化する。
+              # 準備中/保留の店は未設定が正常なので従来どおり静かにスキップ。
+              case " gifuyatenjin nagagutsu goldporta komatsubara " in
+                *" $STORE_ACCOUNT "*)
+                  echo "::warning::[READY-GUARD] $STORE_ACCOUNT は自動投稿(live)対象なのにIGトークン未設定＝本日の全枠が未投稿になります。シークレット $TOKVAR を確認してください。";;
+                *)
+                  echo "[READY-GUARD] $STORE_ACCOUNT はIGトークン未設定＝未整備のためスキップ（既存店に影響させない）";;
+              esac
               continue
             fi
             # ★HOLDガード★：トークンは入っていてもオーナー最終確認待ちの店は実投稿しない（DM監視は別途動く）。

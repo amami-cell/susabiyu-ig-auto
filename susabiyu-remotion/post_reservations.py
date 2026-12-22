@@ -25,6 +25,21 @@ GRACE_H = 24            # when がこの時間より過去なら投稿せず exp
 STUCK_MIN = 20         # "posting" のままこの分数を超えたら停止とみなし failed へ自動復旧
 JST = poster.JST
 
+# ---- 夜間ガード（CLAUDE.md の鉄則：自動投稿は 10:00-22:00 JST のみ）----
+#   予約投稿エンジンは classify() の due/expired だけで判定しており、窓ガードが無かった。
+#   GitHubのschedule遅延で本来昼の予約が深夜に初回発火すると、GRACE_H(24h)内なら深夜でも
+#   投稿してしまう（夜間投稿事故）。post_approved.py と同じ 10-22 窓で守る。
+#   窓外は「今回スキップ＝status=scheduledのまま温存」→次の窓内実行で投稿（未投稿ゼロと両立）。
+_WIN_FROM = int(os.environ.get("POST_WINDOW_FROM", "10") or "10")
+_WIN_TO = int(os.environ.get("POST_WINDOW_TO", "22") or "22")
+_WINDOW_GUARD = (os.environ.get("POST_WINDOW_GUARD", "1") or "1").strip().lower() not in ("", "0", "false", "off", "no")
+
+def in_window(now, frm=None, to=None):
+    """now(JST)が許容投稿窓 [frm,to) の中か。frm/to 未指定は環境変数既定(10-22)。"""
+    frm = _WIN_FROM if frm is None else frm
+    to = _WIN_TO if to is None else to
+    return frm <= now.hour < to
+
 # ---- 純粋ロジック（ネット/シート不要・selftest対象） ----
 def _norm_kind(kind):
     """kind を feed/reel/story/carousel のいずれかに正規化（未知や空は feed）。"""
@@ -332,6 +347,12 @@ def run(live):
                 continue
 
             # due
+            # ★夜間ガード：許容窓(10-22時JST)の外では投稿しない。status=scheduledのまま温存し、
+            #   次に窓内で回った実行が投稿する（二重投稿・未投稿ゼロ・夜間厳禁を同時に満たす）。
+            if _WINDOW_GUARD and not in_window(now):
+                print("  [WINDOW] 窓外(%02d時JST／許容%d-%d)→今回スキップ・予約は温存 token=%s when=%s" % (
+                    now.hour, _WIN_FROM, _WIN_TO, token_id, when_s))
+                continue
             kind = _norm_kind(kind)
             cap = build_caption(caption, tags)
             acc = (account or "").strip()
@@ -419,6 +440,12 @@ def selftest():
     assert _kind_label("story") == "ストーリー" and _kind_label("reel") == "リール" and _kind_label("feed") == "フィード"
     assert _kind_label("carousel") == "カルーセル"
     assert build_caption("本文", "#a #b") == "本文\n\n#a #b"
+    # 夜間ガード窓（10-22時JST）：窓内=True / 深夜・早朝=False
+    assert in_window(datetime.datetime(2026, 7, 25, 10, 0, tzinfo=JST), 10, 22) is True
+    assert in_window(datetime.datetime(2026, 7, 25, 21, 59, tzinfo=JST), 10, 22) is True
+    assert in_window(datetime.datetime(2026, 7, 25, 22, 0, tzinfo=JST), 10, 22) is False
+    assert in_window(datetime.datetime(2026, 7, 25, 2, 0, tzinfo=JST), 10, 22) is False
+    assert in_window(datetime.datetime(2026, 7, 25, 9, 59, tzinfo=JST), 10, 22) is False
     assert build_caption("", "#a") == "#a"
     assert build_caption("本文", "") == "本文"
     assert _on_cdn("https://cdn.jsdelivr.net/gh/x/y@z/a.jpg") is True
