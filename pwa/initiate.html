@@ -352,7 +352,7 @@ function buildPlansFromMON(){
     const st=MON.stores[sid]; const props=(st&&st.proposals)||[]; if(!props.length) return;
     const s=STORE_MASTER.find(x=>x.id===sid); if(!s) return;
     plans[sid]={ store:s, at:(st.at||new Date().toISOString()), by:'自動下書き（文例）', yen:0, days:7, count:props.length, photos:0, hint:'',
-      items: props.map((p,i)=>({ id:p.id||('prop_'+sid+'_'+i), at:rollFutureISO(p.at), kind:p.kind||'post', theme:p.theme||'提案', why:p.why||'', caption:p.caption||'', photoName:'', thumb:p.thumb||'', mark:'', booked:false })) };
+      items: props.map((p,i)=>({ id:p.id||('prop_'+sid+'_'+i), at:rollFutureISO(p.at), kind:p.kind||'post', theme:p.theme||'提案', why:p.why||'', caption:p.caption||'', photoName:'', thumb:p.thumb||'', reco:!!p.reco, recoWhy:p.recoWhy||'', mark:'', booked:false })) };
   });
   return plans;
 }
@@ -1029,7 +1029,7 @@ function planCard(id,it,i){
       <div class="p-2.5">
         <button id="ptime_${id}_${i}" onclick="planEditTime('${id}',${i})" class="w-full flex items-center justify-between text-left ${past?'bg-slate-100 text-slate-500':'bg-slate-800 text-white'} rounded-lg px-2 py-1 text-[12px]" title="押して日時を直す">
           <span class="tnum">${fmtJP(t)}</span>${past?'<span class="text-rose-500 font-bold">過去</span>':''}</button>
-        <div class="mt-1.5 flex items-center gap-1.5"><span class="font-bold text-[13px] text-slate-800">${it.theme}</span>${isStory?'<span class="text-[11px] font-bold text-pink-700 bg-pink-100 rounded-full px-1.5">ストーリー</span>':''}</div>
+        <div class="mt-1.5 flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[13px] text-slate-800">${it.theme}</span>${isStory?'<span class="text-[11px] font-bold text-pink-700 bg-pink-100 rounded-full px-1.5">ストーリー</span>':''}${it.reco?`<span class="text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5" title="この店の反応が良い曜日です（成果データ）">🎯 狙い目${it.recoWhy?'・'+it.recoWhy:''}</span>`:''}</div>
         <div class="mt-1.5 text-xs font-bold leading-relaxed text-violet-800 bg-violet-50 rounded-md px-2 py-1">💡 ${it.why}</div>
         <button onclick="planEditBody('${id}',${i})" class="mt-1.5 w-full text-left text-[12px] text-slate-700 whitespace-pre-wrap leading-relaxed" title="押して直す" id="pbody_${id}_${i}">${it.caption.replace(/</g,'&lt;')}</button>
         <div class="flex gap-1.5 mt-2">${okBtn}</div>

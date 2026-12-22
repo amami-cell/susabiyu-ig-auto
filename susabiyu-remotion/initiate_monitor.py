@@ -565,7 +565,116 @@ def _rich_caption(suf, dish, tag, footer=""):
     return body + "\n\n" + close + "\n\n" + (dtags or tag)
 
 
-def build_proposals(sid_ui, suf, stats, posts, ops=None):
+def _jst_dow(ts):
+    """ISO文字列の曜日を 0=日..6=土（アプリの getUTCDay 準拠）で返す。"""
+    try:
+        d = datetime.datetime.fromisoformat(ts)
+    except Exception:
+        return None
+    return (d.weekday() + 1) % 7   # Python Mon=0..Sun=6 → 日=0..土=6
+
+
+_DOW_JP = ["日", "月", "火", "水", "木", "金", "土"]
+_HBANDS = [("朝", 6, 10), ("昼", 11, 14), ("夕", 15, 18), ("夜", 19, 23), ("深夜", 0, 5)]
+
+
+def store_insight(posts, stories, days=56):
+    """店別「勝ちパターン」をサーバ側でも算出（アプリの storeBestSlot と同じ考え方）。
+    フィード(♥)が直近days日に6本以上ならフィード、少なければストーリーズ(👁 閲覧数)で、
+    伸びる曜日・時間帯・型を出す。データ不足なら None。提案生成の“狙い目”タグに使う。"""
+    try:
+        now = datetime.datetime.now(JST)
+        since = now - datetime.timedelta(days=days)
+
+        def _recent(arr):
+            out = []
+            for p in (arr or []):
+                try:
+                    t = datetime.datetime.fromisoformat(p["at"])
+                    if t.tzinfo is None:
+                        t = t.replace(tzinfo=JST)
+                    if t >= since:
+                        out.append(p)
+                except Exception:
+                    pass
+            return out
+
+        fs, ss = _recent(posts), _recent(stories)
+        if len(fs) >= 6:
+            pick, arr, sym, src, metric, mname = "posts", fs, "♥", "フィード", (lambda p: p.get("likes", 0) or 0), "いいね"
+        elif len(ss) >= 6:
+            pick, arr, sym, src, metric, mname = "stories", ss, "👁", "ストーリーズ", (lambda p: p.get("views", 0) or 0), "閲覧数"
+        else:
+            return None
+        avg_all = sum(metric(p) for p in arr) / len(arr) if arr else 0
+        # 曜日別
+        dw = [[0, 0.0] for _ in range(7)]
+        for p in arr:
+            d = _jst_dow(p["at"])
+            if d is not None:
+                dw[d][0] += 1
+                dw[d][1] += metric(p)
+        bd, bdv, bdn = -1, -1.0, 0
+        for i, (n, s) in enumerate(dw):
+            if n and s / n > bdv:
+                bdv, bd, bdn = s / n, i, n
+        # 時間帯別
+        hb = [[0, 0.0] for _ in _HBANDS]
+        for p in arr:
+            try:
+                h = datetime.datetime.fromisoformat(p["at"]).hour
+            except Exception:
+                continue
+            for bi, (_l, lo, hi) in enumerate(_HBANDS):
+                if lo <= h <= hi:
+                    hb[bi][0] += 1
+                    hb[bi][1] += metric(p)
+                    break
+        bh, bhv, bhn = -1, -1.0, 0
+        for i, (n, s) in enumerate(hb):
+            if n and s / n > bhv:
+                bhv, bh, bhn = s / n, i, n
+        if bd < 0 or bh < 0:
+            return None
+        # 効く型
+        tm = {}
+        for p in arr:
+            if pick == "stories":
+                lb = "動画" if p.get("type") == "VIDEO" else "画像"
+            else:
+                lb = "リール・動画" if p.get("type") == "VIDEO" else "単写真"
+            e = tm.setdefault(lb, [0, 0.0])
+            e[0] += 1
+            e[1] += metric(p)
+        best_type, bt_v = None, -1.0
+        for lb, (n, s) in tm.items():
+            if n >= 2 and s / n > bt_v:
+                bt_v, best_type = s / n, lb
+        weak = (bdn < 3 or bhn < 3)
+        lift = int(round((max(bdv, bhv) - avg_all) / avg_all * 100)) if avg_all > 0 else 0
+        return {"ok": True, "src": src, "metricName": mname, "sym": sym,
+                "dow": bd, "dowLabel": _DOW_JP[bd] + "曜", "band": _HBANDS[bh][0],
+                "bestType": best_type, "lift": lift, "weak": weak, "n": len(arr)}
+    except Exception as _e:
+        print("[MON] store_insight 失敗: %s" % str(_e)[:100])
+        return None
+
+
+def _tag_reco(items, ins):
+    """提案アイテムに“狙い目（伸びる曜日）”フラグを付ける（追加のみ・既存は壊さない）。"""
+    if not ins or not ins.get("ok"):
+        return items
+    for it in (items or []):
+        try:
+            if it.get("kind") == "post" and _jst_dow(it.get("at", "")) == ins["dow"]:
+                it["reco"] = True
+                it["recoWhy"] = "伸びる%s" % ins["dowLabel"]
+        except Exception:
+            pass
+    return items
+
+
+def build_proposals(sid_ui, suf, stats, posts, ops=None, insight=None):
     """無料の文例エンジン：店別 phrases＋実数値から投稿の下書き案を作る（OKは確認のみ・予約しない）。
     店別 captions モジュール＋feed.json の料理がある店は、アプリ内フィードと同じ“しっかり書き込んだ
     本文”を日替わりの料理で巡回して出す（短い一言だけの薄い提案にしない）。"""
@@ -652,7 +761,7 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None):
                         _it["thumb"] = ""; _it["photoName"] = ""
                     elif not _it.get("thumb") and _thumbs:
                         _it["thumb"] = _thumbs[_k % len(_thumbs)]
-                return vitems
+                return _tag_reco(vitems, insight)
     except Exception as _e:
         # 声プロファイル経路が落ちたら②へフォールバックするが、無言だと気づけないのでログを残す。
         print("[MON] %-12s 提案①失敗→②へ: %s" % ((suf or "三条"), str(_e)[:120]))
@@ -700,7 +809,7 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None):
                       "kind": "post",
                       "theme": theme, "why": why[i % len(why)],
                       "caption": cap, "thumb": thumbs[i % len(thumbs)] if thumbs else ""})
-    return items
+    return _tag_reco(items, insight)
 
 
 # ── 進捗（アカウントタブのチェック表用）：リポジトリの実ファイル/ワークフローから自動判定 ──
@@ -807,9 +916,17 @@ def main():
             _ds = None
         _ks = sorted(fol.keys())
         _fi = (fol[_ks[-1]] - fol[_ks[0]]) if len(_ks) >= 2 else None
-        proposals = build_proposals(sid_ui, suf, {"hLikes": _hl, "daysSince": _ds, "folInc": _fi}, posts, ops)
+        # 勝ちパターン（サーバ算出）＝提案の“狙い目”タグに使い、アプリにも authoritative に渡す。
+        _ins = store_insight(posts, stories)
+        proposals = build_proposals(sid_ui, suf, {"hLikes": _hl, "daysSince": _ds, "folInc": _fi}, posts, ops, insight=_ins)
+        if _ins:
+            _nreco = sum(1 for it in proposals if it.get("reco"))
+            print("[MON] %-12s 勝ちパターン %s×%s 型=%s lift+%d%%%s → 狙い目提案%d件" % (
+                (suf or "三条"), _ins["dowLabel"], _ins["band"], _ins.get("bestType") or "—",
+                _ins["lift"], "(参考値)" if _ins["weak"] else "", _nreco))
         stores[sid_ui] = {"at": nowiso, "err": "", "savedOk": True, "connected": True,
                           "posts": posts, "stories": stories, "ops": ops, "proposals": proposals,
+                          "insight": _ins,
                           "progress": _progress(sid_ui),
                           "stat": {"fol": fol, "mon": mon, "hist": hist, "monErr": None}}
         _rsv = len([x for x in ops if x["state"] == "reserved"])
