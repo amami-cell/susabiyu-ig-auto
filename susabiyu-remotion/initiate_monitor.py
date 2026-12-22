@@ -768,6 +768,7 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None, insight=None):
                     len(_seki), len(_imgs), len(_caps)))
                 _mon_now = store_voice._mon()
                 _di = 0; _si = 0
+                _seen_caps = set()   # 窓内dedup：料理別文が同一にならないよう重複を避ける
                 for _k, _it in enumerate(vitems):
                     if _it.get("kind") != "post":
                         if not _it.get("thumb") and _thumbs:
@@ -776,6 +777,7 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None, insight=None):
                     _th = _it.get("theme") or ""
                     _is_enkai = ("宴会" in _th) or ("忘年会" in _th)
                     _is_seki = ("席" in _th) or ("個室" in _th)
+                    _rc = None   # design分岐で料理別文を先に確定（窓内dedup用）
                     if _is_enkai:
                         # 宴会テーマ→当月の宴会カード(内観/コース)。専用カードが無ければ“写真なし”にして
                         #   料理を出さない（宴会に料理が当たるミスマッチを防ぐ）。
@@ -787,7 +789,16 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None, insight=None):
                         if _seki:
                             _si += 1
                     elif _designs:
-                        _d = _designs[_di % len(_designs)]; _di += 1
+                        # 料理写真＋料理別文。この店の提案内で全く同じ本文が出ないよう、重複する
+                        #   料理（同一品の再登場／既定カテゴリで文が被る小鉢）は次の料理へ送る。
+                        _ft = store_voice.footer(suf, _k)
+                        _cand = None; _cc = None
+                        for _t in range(len(_designs)):
+                            _cand = _designs[_di % len(_designs)]; _di += 1
+                            _cc = _rich_caption(suf, _cand.get("dish"), _store_tags(sid_ui), _ft)
+                            if _cc is None or _cc not in _seen_caps:
+                                break   # 未出の料理別文を採用（全部既出なら最後の候補のまま）
+                        _d = _cand; _rc = _cc
                     else:
                         _d = None
                     if _d:
@@ -799,10 +810,7 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None, insight=None):
                         #   （看板＝生パスタ推し等）を料理写真に当てるミスマッチを無くす。
                         #   宴会/席個室カードは従来のテーマ文のまま（料理別にしない）。
                         if not (_is_enkai or _is_seki):
-                            # 締めは店の雰囲気＋予約導線(電話等)にして、宴会/席個室カードと同程度の長さに。
-                            _ft = store_voice.footer(suf, _k)
-                            _rc = _rich_caption(suf, _d.get("dish"), _store_tags(sid_ui), _ft)
-                            if _rc:
+                            if _rc:   # design分岐で確定済みの料理別文
                                 _it["caption"] = _rc
                                 if _d.get("dish"):
                                     _it["theme"] = _d["dish"]
@@ -812,6 +820,7 @@ def build_proposals(sid_ui, suf, stats, posts, ops=None, insight=None):
                         _it["thumb"] = ""; _it["photoName"] = ""
                     elif not _it.get("thumb") and _thumbs:
                         _it["thumb"] = _thumbs[_k % len(_thumbs)]
+                    _seen_caps.add(_it.get("caption") or "")   # 窓内dedup：この本文を既出に登録
                 return _tag_reco(vitems, insight)
     except Exception as _e:
         # 声プロファイル経路が落ちたら②へフォールバックするが、無言だと気づけないのでログを残す。
