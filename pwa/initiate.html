@@ -390,7 +390,16 @@ function computeStore(s){
   return { store:s, connected, err, posts, stories, feed14, st14, win, dayMap, lastMs, bucket, hLikes, hSaved, hCom,
     reserveN: connected? reservedFuture(s.id):0, planN: connected? ps.open:0, planOK: connected? ps.ok:0 };
 }
-function computeAll(){ return STORE_MASTER.filter(inDept).map(computeStore); }
+// computeAll は1回のナビで renderSummary＋各ビュー＋updateBadges から3〜6回呼ばれ、
+//   毎回 25店×全投稿を dayMap に走査していた。版カウンタでキャッシュし、データ(MON/RES/PLANS)や
+//   提案マーク・部門が変わった時だけ再計算する（同一レンダリング内は使い回し＝体感速度の改善）。
+let _allCache=null, _allVer=-1, _allDept=null, _dataVer=0;
+function bumpData(){ _dataVer++; }   // データ/マーク変更時に呼ぶ＝キャッシュ無効化
+function computeAll(){
+  if(_allCache && _allVer===_dataVer && _allDept===UI.dept) return _allCache;
+  _allCache=STORE_MASTER.filter(inDept).map(computeStore); _allVer=_dataVer; _allDept=UI.dept;
+  return _allCache;
+}
 function inDept(s){ if(UI.dept==='全社') return true; return s.dept==='initiate' && UI.dept==='イニシエート'; }
 
 /* ---------- UI状態 ---------- */
@@ -695,10 +704,10 @@ function sortRows(rows){ const conn=rows.filter(r=>r.connected),un=rows.filter(r
   return conn.concat(un); }
 function heatCell(r,w){ const d=r.dayMap[w.str]||{feed:[],story:[]}; const fN=d.feed.length,sN=d.story.length; const dj=jstDate(w.ms);
   const tip=[`${dj.getUTCMonth()+1}/${dj.getUTCDate()}`]; if(fN||sN){ tip.push(`フィード ${fN}本`); if(fN){ tip.push(`♥${d.feed.reduce((a,p)=>a+p.likes,0)}`);} tip.push(`ストーリーズ ${sN}本`);} else tip.push('なし');
-  const t=tip.join('　'); const total=fN+sN; if(total===0) return `<span class="block w-5 h-5 rounded-[4px] bg-slate-100" title="${t}"></span>`;
-  let cls='',inner=''; if(fN>=2){cls='bg-emerald-700';inner=`<span class="text-[10px] font-bold text-white leading-5">${fN}</span>`;} else if(fN===1){cls='bg-emerald-500';} else {cls=sN>=2?'bg-fuchsia-500':'bg-fuchsia-400'; if(sN>=2) inner=`<span class="text-[10px] font-bold text-white leading-5">${sN}</span>`;}
+  const t=tip.join('　'); const total=fN+sN; if(total===0) return `<span class="block w-6 h-6 rounded-[4px] bg-slate-100" title="${t}"></span>`;
+  let cls='',inner=''; if(fN>=2){cls='bg-emerald-700';inner=`<span class="text-[11px] font-bold text-white leading-6">${fN}</span>`;} else if(fN===1){cls='bg-emerald-500';} else {cls=sN>=2?'bg-fuchsia-500':'bg-fuchsia-400'; if(sN>=2) inner=`<span class="text-[11px] font-bold text-white leading-6">${sN}</span>`;}
   const href=fN>0?d.feed[0].url:d.story[0].url; const ul=(fN>0&&sN>0)?`<span class="absolute left-0 right-0 bottom-0 h-1 bg-fuchsia-400 rounded-b-[4px]"></span>`:'';
-  return `<a href="${href}" target="_blank" rel="noreferrer" class="relative grid place-items-center w-5 h-5 rounded-[4px] ${cls} cell-ring" title="${t}">${inner}${ul}</a>`; }
+  return `<a href="${href}" target="_blank" rel="noreferrer" class="relative grid place-items-center w-6 h-6 rounded-[4px] ${cls} cell-ring" title="${t}">${inner}${ul}</a>`; }
 function metricHead(){ const th=(l,tip)=>`<td class="px-1.5 py-1 text-center align-bottom"><span class="text-[11px] font-bold text-slate-400" ${tip?`title="${tip}"`:''}>${l}</span></td>`;
   return th('14日','14日の本数（フィード＋ストーリーズ）')+th('♥','いいね（14日の平均）')+th('🔖','保存（14日の平均）')+th('💬','コメント（14日の平均）')+th('予約','これからの予約')+th('提案','OK 待ちの提案')+th('最新',''); }
 function groupHeader(rows){ const win=windowDays(14); const conn=rows.filter(r=>r.connected); const p24=conn.filter(r=>r.bucket==='h24').length; const pct=conn.length?Math.round(p24/conn.length*100):0;
@@ -740,7 +749,7 @@ function updateBadges(rows){ const plan=rows.reduce((a,r)=>a+r.planN,0); const p
 document.addEventListener('click',(e)=>{ if(e.target.id==='btnSelectStalled'){ const ids=(e.target.dataset.ids||'').split(',').filter(Boolean); ids.forEach(id=>UI.selected.add(id)); renderSNS(); } });
 document.getElementById('chkAll').addEventListener('change',(e)=>{ const rows=computeAll(); if(e.target.checked) rows.forEach(r=>{ if(r.connected) UI.selected.add(r.store.id); }); else UI.selected.clear(); renderSNS(); });
 document.getElementById('btnRefresh').addEventListener('click',doRefresh);
-async function doRefresh(){ const b=document.getElementById('btnRefresh'); if(b) b.classList.add('animate-spin'); MON=await loadMonitor(); PLANS=(MON&&!MON._mock)?buildPlansFromMON():buildPlans(); RES=buildReservations(); setTimeout(()=>{ if(b)b.classList.remove('animate-spin'); rerenderActive(); },300); }
+async function doRefresh(){ const b=document.getElementById('btnRefresh'); if(b) b.classList.add('animate-spin'); MON=await loadMonitor(); PLANS=(MON&&!MON._mock)?buildPlansFromMON():buildPlans(); RES=buildReservations(); bumpData(); setTimeout(()=>{ if(b)b.classList.remove('animate-spin'); rerenderActive(); },300); }
 window.doRefresh=doRefresh;
 document.getElementById('btnMakePlans').addEventListener('click',()=>{ if(UI.selected.size===0) return; PLAN_BULK=[...UI.selected]; location.hash='#sns/plan'; });
 document.getElementById('btnCompose').addEventListener('click',openCompose);
@@ -969,6 +978,7 @@ window.planBulkCreate=()=>{ const ids=[...UI.selected]; if(!ids.length) return; 
       ids.forEach(id=>planCreateOne(id));   // モック：即席で生成（置換含む）
       alert(`【まとめて作成（モック）】${n}店の提案を作成開始しました。ほぼ1時間以内に完成予定。画面を閉じても進みます。`); } }); };
 function refreshPlanCounts(){ // ①や上部サマリーの数字と連動
+  bumpData();   // 提案マーク(OK/NG/予約)が変わると planN/planOK が変わる→キャッシュ無効化
   renderSummary(); updateBadges(computeAll());
   // 店リスト側の件数だけ更新（軽量化のため全再描画せず）
   const openCard=document.getElementById('planDetail'); // すでにrenderPlanDetailで更新済み
