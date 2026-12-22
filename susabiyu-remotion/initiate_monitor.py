@@ -690,10 +690,11 @@ def _tag_reco(items, ins, now=None):
             # ② 効く型（店全体の傾向。参考値のときは控えめに“参考”を付ける）
             if best_type:
                 it["tipType"] = best_type + ("（参考）" if ins.get("weak") else "")
-            # ③ 旬：宴会・予約系テーマにだけ季節ラベル（的外れな全件付与はしない）
+            # ③ 旬：宴会・予約系“テーマ”にだけ季節ラベル（caption末尾の定型「ご予約は…」で
+            #    全件に誤爆しないよう、照合はテーマ名のみ。料理名テーマには付かない）。
             if season:
-                blob = (it.get("theme", "") or "") + (it.get("caption", "") or "")
-                if any(k in blob for k in _SEASON_KW):
+                th = it.get("theme", "") or ""
+                if any(k in th for k in _SEASON_KW):
                     it["season"] = season
         except Exception:
             pass
