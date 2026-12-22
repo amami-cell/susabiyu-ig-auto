@@ -1406,6 +1406,49 @@ window.seikaSort=k=>{ SEIKA_UI.sort=k; renderSeika(); };
 const ACC_UI={ q:'', onlyUn:false, settings:false, autoOnly:false, progFilter:'all' };
 window.gotoStore=function(id){ UI.open=id; location.hash='#sns'; };
 window.accProgFilter=function(k){ ACC_UI.progFilter=k; renderAccounts(); };
+// ── 軽量トースト＆コピー（公開PWAなのでGitHubトークンは持たせない＝外向き操作は“依頼文コピー”で本部/Claudeへ橋渡し）──
+window.appToast=function(msg){
+  let t=document.getElementById('appToast');
+  if(!t){ t=document.createElement('div'); t.id='appToast'; t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:#1e293b;color:#fff;font-weight:700;font-size:13px;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center'; document.body.appendChild(t); }
+  t.textContent=msg; t.style.opacity='1'; clearTimeout(window._toastT); window._toastT=setTimeout(()=>{t.style.opacity='0';},2200);
+};
+window.copyText=async function(text,okMsg){
+  try{ await navigator.clipboard.writeText(text); }
+  catch(_){ const ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(__){} ta.remove(); }
+  appToast(okMsg||'コピーしました');
+};
+// 店＋手順ごとの“依頼文”（本部＝私への指示文）。handle/スラッグが分かる所は埋める。
+function askLineFor(s, key){
+  const h=s.handle?('（@'+s.handle+'）'):'';
+  const slug=({susabiyu:'susabiyu',nagagutsu:'nagagutsu',gold:'gold'})[s.id];
+  const lpUrl=slug?('https://yoyaku-pocket.github.io/'+slug+'/'):'中立URL（yoyaku-pocket.github.io/<スラッグ>/）';
+  return ({
+    conn:  `・${s.name}${h}：Instagramアクセストークンを設定して承認アプリに接続`,
+    story: `・${s.name}：投稿スロットを定義し、日次ストーリー生成を用意（夜間ガード維持）`,
+    feed:  `・${s.name}：フィード写真（feed.json）を用意`,
+    lp:    `・${s.name}：LPを ${lpUrl} で公開`,
+    prop:  `・${s.name}：提案の素材（写真・文例）を用意して提案が出る状態に`,
+    live:  `・${s.name}：自動投稿をONに（保留解除・本番化／夜間ガードとREADY確認は維持）`,
+  })[key]||`・${s.name}：本番化を進める`;
+}
+window.copyStoreNext=function(id){
+  const s=STORE_MASTER.find(x=>x.id===id); if(!s) return;
+  const r=storeReadiness(s);
+  if(!r.next){ appToast('全ステップ完了。本番化を依頼できます'); }
+  const body=r.next?askLineFor(s,r.next.key):`・${s.name}：全ステップ完了。自動投稿をONに（本番化）`;
+  copyText(`【本番化の依頼】\n${body}`, `「${s.name}」の依頼文をコピーしました`);
+};
+window.copyAllNext=function(){
+  const prep=STORE_MASTER.filter(inDept).filter(s=>{const a=((MON.stores[s.id]||{}).progress||{}).autopost; return a!=='live';});
+  if(!prep.length){ appToast('準備中の店はありません'); return; }
+  // 手順ごとにまとめる（本部が一気に進めやすい）
+  const order=['conn','story','feed','lp','prop','live'];
+  const labels={conn:'Instagram接続',story:'ストーリー生成',feed:'フィード写真',lp:'LP公開',prop:'提案素材',live:'自動投稿ON'};
+  const byStep={}; prep.forEach(s=>{ const r=storeReadiness(s); const k=r.next?r.next.key:'live'; (byStep[k]=byStep[k]||[]).push(askLineFor(s,k)); });
+  let out='【新店の本番化：残作業まとめ】\n';
+  order.forEach(k=>{ if(byStep[k]&&byStep[k].length){ out+=`\n■ ${labels[k]}（${byStep[k].length}店）\n`+byStep[k].join('\n')+'\n'; } });
+  copyText(out.trim(), `準備中 ${prep.length}店ぶんの依頼文をコピーしました`);
+};
 // ── 新店オンボーディング：本番化までに必要な手順の達成状況を実データから判定（読み取りのみ）──
 function storeReadiness(s){
   const st=(MON&&MON.stores&&MON.stores[s.id])||{};
@@ -1438,19 +1481,23 @@ function onboardingCard(allDept){
     }).join(' ');
     const nextTxt = r.next ? `<span class="text-amber-800">次の一手：${r.next.miss}</span>` : '<span class="text-emerald-700 font-bold">全ステップ完了・本番化できます</span>';
     const stBadge = r.stage==='hold' ? '<span class="text-[10px] font-bold text-amber-800 bg-amber-100 rounded-full px-1.5 py-0.5">保留</span>' : '<span class="text-[10px] font-bold text-slate-500 bg-slate-100 rounded-full px-1.5 py-0.5">準備中</span>';
-    return `<div onclick="gotoStore('${s.id}')" class="cursor-pointer border border-slate-100 rounded-lg px-2.5 py-2 hover:bg-slate-50" title="${s.name} の投稿を見る">
-      <div class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[13px] text-slate-800">${s.name}</span>${stBadge}<span class="text-[10px] font-semibold text-slate-400 tnum">${r.doneN}/${r.total}</span><div class="flex-1"></div><span class="h-1.5 w-20 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full bg-emerald-500" style="width:${Math.round(r.doneN/r.total*100)}%"></span></span></div>
-      <div class="mt-1.5 flex flex-wrap gap-1">${chips}</div>
-      <div class="mt-1.5 text-[12px] font-semibold">${nextTxt}</div>
+    return `<div class="border border-slate-100 rounded-lg px-2.5 py-2 hover:bg-slate-50">
+      <div onclick="gotoStore('${s.id}')" class="cursor-pointer" title="${s.name} の投稿を見る">
+        <div class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-[13px] text-slate-800">${s.name}</span>${stBadge}<span class="text-[10px] font-semibold text-slate-400 tnum">${r.doneN}/${r.total}</span><div class="flex-1"></div><span class="h-1.5 w-20 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full bg-emerald-500" style="width:${Math.round(r.doneN/r.total*100)}%"></span></span></div>
+        <div class="mt-1.5 flex flex-wrap gap-1">${chips}</div>
+        <div class="mt-1.5 text-[12px] font-semibold">${nextTxt}</div>
+      </div>
+      <div class="mt-1.5"><button onclick="event.stopPropagation();copyStoreNext('${s.id}')" class="text-[11px] font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg px-2 py-1" title="この店の「次の一手」を本部への依頼文としてコピー">📋 次の一手を依頼（コピー）</button></div>
     </div>`;
   }).join('');
   return `<div class="bg-white border border-slate-200 rounded-xl mt-3">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 border-b border-slate-100">
       <span class="font-bold text-[13px] text-slate-700">🆕 新店の本番化：あと何が必要か</span>
       <span class="text-[11px] text-slate-400">準備中・保留の ${prep.length}店</span>
+      <button onclick="copyAllNext()" class="ml-auto text-[11px] font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-lg px-2.5 py-1" title="準備中の全店ぶんの残作業を手順別にまとめて依頼文としてコピー">📋 残作業をまとめて依頼（コピー）</button>
     </div>
     <div class="p-2.5 grid md:grid-cols-2 gap-2">${rows}</div>
-    <div class="px-3 py-2 text-[11px] text-slate-400 border-t border-slate-100">各手順はリポジトリの実ファイル・接続状況・提案の有無から自動判定（店が増えれば自動で反映）。「次の一手」は先頭の未達ステップ。押すとその店の投稿画面へ。</div>
+    <div class="px-3 py-2 text-[11px] text-slate-400 border-t border-slate-100">各手順はリポジトリの実ファイル・接続状況・提案の有無から自動判定（店が増えれば自動で反映）。「次の一手」は先頭の未達ステップ。カードを押すとその店の投稿画面へ。<b>公開や投稿ONはこのアプリから直接は行わず</b>（安全のため）、依頼文をコピーして本部に渡す形です。</div>
   </div>`;
 }
 const CONN_LEFT_DAYS=48;   // Facebook接続の残り日数（本番はトークン期限から算出）。10日未満で警告。
