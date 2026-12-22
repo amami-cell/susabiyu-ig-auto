@@ -451,6 +451,30 @@ function todayStatusPanel(){
    </div>`;
 }
 
+/* ====== 総合ページ：公開状況サマリー（自動投稿中/公開前保留/準備中/未接続） ====== */
+function publishStatusPanel(rows){
+  const PGof=sid=>(MON&&MON.stores&&MON.stores[sid]&&MON.stores[sid].progress)||{};
+  const live=[],hold=[],prep=[],unlink=[];
+  rows.forEach(r=>{ if(!r.connected){ unlink.push(r.store.name); return; } const ap=PGof(r.store.id).autopost; if(ap==='live')live.push(r.store.name); else if(ap==='hold')hold.push(r.store.name); else prep.push(r.store.name); });
+  const chip=(n,label,cls,names)=>`<button onclick="location.hash='#sns/accounts'" title="${(names.join('、')||'なし').replace(/"/g,'')}" class="flex items-center gap-1.5 ${cls} rounded-lg px-2.5 py-1 hover:opacity-80"><span class="text-[11px] font-semibold">${label}</span><b class="tnum text-[13px]">${n}</b></button>`;
+  const nameRow=(label,names,cls)=> names.length?`<div class="text-[11px] ${cls} leading-5"><b>${label}</b>：${names.join('、')}</div>`:'';
+  return `<div class="bg-white border border-slate-200 rounded-xl p-3 mt-3">
+     <div class="flex flex-wrap items-center gap-2 mb-1">
+       <span class="font-bold text-[13px] text-slate-700">公開状況</span>
+       <span class="text-[11px] text-slate-400">各店の自動投稿の状態（押すとアカウント一覧へ）</span>
+       <div class="flex-1"></div>
+       ${chip(live.length,'自動投稿中','bg-emerald-50 text-emerald-700 border border-emerald-200',live)}
+       ${chip(hold.length,'公開前保留','bg-amber-50 text-amber-700 border border-amber-200',hold)}
+       ${prep.length?chip(prep.length,'準備中','bg-slate-50 text-slate-500 border border-slate-200',prep):''}
+       ${chip(unlink.length,'未接続','bg-slate-50 text-slate-500 border border-slate-200',unlink)}
+     </div>
+     ${nameRow('公開前保留',hold,'text-amber-700')||''}
+     ${nameRow('準備中',prep,'text-slate-400')||''}
+     ${nameRow('未接続',unlink,'text-slate-400')||''}
+     ${(!hold.length&&!prep.length&&!unlink.length)?'<div class="text-[11px] text-emerald-600">全店 自動投稿中 ✓</div>':''}
+   </div>`;
+}
+
 /* ====== 総合ページ 上部サマリー ====== */
 function renderSummary(){
   const rows=computeAll();
@@ -464,6 +488,16 @@ function renderSummary(){
   let viewsTM=0,viewsPM=0;
   conn.forEach(r=>{ const mon=(MON.stores[r.store.id].stat||{}).mon||{}; viewsTM+=mon[tm]||0; viewsPM+=mon[pmk]||0; });
   const pctPrev=viewsPM?Math.round(viewsTM/viewsPM*100):0;
+  // 先月比の矢印・色＋直近6ヶ月のミニtrend（月次の見られた数合計）
+  const _monKeys=[]; for(let i=5;i>=0;i--){ const d=new Date(Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth()-i,1)); _monKeys.push(d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')); }
+  const _monViews=_monKeys.map(k=>{ let v=0; conn.forEach(r=>{ v+=((MON.stores[r.store.id].stat||{}).mon||{})[k]||0; }); return v; });
+  const _spMax=Math.max(1,..._monViews);
+  const _spark=_monViews.map((v,i)=>`<span class="inline-block w-1.5 rounded-sm ${i===_monViews.length-1?'bg-indigo-500':'bg-indigo-300'}" style="height:${Math.max(2,Math.round(v/_spMax*16))}px" title="${_monKeys[i]}：${v.toLocaleString()}回"></span>`).join('');
+  const _ppUp=pctPrev>=100, _ppArrow=pctPrev===0?'':(_ppUp?'▲':'▼'), _ppCol=pctPrev===0?'text-slate-400':(_ppUp?'text-emerald-600':'text-red-500');
+  const kpiPrev=`<div class="bg-white border border-slate-200 rounded-xl px-3 py-2.5">
+     <div class="text-[11px] font-semibold text-slate-400">先月比</div>
+     <div class="text-xl font-extrabold tnum mt-0.5 ${_ppCol}">${pctPrev}%<span class="text-xs ml-0.5">${_ppArrow}</span></div>
+     <div class="flex items-end gap-0.5 h-4 mt-1" title="月次の見られた数（直近6ヶ月）">${_spark}</div></div>`;
   // 14日 KPI
   const likes14=conn.reduce((a,r)=>a+r.feed14.reduce((x,p)=>x+p.likes,0),0);
   const n14=conn.reduce((a,r)=>a+r.feed14.length,0); const sn14=conn.reduce((a,r)=>a+r.st14.length,0);
@@ -510,7 +544,7 @@ function renderSummary(){
        <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5"><div class="text-[11px] font-semibold text-emerald-700">24時間以内に投稿</div><div class="text-xl font-extrabold tnum text-emerald-700 mt-0.5">${h24}<span class="text-xs">/${conn.length}店</span></div></div>
        <div class="bg-red-50 border border-red-200 rounded-xl px-3 py-2.5"><div class="text-[11px] font-semibold text-red-700">止まっている店</div><div class="text-xl font-extrabold tnum text-red-700 mt-0.5">${stalled}<span class="text-xs">店</span></div></div>
        ${kpi('今月の見られた数', viewsTM.toLocaleString(), '回')}
-       ${kpi('先月比', pctPrev+'%','')}
+       ${kpiPrev}
        ${kpi('14日 いいね', likes14.toLocaleString(),'')}
        ${kpi('14日 見た人', reach14.toLocaleString(),'')}
        ${kpi('14日 本数', n14, '＋ST'+sn14)}
@@ -518,6 +552,8 @@ function renderSummary(){
      </div>
 
      ${todayStatusPanel()}
+
+     ${publishStatusPanel(rows)}
 
      <div class="grid lg:grid-cols-3 gap-3 mt-3">
        <!-- やること -->
@@ -536,7 +572,7 @@ function renderSummary(){
        <!-- 要注意の店 -->
        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
          <div class="flex items-center justify-between mb-2"><div class="text-[12px] font-bold text-slate-500">要注意の店（古い順）</div><button onclick="selectDangerAndPlan()" class="text-[11px] font-bold text-white bg-violet-700 hover:bg-violet-800 rounded-lg px-2 py-1">まとめて提案を作る</button></div>
-         <div class="space-y-1 text-[13px]">${danger.map(r=>{const l=relPosted(r.lastMs); return `<div class="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1"><span class="truncate flex-1 font-semibold text-slate-700">${r.store.name}</span><span class="text-[11px] font-bold rounded-full px-2 py-0.5 ${l.cls}">${l.t}</span></div>`;}).join('')||'<div class="text-slate-400 text-[12px]">なし</div>'}</div>
+         <div class="space-y-1 text-[13px]">${danger.map(r=>{const l=relPosted(r.lastMs); const reasons=[]; reasons.push(r.reserveN?('予約'+r.reserveN):'予約なし'); reasons.push(r.planN?('提案'+r.planN):'提案なし'); const rtxt=reasons.join('・'); return `<button onclick="gotoPlan('${r.store.id}')" class="w-full text-left flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1 hover:border-violet-300" title="${r.store.name}へ（提案を作る）"><span class="flex-1 min-w-0"><span class="block truncate font-semibold text-slate-700">${r.store.name}</span><span class="block text-[10px] text-slate-400">${rtxt}</span></span><span class="text-[11px] font-bold rounded-full px-2 py-0.5 ${l.cls}">${l.t}</span></button>`;}).join('')||'<div class="text-slate-400 text-[12px]">なし</div>'}</div>
        </div>
        <!-- 反応が良かった投稿 -->
        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
