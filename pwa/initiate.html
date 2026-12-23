@@ -349,7 +349,7 @@ function rollFutureISO(iso){ try{ let t=new Date(iso).getTime(); if(isNaN(t)) re
 function buildPlansFromMON(){
   const plans={};
   Object.keys((MON&&MON.stores)||{}).forEach(sid=>{
-    const st=MON.stores[sid]; const props=(st&&st.proposals)||[]; if(!props.length) return;
+    const st=MON.stores[sid]; const props=((st&&st.proposals)||[]).filter(p=>(p.kind||'post')!=='story'); if(!props.length) return;  /* ②提案はフィードのみ（ストーリーは自動投稿のため除外） */
     const s=STORE_MASTER.find(x=>x.id===sid); if(!s) return;
     plans[sid]={ store:s, at:(st.at||new Date().toISOString()), by:'自動下書き（文例）', yen:0, days:7, count:props.length, photos:0, hint:'',
       items: props.map((p,i)=>({ id:p.id||('prop_'+sid+'_'+i), at:rollFutureISO(p.at), kind:p.kind||'post', theme:p.theme||'提案', why:p.why||'', caption:p.caption||'', photoName:'', thumb:p.thumb||'', reco:!!p.reco, recoWhy:p.recoWhy||'', tipType:p.tipType||'', season:p.season||'', mark:'', booked:false })) };
@@ -717,7 +717,7 @@ function renderSummary(){
   const upList=[...growList].sort((a,b)=>b.g-a.g).slice(0,3);
   const downList=[...growList].sort((a,b)=>a.g-b.g).slice(0,3);
   // これからの14日の予約（ミニカレンダー）
-  const resByDay={}; (RES||[]).filter(r=>r.state==='reserved').forEach(r=>{ const dj=jstDate(new Date(r.at).getTime()); const k=dj.getUTCFullYear()+'-'+String(dj.getUTCMonth()+1).padStart(2,'0')+'-'+String(dj.getUTCDate()).padStart(2,'0'); resByDay[k]=(resByDay[k]||0)+1; });
+  const resByDay={}; (RES||[]).filter(r=>r.state==='reserved' && (r.kind||'feed')!=='story').forEach(r=>{ const dj=jstDate(new Date(r.at).getTime()); const k=dj.getUTCFullYear()+'-'+String(dj.getUTCMonth()+1).padStart(2,'0')+'-'+String(dj.getUTCDate()).padStart(2,'0'); resByDay[k]=(resByDay[k]||0)+1; });
   const cal=[]; for(let i=0;i<14;i++){ const dj=jstDate(_now+i*864e5); const k=dj.getUTCFullYear()+'-'+String(dj.getUTCMonth()+1).padStart(2,'0')+'-'+String(dj.getUTCDate()).padStart(2,'0'); cal.push({dj,v:resByDay[k]||0}); }
   const calMax=Math.max(1,...cal.map(c=>c.v));
 
@@ -1253,7 +1253,7 @@ function buildReservations(){
   if(fs[1]) res.push({ id:'res_fail1', storeId:fs[1].id, at:new Date(Date.now()-6*3600000).toISOString(), kind:'post', caption:'週末のおすすめコース、金土で満席予想です。', by:'天見　真悟', state:'failed', reason:'画像の縦横比がInstagramの条件外', thumb:svgThumb('fail1',fs[1].name), url:'' });
   return res;
 }
-function reservedFuture(id){ if(!RES) return planStats(id).booked; return RES.filter(r=>r.storeId===id && r.state==='reserved' && new Date(r.at).getTime()>Date.now()).length; }
+function reservedFuture(id){ if(!RES) return planStats(id).booked; return RES.filter(r=>r.storeId===id && r.state==='reserved' && (r.kind||'feed')!=='story' && new Date(r.at).getTime()>Date.now()).length; }  /* これからの予約はフィードのみ（ストーリーは自動投稿） */
 function windowDaysFuture(n){ const nJ=nowJST(); const base=Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth(),nJ.getUTCDate())-JST_OFF; const a=[]; for(let i=0;i<n;i++){ const ms=base+i*86400000; a.push({ms,str:ymd(jstDate(ms)),dow:jstDate(ms).getUTCDay()}); } return a; }
 function storeName(id){ const s=STORE_MASTER.find(x=>x.id===id); return s?s.name:id; }
 function storeHandle(id){ const s=STORE_MASTER.find(x=>x.id===id); return s?s.handle:''; }
@@ -1270,8 +1270,9 @@ function renderPosts(){
     else if(POSTS_UI.date==='tomorrow'){ const k=key(Date.now()+864e5); all=all.filter(r=>key(+new Date(r.at))===k); }
     else if(POSTS_UI.date==='week'){ const nJ=jstDate(Date.now()); const dow=(nJ.getUTCDay()+6)%7; const ws=Date.UTC(nJ.getUTCFullYear(),nJ.getUTCMonth(),nJ.getUTCDate()-dow)-JST_OFF, we=ws+7*864e5; all=all.filter(r=>{const t=+new Date(r.at); return t>=ws&&t<we;}); }
   }
-  const cnt={reserved:0,missed:0,posted:0,failed:0,held:0}; all.forEach(r=>{ if(cnt[r.state]!==undefined)cnt[r.state]++; });
+  const cnt={reserved:0,missed:0,posted:0,failed:0,held:0}; all.forEach(r=>{ if(cnt[r.state]!==undefined){ if(r.state==='reserved' && (r.kind||'feed')==='story') return; cnt[r.state]++; } });  /* これからの予約はフィードのみ計上（ストーリーは自動投稿） */
   let list = POSTS_UI.tab==='all'? all.slice() : all.filter(r=>r.state===POSTS_UI.tab);
+  if(POSTS_UI.tab==='reserved') list=list.filter(r=>(r.kind||'feed')!=='story');  /* これからの予約はフィード投稿のみ表示（ストーリーは自動投稿のため除外） */
   if(POSTS_UI.q.trim()){ list=list.filter(r=>andMatch(storeName(r.storeId)+' '+r.by+' '+r.caption+' '+(r.kind==='story'?'ストーリー':'フィード投稿'), POSTS_UI.q)); }
   list.sort((a,b)=>{ let d; if(POSTS_UI.sort==='store') d=storeName(a.storeId).localeCompare(storeName(b.storeId),'ja'); else d=new Date(a.at)-new Date(b.at); return POSTS_UI.dir==='asc'?d:-d; });
   const tabBtn=(k,l,n)=>`<button onclick="postsTab('${k}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg ${POSTS_UI.tab===k?'bg-[var(--btn)] text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${l} ${n}</button>`;
