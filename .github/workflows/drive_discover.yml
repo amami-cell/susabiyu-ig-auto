@@ -1,0 +1,35 @@
+name: drive-discover
+# 共有ドライブ探索（読み取り専用・手動実行のみ）。
+#   サービスアカウントから見える共有ドライブとフォルダ構成・画像枚数をログに出すだけ。
+#   コミットも Instagram 投稿もしない。
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: drive-discover
+  cancel-in-progress: false
+jobs:
+  disc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: pip install google-api-python-client google-auth
+      - name: Write creds.json
+        working-directory: susabiyu-remotion
+        run: echo "$GOOGLE_CREDS_B64" | base64 -d > creds.json
+        env:
+          GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+      - name: Discover shared drives (read-only)
+        working-directory: susabiyu-remotion
+        env:
+          GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+        run: python drive_discover.py
+      - name: Cleanup
+        if: always()
+        run: rm -f susabiyu-remotion/creds.json
