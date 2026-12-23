@@ -1,0 +1,59 @@
+{
+  "_doc": "共有ドライブ【撮影データ】→各店の取得フォルダ(bot所有) への『新着のみ自動コピー』用の設定＋状態。drive-sync定時タスク(Claudeのドライブ連携経由)が読み書きする。GitHub Actions(bot権限)は共有ドライブを読めないため、この同期はClaudeセッションの連携でのみ実行可能。手順は susabiyu-remotion/DRIVE_SYNC.md を参照。",
+  "sharedDriveId": "0AIg4iI2aCDfIUk9PVA",
+  "excludeFolderNameContains": ["内観", "外観", "店内", "スタッフ", "看板", "ロゴ", "メニュー", "求人", "イベント", "レセプション", "ツアー", "本社", "外観料理"],
+  "perRunCapPerStore": 60,
+  "copiedSrcIdsCap": 600,
+  "stores": {
+    "gifuyatenjin": {
+      "label": "ぎふや福岡天神",
+      "dest": "1HUtrzFFJiCuazZOhHBW88RVVdrvyh1Ox",
+      "destTitle": "大衆酒場 ぎふや福岡天神 画像",
+      "walk": ["1ZBUQ1P7NlHtCcLvGSYYHvz62GMJu_Am2"],
+      "nameDiscover": [],
+      "includeNameContains": [],
+      "since": "2026-12-23T06:21:00Z",
+      "copiedSrcIds": []
+    },
+    "komatsubara": {
+      "label": "大衆食堂こまつ原",
+      "dest": "1HyHZs6VWjBoyFQWlJhxu1_l6P4OATOWn",
+      "destTitle": "画像データ（大衆食堂 こまつ原）",
+      "walk": ["1yTiFx9Lw0VLz6TP0lXOZZQa8apYqdoBP"],
+      "nameDiscover": [],
+      "includeNameContains": [],
+      "since": "2026-12-23T06:21:00Z",
+      "copiedSrcIds": []
+    },
+    "goldporta": {
+      "label": "GOLD(京都ポルタ/梅田/お初天神 共有)",
+      "dest": "1cN2-XeB3cah8Em96yTFwaDFh3zFLGqVZ",
+      "destTitle": "GOLD京都ポルタ 画像",
+      "walk": ["1NNJAFwLuvP6sp00UcP5E8Z1h0C7oC2cx", "1V5jWhBfMYabl2ZiSu7d8rEbuv6zv2G8N"],
+      "nameDiscover": [],
+      "includeNameContains": [],
+      "since": "2026-12-23T06:21:00Z",
+      "copiedSrcIds": []
+    },
+    "karasuma": {
+      "label": "すさび湯 京都烏丸",
+      "dest": "1EuoC6HqqJS12cKXOsS-W8K5mzcU4lLR6",
+      "destTitle": "すさび湯 京都烏丸 画像",
+      "walk": ["1ujm-2N7cy4TUJZpnl-MIYVN3DS4JPPjr"],
+      "nameDiscover": [],
+      "includeNameContains": ["烏丸"],
+      "since": "2026-12-23T06:21:00Z",
+      "copiedSrcIds": []
+    },
+    "nagagutsu": {
+      "label": "ナガグツ系(梅田堂山町)",
+      "dest": "198v4GTeAMNbQJrSikPpQtFe314eUjBJU",
+      "destTitle": "NagaGutsu 画像",
+      "walk": [],
+      "nameDiscover": ["ナガグツ"],
+      "includeNameContains": [],
+      "since": "2026-12-23T06:21:00Z",
+      "copiedSrcIds": []
+    }
+  }
+}
