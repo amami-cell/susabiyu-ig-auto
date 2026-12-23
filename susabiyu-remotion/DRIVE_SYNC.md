@@ -21,7 +21,8 @@
   - `walk`: 共有ドライブ内で再帰的に走査するフォルダID群(その店の撮影データ親フォルダ)。
   - `nameDiscover`: 設定時は、共有ドライブ内で名前にこの語を含むフォルダを毎回探して走査対象に加える(例: ナガグツは年度フォルダ下に散在するため名前探索)。
   - `includeNameContains`: 設定時は、画像の直上フォルダ名にこの語を含むものだけ採用(例: 烏丸=すさび湯の複合フォルダから烏丸分だけ)。
-  - `since`: 前回同期の基準時刻(ISO8601 UTC)。これより `createdTime` が新しい画像だけが対象。
+  - `excludeFolderNameContainsExtra`(任意): その店だけの追加除外語。グローバル `excludeFolderNameContains` と**和集合**で判定する(例: goldyokohama は stores.py の exclude_cats に合わせ コース/ドリンク/集合/飲み を追加除外)。
+  - `since`: 前回同期の基準時刻(ISO8601 UTC)。これより `createdTime` が新しい画像だけが対象。**過去日(例 2000-01-01)にすると既存分も対象＝初期流し込み**になる。新店追加や、ソースにまだ料理が無く後日アップされる店(例 goldyokohama)は過去日にしておくと、料理がアップされ次第 自動で取り込まれる。
   - `copiedSrcIds`: 直近コピー済みの元ファイルID(境界重複の二重コピー防止。`copiedSrcIdsCap` 件で打ち切り)。
 
 ## 1回の実行手順(定時タスク発火時)
@@ -30,7 +31,7 @@ GitHub操作は `gh api` REST。ドライブ操作は Google ドライブ連携(
 1. `gh api repos/amami-cell/susabiyu-ig-auto/contents/susabiyu-remotion/drive_sync_state.json` で `content`(base64)と `sha` を取得→デコードしてJSON化。
 2. 各店 `<key>` について:
    a. 走査対象フォルダ集合を作る: `walk` の各ID + (`nameDiscover` があれば) `search_files(name contains '<語>' and mimeType='application/vnd.google-apps.folder')` で見つかったフォルダID。
-   b. 除外サブフォルダID集合を作る: 各走査フォルダ配下の `mimeType='application/vnd.google-apps.folder'` を列挙し、名前が `excludeFolderNameContains` のどれかを含むものを除外集合に入れる。
+   b. 除外サブフォルダID集合を作る: 各走査フォルダ配下の `mimeType='application/vnd.google-apps.folder'` を列挙し、名前が `excludeFolderNameContains`(＋その店に `excludeFolderNameContainsExtra` があれば和集合) のどれかを含むものを除外集合に入れる。
    c. 新着画像を列挙: 各走査フォルダについて
       `search_files("'<folderId>' in ancestors and mimeType contains 'image/' and createdTime > '<since>'", excludeContentSnippets=true, pageSize=100)`(大きければ保存ファイルを `python3 -I`/`jq` で parse、nextPageTokenでページング)。
    d. フィルタ: 画像の `parentId` が除外集合にあるものを捨てる。`includeNameContains` があれば、親フォルダ名にその語を含むものだけ残す。`copiedSrcIds` に既にあるIDは捨てる。`createdTime` 昇順で先頭から `perRunPerStore` 枚に制限。
