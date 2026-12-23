@@ -78,8 +78,17 @@ def _walk(drive, fid, depth, prefix=""):
 
 
 def main():
-    drive = _drive(_creds_path())
-    print("==== サービスアカウントから見える共有ドライブ ====")
+    cp = _creds_path()
+    try:
+        import json as _json
+        with open(cp, encoding="utf-8") as f:
+            _ce = _json.load(f).get("client_email", "")
+        print("==== サービスアカウント（このメールを共有ドライブ/フォルダに“閲覧者”で追加）====")
+        print("[SA] client_email = %s" % _ce)
+    except Exception as e:
+        print("[SA] client_email 取得失敗:", str(e)[:60])
+    drive = _drive(cp)
+    print("\n==== サービスアカウントから見える共有ドライブ ====")
     drives = []
     tok = None
     while True:
