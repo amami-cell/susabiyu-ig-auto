@@ -564,6 +564,7 @@
       keys.forEach(function(t){ var inb=HTAGS.concat(REGION_POOL,REGIONAL).some(function(h){return h.t===t&&h.inb;}); var sp=document.createElement("span"); sp.className="t"+(inb?" inb":""); sp.textContent="#"+t; w.appendChild(sp); });
       c.querySelector(".tcnt").textContent=keys.length+"個";
     }
+    try{ var _rs=(SCHED||[]).filter(function(s){ return (s.status||"scheduled")==="scheduled" && (s.name||"")===(p.t||"") && (((s.kind||"feed")==="reel")===(kind==="reel")); }); if(_rs.length){ var _dts=_rs.map(function(s){return String(s.when||"").slice(5,10).replace("-","/");}).filter(Boolean); var _b=document.createElement("span"); _b.textContent="✓ 予約済み"+(_dts.length?("（"+_dts[0]+(_dts.length>1?(" 他"+(_dts.length-1)+"件"):"")+"）"):""); _b.style.cssText="margin-left:auto;font-size:11px;font-weight:800;color:#7fd1a0;background:#12261a;border:1px solid #2a5a3a;border-radius:999px;padding:3px 9px;white-space:nowrap"; var _hd=c.querySelector(".chead"); if(_hd) _hd.appendChild(_b); } }catch(e){}
     c._refresh=refreshSel; refreshers.push(refreshSel); refreshSel();
     if(kind==="reel"){ setupTrim(c,p); }
     c.querySelector(".tagedit").onclick=function(){ openTagEditor(c); };
