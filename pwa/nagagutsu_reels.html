@@ -981,40 +981,72 @@
   tF.onclick=function(){ _seltab(tF); render("feed"); };
   tR.onclick=function(){ _seltab(tR); render("reel"); };
   tS.onclick=function(){ _seltab(tS); renderSched(); };
+  function dmClass(it){
+    var t=String((it&&it.text)||"");
+    var has=function(arr){ for(var i=0;i<arr.length;i++){ if(t.indexOf(arr[i])>=0) return true; } return false; };
+    var claimKw=["相違","間違","届かな","出てこな","提供されな","されませんでした","入ってなかった","違いました","返金","クレーム","苦情","最悪","ひどい","冷め","遅かっ","残念","不快","虫"];
+    var resvKw=["予約","何名","名で","席","空き","空いて","キャンセル","変更","注文","可能ですか","営業時間","ランチ","ディナー","メニュー","伺い","行きたい","飲み放題","コース","駐車","取れますか","やってますか","何時","定休","子ども","個室","持ち帰り","テイクアウト"];
+    var thanksKw=["ありがとう","ご馳走さま","ごちそうさま","美味し","おいし","楽しかった","また伺","また行","また来","最高","ご馳走"];
+    var salesKw=["ご提案","PR","コラボ","インフルエンサー","案件","拡散","集客","成果報酬","制作費","月額","サブスク","掲載","レビュワー","口コミ","点数","食べログ","Google","フォロワー","万人","リール動画","撮影させ","貴社","御社","貴店","突然のご連絡","突然のメッセージ","と申します","ご案内","資料","出店","バイヤー","仕入れ","人材","ご紹介","転職","モデル","俳優","メディア","運営","運用して","お力添え","ご協力","無料でご利用","完全無料","キャンペーン","ご登録","弊社","株式会社"];
+    if(has(claimKw)) return {k:"claim",t:"\u{1F534} \u8981\u5BFE\u5FDC",c:"#e6a4a4",bg:"#3a2a2a"};
+    if(has(resvKw))  return {k:"reserve",t:"\u{1F535} \u4E88\u7D04\u30FB\u554F\u5408\u305B",c:"#9ccbff",bg:"#16263a"};
+    var score=0,i; for(i=0;i<salesKw.length;i++){ if(t.indexOf(salesKw[i])>=0) score++; }
+    if(/https?:\/\//i.test(t)) score+=2;
+    if(/[0-9０-９]{2,}\s*(万円|円)/.test(t)) score+=1;
+    if(t.length>=180) score+=1;
+    if(score>=2) return {k:"sales",t:"\u{1F7E0} \u55B6\u696D\u30FB\u5BA3\u4F1D",c:"#d8b48a",bg:"#2e2a22"};
+    if(has(thanksKw)) return {k:"thanks",t:"\u{1F7E2} \u304A\u793C\u30FB\u597D\u610F",c:"#9fe0b8",bg:"#16301f"};
+    return {k:"other",t:"\u26AA \u305D\u306E\u4ED6",c:"#aab2c0",bg:"#1b2029"};
+  }
+  var DMFILTER="customer";
   function renderDM(){
     wrap.innerHTML=""; refreshers=[];
     var hint=document.createElement("div"); hint.className="hint";
-    hint.innerHTML="お客様から届いたInstagramのDMです（新しい順）。返信は各件の「Instagramで開く」から。<br>※通知は10〜22時。深夜に届いた分は翌朝まとめて通知します。";
+    hint.innerHTML="お客様から届いたDMを自動で仕分けしています。<b>要対応(赤)・予約/問合せ(青)</b>を上に、営業・宣伝DMは「営業」へ。返信は各件の「Instagramで開く」から。<br>※通知は10〜22時。深夜分は翌朝まとめて。自動仕分けのため誤りが混じることがあります（「すべて」で全件確認できます）。";
     wrap.appendChild(hint);
+    var bar=document.createElement("div"); bar.style.cssText="display:flex;gap:8px;margin:8px 2px 12px"; wrap.appendChild(bar);
     var lab=document.createElement("div"); lab.className="seclabel"; lab.innerHTML='\u{1F4E8} DM <span class="cnt">読み込み中…</span>'; wrap.appendChild(lab);
+    var listWrap=document.createElement("div"); wrap.appendChild(listWrap);
     gJsonp({api:"dm"}).then(function(res){
       var items=(res&&res.items)||[];
       if(items.length){ try{localStorage.setItem(DMSEEN,String(items[0].id||items[0].time||""));}catch(e){} }
       setDMBadge(0);   // 開いた＝既読
-      lab.innerHTML='\u{1F4E8} DM <span class="cnt">'+items.length+'件</span>';
-      if(!items.length){ var e=document.createElement("div"); e.className="hint"; e.textContent="まだ新着DMはありません。"; wrap.appendChild(e); return; }
+      if(!items.length){ lab.innerHTML='\u{1F4E8} DM <span class="cnt">0件</span>'; var e=document.createElement("div"); e.className="hint"; e.textContent="まだ新着DMはありません。"; listWrap.appendChild(e); return; }
+      items.forEach(function(it){ it.__c=dmClass(it); });
+      var nCust=items.filter(function(it){return it.__c.k!=="sales";}).length;
+      var nSales=items.length-nCust;
+      function chip(key,txt,n){ var b=document.createElement("button"); var on=(DMFILTER===key); b.textContent=txt+"("+n+")"; b.style.cssText="flex:1;padding:9px;border-radius:10px;border:1px solid "+(on?"#2f5a8f":"#262c36")+";background:"+(on?"#12263a":"#141922")+";color:"+(on?"#cfe4ff":"#9aa3b2")+";font-weight:800;font-size:13px"; b.onclick=function(){ DMFILTER=key; renderDM(); }; return b; }
+      bar.appendChild(chip("customer","お客様",nCust));
+      bar.appendChild(chip("sales","営業",nSales));
+      bar.appendChild(chip("all","すべて",items.length));
+      var shown=items.filter(function(it){ if(DMFILTER==="customer") return it.__c.k!=="sales"; if(DMFILTER==="sales") return it.__c.k==="sales"; return true; });
+      var pr={claim:0,reserve:1,thanks:2,other:3,sales:4};
+      shown=shown.map(function(it,i){return {it:it,i:i};}).sort(function(a,b){ var d=pr[a.it.__c.k]-pr[b.it.__c.k]; return d||(a.i-b.i); }).map(function(x){return x.it;});
+      lab.innerHTML='\u{1F4E8} DM <span class="cnt">'+(DMFILTER==="customer"?("お客様 "+nCust+"件"):(DMFILTER==="sales"?("営業 "+nSales+"件"):(items.length+"件")))+'</span>';
+      listWrap.innerHTML="";
+      if(!shown.length){ var e2=document.createElement("div"); e2.className="hint"; e2.textContent=(DMFILTER==="sales"?"営業・宣伝と判定したDMはありません。":"該当するDMはありません。"); listWrap.appendChild(e2); return; }
       function fmt(t){ var d=t?new Date(t):null; if(!d||isNaN(d))return esc(String(t||"")); var mo=("0"+(d.getMonth()+1)).slice(-2),da=("0"+d.getDate()).slice(-2),hh=("0"+d.getHours()).slice(-2),mm=("0"+d.getMinutes()).slice(-2); return mo+"/"+da+" "+hh+":"+mm; }
-      items.forEach(function(it){
-        var c=document.createElement("div"); c.className="card";
+      shown.forEach(function(it){
+        var cl=it.__c; var c=document.createElement("div"); c.className="card";
+        if(cl.k==="sales") c.style.opacity=".72";
         var u=String(it.sender||""); var isName=u && !/^[0-9]+$/.test(u);
         var link=isName?("https://ig.me/m/"+encodeURIComponent(u)):"https://www.instagram.com/direct/inbox/";
         var who=isName?("@"+u):"お客様";
         c.innerHTML=
-          '<div class="chead"><span class="kind">\u{1F4E8} DM</span><span class="cno">'+fmt(it.time)+'</span></div>'+
+          '<div class="chead"><span class="kind" style="background:'+cl.bg+';color:'+cl.c+'">'+cl.t+'</span><span class="cno">'+fmt(it.time)+'</span></div>'+
           '<div style="font-weight:800;margin:6px 2px 2px;color:#cfe4ff">'+esc(who)+'</div>'+
           '<div style="white-space:pre-wrap;background:#12161d;border:1px solid #262c36;border-radius:12px;padding:10px;color:#eaeef2;font-size:14px">'+(it.text?esc(it.text):'<span style="color:#8b93a2">（本文なし・画像/スタンプ等）</span>')+'</div>'+
           '<div class="acts"><a class="now" href="'+link+'" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;display:block">Instagramで開く</a></div>';
-        wrap.appendChild(c);
+        listWrap.appendChild(c);
       });
     }).catch(function(){ lab.innerHTML='\u{1F4E8} DM <span class="cnt">取得エラー（実データ連携時のみ）</span>'; });
   }
-
   tM.onclick=function(){ _seltab(tM); renderMentions(); };
   tDM.onclick=function(){ _seltab(tDM); renderDM(); };
   // 📨DMタブの未読バッジ（最後に開いた以降に届いた件数）。開くと消える。
   var DMSEEN="dmseen_nagagutsu";
   function setDMBadge(n){ var b=document.getElementById("dmbadge"); if(!b)return; if(n>0){ b.textContent=(n>9?"9+":String(n)); b.style.display="inline-block"; } else { b.style.display="none"; } }
-  function refreshDMBadge(){ gJsonp({api:"dm"}).then(function(res){ var items=(res&&res.items)||[]; if(!items.length){ setDMBadge(0); return; } var seen=""; try{ seen=localStorage.getItem(DMSEEN)||""; }catch(e){} var n=0; for(var i=0;i<items.length;i++){ var id=String(items[i].id||items[i].time||""); if(id&&id===seen) break; n++; } setDMBadge(n); }).catch(function(){}); }
+  function refreshDMBadge(){ gJsonp({api:"dm"}).then(function(res){ var items=(res&&res.items)||[]; if(!items.length){ setDMBadge(0); return; } var seen=""; try{ seen=localStorage.getItem(DMSEEN)||""; }catch(e){} var n=0; for(var i=0;i<items.length;i++){ var id=String(items[i].id||items[i].time||""); if(id&&id===seen) break; try{ if(typeof dmClass==="function" && dmClass(items[i]).k==="sales") continue; }catch(e){} n++; } setDMBadge(n); }).catch(function(){}); }
   try{ refreshDMBadge(); setInterval(refreshDMBadge, 60000); }catch(e){}
   // 予約シートの閉じる（ボタン／背景タップ）
   document.getElementById("resvclose").onclick=closeResv;
