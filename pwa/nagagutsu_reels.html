@@ -463,7 +463,7 @@
     if(LIVE){
       slot.innerHTML='<div class="banner okb">送信中…</div>';
       gJsonp(params).then(function(res){
-        if(res&&(res.ok||res.result==="ok")){ slot.innerHTML='<div class="banner okb">✓ '+label+'<br><small style="font-weight:600;color:#6fb595">予定時刻に自動投稿されます</small></div>'; toast(label); loadSched(null,true); }
+        if(res&&(res.ok||res.result==="ok")){ slot.innerHTML='<div class="banner okb">✓ '+label+'<br><small style="font-weight:600;color:#6fb595">予定時刻に自動投稿されます</small></div>'; toast(label); loadSched(null,true); try{ if(card){ var _rb=card.querySelector(".resvbox"); if(_rb){ _rb.classList.remove("open"); _rb.style.display="none"; } Array.prototype.forEach.call(card.querySelectorAll(".now,.resv,.go"),function(b){ b.disabled=true; b.style.opacity=".45"; b.style.pointerEvents="none"; }); var _r=card.querySelector(".resv"); if(_r) _r.textContent="✓ 予約済み"; var _n=card.querySelector(".now"); if(_n) _n.style.display="none"; } }catch(e){} }
         else { slot.innerHTML='<div class="banner ngb">送信できませんでした</div>'; toast("失敗しました。再度お試しください"); }
       }).catch(function(){ slot.innerHTML='<div class="banner ngb">通信エラー</div>'; toast("通信エラー"); });
     } else {
@@ -480,7 +480,7 @@
     if(cb) schedCb=cb;
     if(!LIVE){ SCHED=[]; if(schedCb)schedCb(); return; }
     if(!force && (Date.now()-schedFetchedAt) < 20000){ if(schedCb)schedCb(); return; }
-    gJsonp({api:"schedlist"}).then(function(res){ SCHED=(res&&res.items)||[]; schedFetchedAt=Date.now(); if(schedCb)schedCb(); })
+    gJsonp({api:"schedlist"}).then(function(res){ SCHED=((res&&res.items)||[]).filter(function(s){return (s.kind||'feed')!=='story';}); schedFetchedAt=Date.now(); if(schedCb)schedCb(); })
       .catch(function(){ if(schedCb)schedCb(); });
   }
 
