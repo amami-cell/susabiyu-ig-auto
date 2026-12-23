@@ -180,7 +180,8 @@ def main():
     for r in scored:
         key = r["food"]
         g = groups.setdefault(key, {"members": [], "names": [], "pool": r["pool"],
-                                    "used21": r["used21"], "fresh": r["fresh"]})
+                                    "used21": r["used21"], "fresh": r["fresh"],
+                                    "folder": key})   # key=Drive料理フォルダID（アプリの「📁写真を足す」リンク用）
         g["members"].append(r["acc"] or "sanjo")
         g["names"].append(r["name"])
     pools = []
@@ -200,7 +201,7 @@ def main():
             status = "ok"
         pools.append({"members": g["members"], "names": g["names"], "pool": pool,
                       "used21": used21, "fresh": fresh, "weekly": weekly,
-                      "weeks": weeks, "status": status})
+                      "weeks": weeks, "status": status, "folder": g.get("food") or g.get("folder") or ""})
     # 緊急度順：short → watch → prep(写真少) → ok。同status内は未使用残りの少ない順。
     order = {"short": 0, "watch": 1, "prep": 2, "ok": 3}
     pools.sort(key=lambda p: (order.get(p["status"], 9), p["fresh"]))

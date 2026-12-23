@@ -539,11 +539,15 @@ function photoStockPanel(){
   const row=(p)=>{
     const wk=(p.weeks!=null)?('・残り約'+p.weeks+'週分'):'';
     const wkly=(p.weekly>0)?('（週約'+p.weekly+'枚使用）'):'';
-    return `<div class="flex items-baseline gap-2 text-[12px] py-0.5">
+    const folderLink = p.folder
+      ? `<a href="https://drive.google.com/drive/folders/${p.folder}" target="_blank" rel="noreferrer" class="text-[11px] font-bold text-sky-600 hover:text-sky-700 whitespace-nowrap border border-sky-200 bg-white rounded-full px-2 py-0.5" title="この店の写真フォルダ(Drive)を開く。ここに写真を入れると翌日の同期で在庫に反映されます">📁 写真を足す ↗</a>`
+      : '';
+    return `<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] py-0.5">
        ${badge(p.status)}
        <span class="font-semibold text-slate-700">${nm(p)}</span>
        <span class="text-slate-500 tnum">在庫${p.pool}枚 / 未使用残り<b class="${p.status==='short'?'text-red-700':p.status==='watch'?'text-amber-700':'text-slate-700'}">${p.fresh}枚</b>${wk}</span>
        <span class="text-[10px] text-slate-400">${wkly}</span>
+       ${folderLink}
      </div>`;
   };
   let body='';
@@ -568,7 +572,7 @@ function photoStockPanel(){
      </div>
      ${body?('<div class="mt-2">'+body+'</div>'):'<div class="text-[12px] text-slate-500 mt-2">全プールに十分な未使用写真があります。</div>'}
      <div class="mt-1">${foot}</div>
-     <div class="text-[10px] text-slate-400 mt-1">未使用残り＝直近21日に使っていない写真の枚数。少ないほど“先週の写真がまた今週”になりやすく、ここに写真を足すのが根本解決です。複数店が同じ写真フォルダを共有している場合は1行にまとめています。${d?('　更新 '+d):''}</div>
+     <div class="text-[10px] text-slate-400 mt-1">未使用残り＝直近21日に使っていない写真の枚数。少ないほど“先週の写真がまた今週”になりやすく、ここに写真を足すのが根本解決です。各行の「📁写真を足す」から店の写真フォルダ(Drive)を開けます（入れた写真は翌日の同期で在庫に反映）。複数店が同じ写真フォルダを共有している場合は1行にまとめています。${d?('　更新 '+d):''}</div>
    </div>`;
 }
 
