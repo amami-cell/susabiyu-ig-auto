@@ -183,12 +183,14 @@ def _item_fields(i, it, ov):
 
 def _render_one(i, it, src, key, ov):
     """1品を overrides 反映で焼いて feed.json 用の item dict を返す。"""
+    import time
     headline, name, store, price, reco = _item_fields(i, it, ov)
     jpg = os.path.join(OUT_DIR, key + ".jpg")
     render_feed(src, jpg, headline, name, reco=reco, store_label=store, price_label=price)
     _webp(jpg)
     return {"img": key + ".jpg", "name": name, "title": headline,
-            "cap": it.get("cap", ""), "tags": it.get("tags", ""), "reco": reco}
+            "cap": it.get("cap", ""), "tags": it.get("tags", ""), "reco": reco,
+            "v": int(time.time())}
 
 
 def regen(only_keys):
