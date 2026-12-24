@@ -25,6 +25,12 @@ on:
   push:
     branches: [ main ]
     paths: [ 'pwa/**', '.github/workflows/deploy_pwa.yml' ]
+  # 在庫/総合データの自動反映：photo-inventory・initiate-monitor は結果JSONを bot(GITHUB_TOKEN)で
+  # main にコミットするが、bot の push は他ワークフローを起動しない仕様のため deploy が自動で走らず、
+  # アプリの数字が古いまま残っていた。両ワークフローの「完了」をトリガにして公開を自動反映する。
+  workflow_run:
+    workflows: [ "photo-inventory", "initiate-monitor" ]
+    types: [ completed ]
 # 同時実行を直列化（site ブランチの Pages ビルドが次の実行で巻き込まれないように）
 concurrency:
   group: deploy-pwa
@@ -32,8 +38,12 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # workflow_run 由来のときは上流が成功したときだけデプロイ（失敗/キャンセルでは公開しない）。
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # workflow_run 発火時は上流のデータ更新コミット後の最新 main を取得する（既定SHAだとコミット前の状態になり反映されないため）
       - name: Inject GAS URL into config.js
         env:
           GAS_EXEC_URL: ${{ secrets.GAS_EXEC_URL }}
