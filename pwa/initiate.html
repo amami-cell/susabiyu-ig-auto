@@ -1947,7 +1947,8 @@ function dzSnapshot(){ return JSON.stringify({bg:DZ.bg,els:DZ.els}); }
 function dzPush(){ DZ.hist=DZ.hist.slice(0,DZ.hi+1); DZ.hist.push(dzSnapshot()); DZ.hi=DZ.hist.length-1; }
 function openDesignEditor(opts){
   opts=opts||{}; const s=STORE_MASTER.find(x=>x.id===opts.storeId);
-  DZ={ W:1080,H:1350,S:0.33, bg:'#1f2937', fg:'#f8f4e8', ac:'#b5372e', els:[], sel:-1, hist:[], hi:-1, onDone:opts.onDone };
+  var _vw=Math.min((window.innerWidth||1024),520); var _S=Math.max(0.26,Math.min(0.42,(_vw-28)/1080));
+  DZ={ W:1080,H:1350,S:_S, bg:'#1f2937', fg:'#f8f4e8', ac:'#b5372e', els:[], sel:-1, hist:[], hi:-1, onDone:opts.onDone };
   // 初期レイアウト（伝えたいことから）
   const title=opts.tell||'本日のおすすめ';
   DZ.els=[ {type:'rect',x:60,y:900,w:960,h:300,rot:0,bg:'rgba(0,0,0,.35)'},
@@ -1955,27 +1956,25 @@ function openDesignEditor(opts){
     {type:'text',x:90,y:1080,w:900,h:60,rot:0,text:(s?s.name:'')+'　ご予約はプロフィールから',color:DZ.fg,size:40,weight:600} ];
   dzPush();
   const root=document.getElementById('modalRoot');
-  root.innerHTML=`<div class="fixed inset-0 z-[55] bg-slate-900/90 flex flex-col" id="dzBg">
-    <div class="flex items-center gap-2 px-3 py-2 bg-slate-800 text-white text-[12px]">
-      <input id="dzTitle" value="${title.replace(/"/g,'&quot;')}" class="bg-slate-700 rounded px-2 py-1 text-[12px] w-[200px]">
-      <span class="text-slate-400">店名・Instagram投稿（縦4:5）（1080×1350）</span>
-      <div class="flex-1"></div>
+  root.innerHTML=`<div class="fixed inset-0 z-[55] bg-slate-900 flex flex-col" id="dzBg">
+    <div class="flex flex-wrap items-center gap-1 px-2 py-2 bg-slate-800 text-white text-[12px]">
+      <input id="dzTitle" value="${title.replace(/"/g,'&quot;')}" class="bg-slate-700 rounded px-2 py-1 text-[12px] flex-1 min-w-[120px] sm:max-w-[220px]">
       <button onclick="dzUndo()" class="px-2 py-1 bg-slate-700 rounded">戻す</button>
       <button onclick="dzRedo()" class="px-2 py-1 bg-slate-700 rounded">やり直し</button>
-      <button onclick="dzExport('jpg')" class="px-2 py-1 bg-slate-700 rounded">画像にする(JPG)</button>
+      <button onclick="dzExport('jpg')" class="px-2 py-1 bg-slate-700 rounded">JPG</button>
       <button onclick="dzExport('png')" class="px-2 py-1 bg-slate-700 rounded">PNG</button>
-      <button onclick="dzToInsta()" class="px-2 py-1 bg-emerald-600 rounded font-bold">📸Instagramへ</button>
+      <button onclick="dzToInsta()" class="px-3 py-1 bg-emerald-600 rounded font-bold">📸作る</button>
       <button onclick="closeCompose()" class="px-2 py-1 bg-slate-700 rounded">閉じる</button>
     </div>
-    <div class="flex-1 flex min-h-0">
-      <div class="w-[220px] bg-slate-800 text-white overflow-auto p-2 text-[12px] space-y-2">
-        <div><div class="font-bold text-slate-300 mb-1">③型</div><div class="grid grid-cols-2 gap-1">${DZ_TYPES.map((t,i)=>`<button onclick="dzType(${i})" class="px-1.5 py-1 bg-slate-700 rounded text-[11px] hover:bg-slate-600">${t}</button>`).join('')}</div></div>
-        <div><div class="font-bold text-slate-300 mb-1">配色</div><div class="grid grid-cols-2 gap-1">${DZ_PAL.map((p,i)=>`<button onclick="dzPal(${i})" class="flex items-center gap-1 px-1.5 py-1 bg-slate-700 rounded text-[11px] hover:bg-slate-600"><span class="w-3 h-3 rounded-full" style="background:${p[1]}"></span>${p[0]}</button>`).join('')}</div><button onclick="dzRandom()" class="mt-1 w-full px-1.5 py-1 bg-indigo-600 rounded text-[11px]">🎲おまかせ</button></div>
-        <div><div class="font-bold text-slate-300 mb-1">④文言（AI3通り）</div><div class="space-y-1">${['落ち着き','元気','手書きPOP'].map((t,i)=>`<button onclick="dzTone(${i})" class="w-full px-1.5 py-1 bg-slate-700 rounded text-[11px] text-left hover:bg-slate-600">${t}</button>`).join('')}</div></div>
-        <div><div class="font-bold text-slate-300 mb-1">⑤追加</div><div class="grid grid-cols-2 gap-1"><button onclick="dzAdd('text')" class="px-1.5 py-1 bg-slate-700 rounded text-[11px]">＋文字</button><button onclick="dzAddPhoto()" class="px-1.5 py-1 bg-slate-700 rounded text-[11px]">＋写真</button><button onclick="dzAdd('rect')" class="px-1.5 py-1 bg-slate-700 rounded text-[11px]">＋四角</button><button onclick="dzAdd('circle')" class="px-1.5 py-1 bg-slate-700 rounded text-[11px]">＋丸</button><button onclick="dzAdd('line')" class="px-1.5 py-1 bg-slate-700 rounded text-[11px]">＋線</button></div></div>
+    <div class="flex-1 min-h-0 flex flex-col sm:flex-row">
+      <div class="order-2 sm:order-1 w-full sm:w-[220px] shrink-0 bg-slate-800 text-white overflow-auto p-2 text-[12px] space-y-2 max-h-[38vh] sm:max-h-none">
+        <div><div class="font-bold text-slate-300 mb-1">③型</div><div class="grid grid-cols-3 sm:grid-cols-2 gap-1">${DZ_TYPES.map((t,i)=>`<button onclick="dzType(${i})" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px] hover:bg-slate-600">${t}</button>`).join('')}</div></div>
+        <div><div class="font-bold text-slate-300 mb-1">配色</div><div class="grid grid-cols-2 gap-1">${DZ_PAL.map((p,i)=>`<button onclick="dzPal(${i})" class="flex items-center gap-1 px-1.5 py-1.5 bg-slate-700 rounded text-[11px] hover:bg-slate-600"><span class="w-3 h-3 rounded-full shrink-0" style="background:${p[1]}"></span>${p[0]}</button>`).join('')}</div><button onclick="dzRandom()" class="mt-1 w-full px-1.5 py-1.5 bg-indigo-600 rounded text-[11px]">🎲おまかせ</button></div>
+        <div><div class="font-bold text-slate-300 mb-1">④文言（AI3通り）</div><div class="grid grid-cols-3 sm:grid-cols-1 gap-1">${['落ち着き','元気','手書きPOP'].map((t,i)=>`<button onclick="dzTone(${i})" class="w-full px-1.5 py-1.5 bg-slate-700 rounded text-[11px] text-center sm:text-left hover:bg-slate-600">${t}</button>`).join('')}</div></div>
+        <div><div class="font-bold text-slate-300 mb-1">⑤追加</div><div class="grid grid-cols-3 sm:grid-cols-2 gap-1"><button onclick="dzAdd('text')" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋文字</button><button onclick="dzAddPhoto()" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋写真</button><button onclick="dzAdd('rect')" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋四角</button><button onclick="dzAdd('circle')" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋丸</button><button onclick="dzAdd('line')" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋線</button></div></div>
       </div>
-      <div class="flex-1 grid place-items-center overflow-auto p-4" id="dzStage"></div>
-      <div class="w-[160px] bg-slate-800 text-white overflow-auto p-2 text-[12px]"><div class="font-bold text-slate-300 mb-1">レイヤー</div><div id="dzLayers" class="space-y-1"></div><div class="mt-2 text-[10px] text-slate-400">選択中：Deleteで削除／Ctrl+Dで複製／矢印で微調整</div></div>
+      <div class="order-1 sm:order-2 flex-1 min-h-[42vh] grid place-items-center overflow-auto p-3" id="dzStage"></div>
+      <div class="order-3 w-full sm:w-[160px] shrink-0 bg-slate-800 text-white overflow-auto p-2 text-[12px] max-h-[22vh] sm:max-h-none"><div class="font-bold text-slate-300 mb-1">レイヤー</div><div id="dzLayers" class="space-y-1"></div><div class="mt-2 text-[10px] text-slate-400 hidden sm:block">選択中：Deleteで削除／Ctrl+Dで複製／矢印で微調整</div></div>
     </div></div>`;
   document.getElementById('dzTitle').oninput=e=>{ const t=DZ.els.find(x=>x.type==='text'); if(t){ t.text=e.target.value; dzRender(); } };
   dzRender();
@@ -1984,13 +1983,13 @@ function openDesignEditor(opts){
 function dzRender(){
   const stage=document.getElementById('dzStage'); if(!stage) return; const S=DZ.S;
   let html=`<div id="dzCanvas" style="position:relative;width:${DZ.W*S}px;height:${DZ.H*S}px;background:${DZ.bg};box-shadow:0 10px 40px rgba(0,0,0,.5);overflow:hidden">`;
-  DZ.els.forEach((el,i)=>{ const sel=i===DZ.sel; const base=`position:absolute;left:${el.x*S}px;top:${el.y*S}px;width:${el.w*S}px;height:${el.h*S}px;transform:rotate(${el.rot||0}deg);transform-origin:center;cursor:move;${sel?'outline:2px solid #6366f1;':''}`;
+  DZ.els.forEach((el,i)=>{ const sel=i===DZ.sel; const base=`position:absolute;left:${el.x*S}px;top:${el.y*S}px;width:${el.w*S}px;height:${el.h*S}px;transform:rotate(${el.rot||0}deg);transform-origin:center;cursor:move;touch-action:none;${sel?'outline:2px solid #6366f1;':''}`;
     if(el.type==='text') html+=`<div data-i="${i}" style="${base}display:flex;align-items:center;color:${el.color};font-weight:${el.weight||700};font-size:${el.size*S}px;line-height:1.1;overflow:hidden;white-space:pre-wrap">${(el.text||'').replace(/</g,'&lt;')}</div>`;
     else if(el.type==='rect') html+=`<div data-i="${i}" style="${base}background:${el.bg||'#000'}"></div>`;
     else if(el.type==='circle') html+=`<div data-i="${i}" style="${base}background:${el.bg||'#000'};border-radius:9999px"></div>`;
     else if(el.type==='line') html+=`<div data-i="${i}" style="${base}background:${el.bg||'#fff'};height:${Math.max(2,4*S)}px"></div>`;
     else if(el.type==='image') html+=`<div data-i="${i}" style="${base}background-image:url('${el.src}');background-size:cover;background-position:center"></div>`;
-    if(sel) html+=`<div data-rs="${i}" style="position:absolute;left:${(el.x+el.w)*S-6}px;top:${(el.y+el.h)*S-6}px;width:12px;height:12px;background:#6366f1;border-radius:3px;cursor:nwse-resize;z-index:99"></div><div data-rot="${i}" style="position:absolute;left:${(el.x+el.w/2)*S-6}px;top:${el.y*S-20}px;width:12px;height:12px;background:#10b981;border-radius:9999px;cursor:grab;z-index:99"></div>`;
+    if(sel) html+=`<div data-rs="${i}" style="position:absolute;left:${(el.x+el.w)*S-10}px;top:${(el.y+el.h)*S-10}px;width:20px;height:20px;background:#6366f1;border:2px solid #fff;border-radius:4px;cursor:nwse-resize;touch-action:none;z-index:99"></div><div data-rot="${i}" style="position:absolute;left:${(el.x+el.w/2)*S-10}px;top:${el.y*S-28}px;width:20px;height:20px;background:#10b981;border:2px solid #fff;border-radius:9999px;cursor:grab;touch-action:none;z-index:99"></div>`;
   });
   html+=`</div>`; stage.innerHTML=html;
   // layers
@@ -1998,13 +1997,24 @@ function dzRender(){
   dzBindDrag();
 }
 function dzBindDrag(){
+  // ポインタ操作に統一（マウス＋タッチ両対応）。move/resize/rotate を1つの start で扱う。
   const canvas=document.getElementById('dzCanvas'); if(!canvas) return; const S=DZ.S;
-  canvas.querySelectorAll('[data-i]').forEach(node=>{ node.onmousedown=e=>{ e.preventDefault(); const i=+node.dataset.i; DZ.sel=i; const el=DZ.els[i]; const sx=e.clientX,sy=e.clientY,ox=el.x,oy=el.y;
-    const mv=ev=>{ el.x=ox+(ev.clientX-sx)/S; el.y=oy+(ev.clientY-sy)/S; dzRender(); }; const up=()=>{ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); dzPush(); }; document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); }; });
-  const rs=canvas.querySelector('[data-rs]'); if(rs) rs.onmousedown=e=>{ e.preventDefault();e.stopPropagation(); const i=+rs.dataset.rs; const el=DZ.els[i]; const sx=e.clientX,sy=e.clientY,ow=el.w,oh=el.h;
-    const mv=ev=>{ el.w=Math.max(20,ow+(ev.clientX-sx)/S); el.h=Math.max(20,oh+(ev.clientY-sy)/S); if(el.type==='text') el.size=Math.max(16,el.h*0.7); dzRender(); }; const up=()=>{ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); dzPush(); }; document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); };
-  const rot=canvas.querySelector('[data-rot]'); if(rot) rot.onmousedown=e=>{ e.preventDefault();e.stopPropagation(); const i=+rot.dataset.rot; const el=DZ.els[i]; const cx=(el.x+el.w/2)*S, cy=(el.y+el.h/2)*S; const rect=canvas.getBoundingClientRect();
-    const mv=ev=>{ const dx=(ev.clientX-rect.left)-cx, dy=(ev.clientY-rect.top)-cy; el.rot=Math.round(Math.atan2(dy,dx)*180/Math.PI+90); dzRender(); }; const up=()=>{ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); dzPush(); }; document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); };
+  function begin(i, mode, e){
+    e.preventDefault(); e.stopPropagation(); DZ.sel=i; const el=DZ.els[i];
+    const sx=e.clientX, sy=e.clientY, ox=el.x, oy=el.y, ow=el.w, oh=el.h;
+    let cx, cy, rect;
+    if(mode==='rot'){ rect=canvas.getBoundingClientRect(); cx=(el.x+el.w/2)*S; cy=(el.y+el.h/2)*S; }
+    const mv=ev=>{ if(ev.cancelable) ev.preventDefault();
+      if(mode==='move'){ el.x=ox+(ev.clientX-sx)/S; el.y=oy+(ev.clientY-sy)/S; }
+      else if(mode==='rs'){ el.w=Math.max(20,ow+(ev.clientX-sx)/S); el.h=Math.max(20,oh+(ev.clientY-sy)/S); if(el.type==='text') el.size=Math.max(16,el.h*0.7); }
+      else if(mode==='rot'){ const dx=(ev.clientX-rect.left)-cx, dy=(ev.clientY-rect.top)-cy; el.rot=Math.round(Math.atan2(dy,dx)*180/Math.PI+90); }
+      dzRender(); };
+    const up=()=>{ document.removeEventListener('pointermove',mv); document.removeEventListener('pointerup',up); document.removeEventListener('pointercancel',up); dzPush(); };
+    document.addEventListener('pointermove',mv,{passive:false}); document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up);
+  }
+  canvas.querySelectorAll('[data-i]').forEach(node=>{ node.onpointerdown=e=>begin(+node.dataset.i,'move',e); });
+  const rs=canvas.querySelector('[data-rs]'); if(rs) rs.onpointerdown=e=>begin(+rs.dataset.rs,'rs',e);
+  const rot=canvas.querySelector('[data-rot]'); if(rot) rot.onpointerdown=e=>begin(+rot.dataset.rot,'rot',e);
 }
 function dzKey(e){ if(!DZ||DZ.sel<0) return; const el=DZ.els[DZ.sel]; if(e.target && (e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')) return;
   if(e.key==='Delete'||e.key==='Backspace'){ DZ.els.splice(DZ.sel,1); DZ.sel=-1; dzRender(); dzPush(); e.preventDefault(); }
