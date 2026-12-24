@@ -158,8 +158,80 @@ def _build_photos_json():
     print("[SUSABIYU] photos.json: " + " / ".join("%s=%d" % (k, len(v)) for k, v in out.items()))
 
 
+def _load_overrides():
+    """文字差し替え（アプリ/シートで直した見出し等）を OUT_DIR/overrides.json から読む。
+    形: { "feed_01": {"headline":"…","name":"…","store":"…","price":"…","reco":true}, … }
+    無ければ {}。full build でも regen でも必ず参照＝打ち替えが毎回保たれる（恒久）。"""
+    p = os.path.join(OUT_DIR, "overrides.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _item_fields(i, it, ov):
+    """この品の最終文字（上書き優先）。headline は未指定なら固定3種(headline_for)。"""
+    headline = (ov.get("headline") or "").strip() or headline_for(i)
+    name = (ov.get("name") or "").strip() or it["name"]
+    store = (ov.get("store") or "").strip() or STORE_LABEL
+    price = ov.get("price") if ("price" in ov) else PRICE_LABEL   # 空文字=価格札なし を許容
+    reco = bool(ov.get("reco")) if ("reco" in ov) else bool(it.get("reco"))
+    return headline, name, store, price, reco
+
+
+def _render_one(i, it, src, key, ov):
+    """1品を overrides 反映で焼いて feed.json 用の item dict を返す。"""
+    headline, name, store, price, reco = _item_fields(i, it, ov)
+    jpg = os.path.join(OUT_DIR, key + ".jpg")
+    render_feed(src, jpg, headline, name, reco=reco, store_label=store, price_label=price)
+    _webp(jpg)
+    return {"img": key + ".jpg", "name": name, "title": headline,
+            "cap": it.get("cap", ""), "tags": it.get("tags", ""), "reco": reco}
+
+
+def regen(only_keys):
+    """指定キー(例 ['feed_01'])だけ overrides 反映で作り直し、既存 feed.json にマージ上書き。
+    enkai/seki/photos.json は触らない＝速い・安全（アプリからの『作り直す』用）。"""
+    os.makedirs(OUT_DIR, exist_ok=True)
+    overrides = _load_overrides()
+    photos = _index_photos()
+    ks = keys()
+    key2i = {k: i for i, k in enumerate(ks)}
+    # 既存 feed.json を読む
+    fp = os.path.join(OUT_DIR, "feed.json")
+    try:
+        feed = json.load(open(fp, encoding="utf-8"))
+    except Exception:
+        feed = {"items": [], "count": 0}
+    by_img = {it.get("img"): it for it in feed.get("items", [])}
+    done = []
+    for key in only_keys:
+        i = key2i.get(key)
+        if i is None:
+            print("[SUSABIYU][regen] 未知のキー:", key); continue
+        it = MENU[i]
+        src = photos.get(it["photo"])
+        if not src:
+            print("[SUSABIYU][regen] 写真なし:", it["photo"]); continue
+        newit = _render_one(i, it, src, key, overrides.get(key, {}))
+        old = by_img.get(key + ".jpg")
+        if old:   # 既存の位置・付加情報を保って文字だけ差し替え
+            old.update({k: newit[k] for k in ("name", "title", "reco")})
+        else:
+            feed.setdefault("items", []).append(newit)
+        done.append(key)
+        print("[SUSABIYU][regen] rebuilt", key, "head=%r name=%r" % (newit["title"].replace("\n", "\\n"), newit["name"]))
+    feed["count"] = len(feed.get("items", []))
+    json.dump(feed, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("[SUSABIYU][regen] %d枚 作り直し -> %s" % (len(done), OUT_DIR))
+    return done
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
+    overrides = _load_overrides()
     photos = _index_photos()
     ks = keys()
     items, missing = [], []
@@ -170,18 +242,8 @@ def main():
             print("[SUSABIYU] !! 写真が見つかりません:", it["photo"])
             continue
         key = ks[i]
-        jpg = os.path.join(OUT_DIR, key + ".jpg")
-        render_feed(src, jpg, headline_for(i), it["name"], reco=bool(it.get("reco")),
-                    store_label=STORE_LABEL, price_label=PRICE_LABEL)
-        _webp(jpg)
-        items.append({
-            "img": key + ".jpg",
-            "name": it["name"],
-            "cap": it.get("cap", ""),
-            "tags": it.get("tags", ""),
-            "reco": bool(it.get("reco")),
-        })
-        print("[SUSABIYU] built", key, it["name"], "<-", os.path.basename(src))
+        items.append(_render_one(i, it, src, key, overrides.get(key, {})))
+        print("[SUSABIYU] built", key, items[-1]["name"], "<-", os.path.basename(src))
     _build_enkai(items)   # 宴会カード（客席/コース写真・季節見出し）を末尾に追加
     _build_seki(items)    # 席・個室カード（内観写真）を末尾に追加
     try:
@@ -197,4 +259,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    args = sys.argv[1:]
+    if args and args[0] == "--regen":
+        keys_arg = [k.strip() for k in (args[1] if len(args) > 1 else "").replace(",", " ").split() if k.strip()]
+        if not keys_arg:
+            raise SystemExit("使い方: python susabiyu_build_feed.py --regen feed_01,feed_03")
+        regen(keys_arg)
+    else:
+        main()
