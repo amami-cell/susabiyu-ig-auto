@@ -616,6 +616,56 @@ def _brandlogo_local():
     return cand if os.path.exists(os.path.join("public", cand)) else None
 
 
+def _regen_creds():
+    """regen 時の creds.json を探す（--regen 引数/ cwd の creds.json / GOOGLE_CREDS_B64 の順）。無ければ ''。"""
+    for a in sys.argv[1:]:
+        if a.lower().endswith(".json") and os.path.exists(a):
+            return a
+    if os.path.exists("creds.json"):
+        return "creds.json"
+    if os.environ.get("GOOGLE_CREDS_B64"):
+        open("creds.json", "wb").write(base64.b64decode(os.environ["GOOGLE_CREDS_B64"]))
+        return "creds.json"
+    return ""
+
+
+def _build_brand_logo_drive():
+    """own_logo_id を持つ店のブランドロゴを Drive から焼き直して public/<acct>_brandlogo.png を作る。
+    build(main)と同一手順＝本番と同じ左上ロゴを再現（ドリフト防止）。creds/Drive が無ければ None。"""
+    if ACCOUNT == "nagagutsu":
+        return None   # committed の nagagutsu_logo.png を使う
+    store = stores.get_store(ACCOUNT)
+    logo_src = store.get("own_logo_id") or (store.get("folders") or {}).get("food") or ""
+    if not logo_src:
+        return None
+    creds = _regen_creds()
+    if not creds:
+        return None
+    try:
+        import brand_logo
+        import shutil
+        drive = _drive(creds)
+        _bak = {}
+        for _p in ("logo.png", "storelogo_white.png"):
+            _pp = os.path.join("public", _p)
+            if os.path.exists(_pp):
+                _bak[_pp] = _pp + ".feedbak"
+                shutil.copyfile(_pp, _bak[_pp])
+        try:
+            if brand_logo._build_store_logo(drive, logo_src, ACCOUNT):
+                _bl = "%s_brandlogo.png" % ACCOUNT
+                shutil.copyfile(os.path.join("public", "logo.png"), os.path.join("public", _bl))
+                print("[%s][regen] brandLogo 再生成: %s" % (ACCOUNT, _bl))
+                return _bl
+        finally:
+            for _pp, _bk in _bak.items():
+                shutil.copyfile(_bk, _pp)
+                os.remove(_bk)
+    except Exception as e:
+        print("[%s][regen] brandLogo 再生成スキップ（ローカル在庫にフォールバック）: %s" % (ACCOUNT, e))
+    return None
+
+
 def regen(only_keys):
     """確認アプリの『文字を直す（作り直す）』。item.design_id があれば Remotion で一枚焼き（本番と同一意匠）、
     無ければ PIL(ぎふや短冊)で作り直す。元写真は配信済み f_<slug>.jpg（Drive不要）。意匠は不変・文字だけ差し替え。"""
@@ -634,7 +684,8 @@ def regen(only_keys):
     sub_for = getattr(nc, "sub_for", None)
     desc_for = getattr(nc, "desc_for", None)
     catch = getattr(nc, "catch", None)
-    brand_logo_file = _brandlogo_local()
+    # own_logo_id 店は本番と同じ左上ロゴを Drive から焼き直す（無ければローカル在庫→None）。
+    brand_logo_file = _build_brand_logo_drive() or _brandlogo_local()
     ov_all = _load_overrides()
     fp = os.path.join(OUT_DIR, "feed.json")
     try:
