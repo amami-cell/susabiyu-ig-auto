@@ -581,5 +581,144 @@ def main():
         print("[FEED] 掃除スキップ:", e)
 
 
+def _load_overrides():
+    """pwa/<dir>/overrides.json（key=fd_<slug> → {name,headline,disp,sub,desc}）。無ければ空。"""
+    p = os.path.join(OUT_DIR, "overrides.json")
+    try:
+        d = json.load(open(p, encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _webp_one(jpg):
+    base = os.path.splitext(jpg)[0]
+    im = Image.open(jpg).convert("RGB")
+    for suf, w, q in (("thumb.webp", 360, 72), ("card.webp", 960, 85)):
+        im2 = im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+        im2.save(base + "." + suf, "WEBP", quality=q, method=6)
+
+
+def _ensure_nfeed_src(slug):
+    """Remotion(staticFile)が読む public/nfeed/<slug>.jpg を、配信済み f_<slug>.jpg(4:5) から用意。"""
+    src = os.path.join(OUT_DIR, "f_%s.jpg" % slug)
+    if not os.path.exists(src):
+        return False
+    _save_45(open(src, "rb"), os.path.join(PUB_DIR, "%s.jpg" % slug))
+    return True
+
+
+def _brandlogo_local():
+    """regen 用：ローカルに在るブランドロゴだけ使う（Drive再取得しない）。無ければ None。"""
+    if ACCOUNT == "nagagutsu":
+        return "nagagutsu_logo.png" if os.path.exists(os.path.join("public", "nagagutsu_logo.png")) else None
+    cand = "%s_brandlogo.png" % ACCOUNT
+    return cand if os.path.exists(os.path.join("public", cand)) else None
+
+
+def regen(only_keys):
+    """確認アプリの『文字を直す（作り直す）』。item.design_id があれば Remotion で一枚焼き（本番と同一意匠）、
+    無ければ PIL(ぎふや短冊)で作り直す。元写真は配信済み f_<slug>.jpg（Drive不要）。意匠は不変・文字だけ差し替え。"""
+    import time
+    import importlib
+    store = stores.get_store(ACCOUNT)
+    _capmod = {"nagagutsu": "nagagutsu_captions", "goldporta": "goldporta_captions",
+               "komatsubara": "komatsubara_captions", "kumatori": "kumatori_captions"}.get(ACCOUNT, "genre_captions")
+    nc = importlib.import_module(_capmod)
+    if _capmod == "genre_captions":
+        try:
+            nc.configure(store)
+        except Exception:
+            pass
+    name_broken = getattr(nc, "name_broken", None)
+    sub_for = getattr(nc, "sub_for", None)
+    desc_for = getattr(nc, "desc_for", None)
+    catch = getattr(nc, "catch", None)
+    brand_logo_file = _brandlogo_local()
+    ov_all = _load_overrides()
+    fp = os.path.join(OUT_DIR, "feed.json")
+    try:
+        feed = json.load(open(fp, encoding="utf-8"))
+    except Exception:
+        feed = {"items": [], "count": 0}
+    by_design = {it.get("design"): it for it in feed.get("items", [])}
+    bundle_entry = None
+    done = []
+    for key in only_keys:
+        key = key.strip()
+        design = key + ".jpg"
+        it = by_design.get(design)
+        if not it:
+            print("[%s][regen] feed.jsonに無い: %s" % (ACCOUNT, design)); continue
+        slug = key[3:] if key.startswith("fd_") else key
+        ov = ov_all.get(key) or ov_all.get(design) or {}
+        name = (ov.get("name") or it.get("name") or it.get("title") or "").strip()
+        did = (it.get("design_id") or "").strip()
+        out = os.path.join(OUT_DIR, design)
+        try:
+            if did:   # ── Remotion 一枚焼き（本番と同一コンポジション）────────────────
+                if not _ensure_nfeed_src(slug):
+                    print("[%s][regen] 元写真なし: f_%s.jpg" % (ACCOUNT, slug)); continue
+                if bundle_entry is None:
+                    try:
+                        run("npx remotion bundle --out-dir=out/bundle")
+                        bundle_entry = "out/bundle" if os.path.isdir("out/bundle") else "src/index.ts"
+                    except Exception as e:
+                        print("[%s][regen] bundle失敗（src/index.ts直指定）: %s" % (ACCOUNT, e))
+                        bundle_entry = "src/index.ts"
+                disp = ov.get("disp") or (name_broken(name) if callable(name_broken) else name) or name
+                sub = ov.get("sub", ("" if store.get("feed_no_sub") else (sub_for(name) if callable(sub_for) else "")))
+                desc = ov.get("desc", (desc_for(name) if callable(desc_for) else ""))
+                itp = {"src": "nfeed/%s.jpg" % slug, "caption": name, "disp": disp,
+                       "sub": sub, "desc": desc, "story": "", "cut": ""}
+                props = {"storeName": store["store_name"], "handle": store["handle"],
+                         "theme": store.get("theme") or "italian", "it": itp}
+                if ACCOUNT == "nagagutsu" and brand_logo_file:
+                    props["brandLogo"] = brand_logo_file
+                elif brand_logo_file:
+                    props["brandLogo"] = brand_logo_file
+                if ACCOUNT == "goldporta":
+                    props["railLabel"] = "GOLD · KYOTO PORTA"
+                if store.get("rail_label"):
+                    props["railLabel"] = store["rail_label"]
+                if store.get("feed_kicker"):
+                    props["kicker"] = store["feed_kicker"]
+                os.makedirs("out", exist_ok=True)
+                open("out/_feed_props.json", "w", encoding="utf-8").write(json.dumps(props, ensure_ascii=False))
+                png = "out/nfeed_regen.png"
+                if os.path.exists(png):
+                    os.remove(png)
+                run("npx remotion still %s %s %s --frame 0 --scale 1.0 --timeout 120000 --props=out/_feed_props.json"
+                    % (bundle_entry, did, png))
+                Image.open(png).convert("RGB").save(out, "JPEG", quality=88, optimize=True, progressive=True)
+            else:     # ── PIL（ぎふや短冊型）────────────────────────────────
+                import gifuya_design as gd
+                src = os.path.join(OUT_DIR, it.get("img") or design.replace("fd_", "f_", 1))
+                if not os.path.exists(src):
+                    print("[%s][regen] 元写真なし: %s" % (ACCOUNT, src)); continue
+                no_catch = bool(store.get("feed_no_catch"))
+                lead = "" if no_catch else (catch(name).strip() if callable(catch) else "")
+                headline = ov.get("headline") or (((lead + "\n") if lead else "") + name)
+                gd.render_tanzaku(src, out, name, headline=headline, ribbon=store.get("feed_ribbon") or "",
+                                  ribbon_size=int(store.get("feed_ribbon_size") or 50),
+                                  store_name=store["store_name"], logo_path=None, quality=92)
+        except Exception as e:
+            print("[%s][regen] 失敗 %s: %s" % (ACCOUNT, key, e)); continue
+        _webp_one(out)
+        it.update({"name": name, "title": name, "v": int(time.time())})
+        done.append(key)
+        print("[%s][regen] rebuilt %s (%s) name=%r" % (ACCOUNT, key, did or "PIL", name))
+    feed["count"] = len(feed.get("items", []))
+    with open(fp, "w", encoding="utf-8") as fh:
+        json.dump(feed, fh, ensure_ascii=False, indent=1)
+    print("[%s][regen] %d枚 作り直し -> %s" % (ACCOUNT, len(done), OUT_DIR))
+    return done
+
+
 if __name__ == "__main__":
-    main()
+    _a = [x for x in sys.argv[1:] if x.strip()]
+    if _a and _a[0] == "--regen":
+        keys = [k for a in _a[1:] for k in a.split(",") if k.strip()]
+        regen(keys)
+    else:
+        main()

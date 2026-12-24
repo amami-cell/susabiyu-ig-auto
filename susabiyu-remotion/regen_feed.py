@@ -24,6 +24,7 @@ import base64
 import subprocess
 
 import poster
+import stores
 
 RESV_TAB = "予約投稿"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,6 +34,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 A_DIRS = {"susabiyu": "", "temmabashi": "temmabashi", "kabukicho": "kabukicho", "shinjuku": "shinjuku"}
 # B系：鮨処すさび湯（和モダン・PIL）。karasuma_build_feed.py --regen で ph/food_NNN.jpg から作り直す。
 KARASUMA_DIRS = {"karasuma"}
+
+
+def _dir_to_account():
+    """配信ディレクトリ → STORE_ACCOUNT の逆引き（nagagutsu_feed 系＝Remotion/ぎふや短冊）。
+    stores.py の feed_dir（無ければ account 名）がアプリの account として届く。A系/karasuma は別経路。"""
+    m = {}
+    try:
+        for acct, st in stores.STORES.items():
+            fd = (st.get("feed_dir") or acct)
+            m.setdefault(fd, acct)
+    except Exception:
+        pass
+    return m
+
+
+# C系：ナガグツ/GOLD/ぎふや天神/arata/umami/こまつ原… = nagagutsu_feed.py が焼く店。
+#   item.design_id があれば Remotion 一枚焼き（本番と同一意匠）、無ければ PIL(ぎふや短冊)。
+#   dir→account を stores.py から自動生成（A系/karasuma は別扱いなので process 側で先に分岐）。
+NAGA_DIR2ACCT = _dir_to_account()
 
 
 def _creds():
@@ -63,12 +83,12 @@ def _looks_regen(kind, media, caption):
         return True
     m = (media or "").strip()
     base = m.split("/")[-1].lower()
-    if m and not m.lower().startswith("http") and base.startswith("feed_") and base.endswith(".jpg"):
+    if m and not m.lower().startswith("http") and base.startswith(("feed_", "fd_")) and base.endswith(".jpg"):
         c = (caption or "").strip()
         if c.startswith("{") and c.endswith("}"):
             try:
                 d = json.loads(c)
-                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco", "cap")):
+                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco", "cap", "disp", "sub", "desc")):
                     return True
             except Exception:
                 pass
@@ -84,7 +104,7 @@ def _parse_overrides(caption):
     if not isinstance(d, dict):
         return None
     out = {}
-    for k in ("headline", "name", "store", "price", "cap"):
+    for k in ("headline", "name", "store", "price", "cap", "disp", "sub", "desc"):
         if k in d and d[k] is not None:
             out[k] = str(d[k])
     if "reco" in d:
@@ -120,6 +140,49 @@ def _run_karasuma(keys):
     cmd = [sys.executable, os.path.join(HERE, "karasuma_build_feed.py"), "--regen", ",".join(keys)]
     print("[REGEN] run: karasuma", ",".join(keys))
     subprocess.check_call(cmd, cwd=HERE, env=dict(os.environ))
+
+
+def _run_naga(acct, keys):
+    """C系：STORE_ACCOUNT=acct で nagagutsu_feed.py --regen keys。
+    item.design_id 有=Remotion一枚焼き（node必須）／無=PIL(ぎふや短冊)。元写真は配信済み f_<slug>.jpg。"""
+    env = dict(os.environ)
+    env["STORE_ACCOUNT"] = acct
+    cmd = [sys.executable, os.path.join(HERE, "nagagutsu_feed.py"), "--regen", ",".join(keys)]
+    print("[REGEN] run: naga", "STORE_ACCOUNT=%r" % acct, ",".join(keys))
+    subprocess.check_call(cmd, cwd=HERE, env=env)
+
+
+def _iter_pending(rows):
+    """(row_idx0, dir, key, ov) を yield：regen 依頼 & status=scheduled/regen の行。"""
+    for i, row in enumerate(rows):
+        row = (list(row) + [""] * 12)[:12]
+        token, when_s, kind, media, caption, tags, status, created, note, account = row[:10]
+        if not _looks_regen(kind, media, caption):
+            continue
+        if ((status or "scheduled").strip()) not in ("scheduled", "regen"):
+            continue
+        d = (account or "").strip()
+        key = (media or "").strip().replace(".jpg", "")
+        ov = _parse_overrides(caption)
+        yield (i, d, key, ov)
+
+
+def scan_needs_node():
+    """node(Remotion)が要るregen依頼が溜まっているか。CIで node/npm ci を“必要な時だけ”走らせる判定用。"""
+    poster.SHEET_ID = os.environ.get("SHEET_ID") or poster.SHEET_ID
+    if not poster.SHEET_ID:
+        return False
+    sh = poster._sheets()
+    if not sh:
+        return False
+    for (_i, d, key, ov) in _iter_pending(_read_rows(sh)):
+        if not d or ov is None:
+            continue
+        if d in A_DIRS or d in KARASUMA_DIRS:
+            continue
+        if d in NAGA_DIR2ACCT:   # nagagutsu_feed 系＝Remotionの可能性あり→node準備
+            return True
+    return False
 
 
 def process(live=True):
@@ -186,6 +249,19 @@ def process(live=True):
                 print("[REGEN] 失敗 dir=%s: %s" % (d, e))
                 for (i, key, _ov) in items:
                     fail_rows.append((i, "再生成失敗: %s" % str(e)[:60]))
+        elif d in NAGA_DIR2ACCT:
+            for (_i, key, ov) in items:
+                _merge_overrides(out_dir, key, ov)
+            keys = sorted({key for (_i, key, _ov) in items})
+            try:
+                if live:
+                    _run_naga(NAGA_DIR2ACCT[d], keys)
+                for (i, key, _ov) in items:
+                    done_rows.append(i)
+            except Exception as e:
+                print("[REGEN] 失敗 dir=%s: %s" % (d, e))
+                for (i, key, _ov) in items:
+                    fail_rows.append((i, "再生成失敗: %s" % str(e)[:60]))
         else:
             for (i, key, _ov) in items:
                 fail_rows.append((i, "未対応の店(%s)＝順次対応予定" % d))
@@ -209,5 +285,14 @@ if __name__ == "__main__":
     creds = _creds()
     if not creds:
         raise SystemExit("認証JSONが見つかりません（creds.json か GOOGLE_CREDS_B64）")
+    if "--scan" in sys.argv[1:]:
+        # CI用：Remotion(node)が要るregen依頼があるか → GITHUB_OUTPUT に needs_node を出す。
+        need = scan_needs_node()
+        line = "needs_node=%s" % ("true" if need else "false")
+        print("[REGEN][SCAN] " + line)
+        gho = os.environ.get("GITHUB_OUTPUT")
+        if gho:
+            open(gho, "a", encoding="utf-8").write(line + "\n")
+        sys.exit(0)
     live = os.environ.get("REGEN_LIVE", "1").strip().lower() not in ("", "0", "false", "off", "no")
     sys.exit(process(live=live))

@@ -7,7 +7,20 @@ on:
   schedule:
     # 投稿窓(10-22時JST)だけ10分おき。UTC 1-13 = JST 10:00〜22:50。夜間は回さない（空回し防止）。
     - cron: "*/10 1-13 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test_dir:
+        description: "ドリフト検証用：配信dir（例 komatsubara / gifuyatemma）。指定時はシート無視・commitせずartifact出力のみ"
+        required: false
+        default: ""
+      test_key:
+        description: "ドリフト検証用：作り直すキー（例 fd_2e0f57f369）"
+        required: false
+        default: ""
+      test_name:
+        description: "ドリフト検証用：差し替える料理名（空=元名のまま＝デザイン一致確認）"
+        required: false
+        default: ""
 permissions:
   contents: write   # 再生成した画像/feed.json を main に push
   actions: write    # 変更があった時だけ deploy_pwa を dispatch（bot push は他WFを起動しないため）
@@ -25,20 +38,69 @@ jobs:
           python-version: '3.12'
       - name: Install deps
         run: pip install google-api-python-client google-auth requests Pillow
-      - name: Install 日本語フォント（焼き込み見出し用）
+      - name: Install 日本語フォント（PIL焼き込み見出し用）
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - name: Write creds.json
         working-directory: susabiyu-remotion
         run: echo "$GOOGLE_CREDS_B64" | base64 -d > creds.json
         env:
           GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+      # Remotion(node)が要る作り直し依頼が溜まっている時だけ node/npm ci を走らせる（空回し回避）。
+      - name: Scan（Remotion依頼の有無）
+        id: scan
+        if: github.event.inputs.test_dir == ''
+        working-directory: susabiyu-remotion
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+        run: python regen_feed.py creds.json --scan
+      - name: Setup Node（Remotion一枚焼き用・必要時のみ）
+        if: steps.scan.outputs.needs_node == 'true' || github.event.inputs.test_dir != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: susabiyu-remotion/package-lock.json
+      - name: Install Node deps（必要時のみ）
+        if: steps.scan.outputs.needs_node == 'true' || github.event.inputs.test_dir != ''
+        working-directory: susabiyu-remotion
+        run: npm ci
+      # ── ドリフト検証モード（test_dir 指定時）：シートは見ず、指定の1枚だけ焼いて artifact に上げる。
+      #    commit もシート更新もしない＝本番配信に一切影響しない。元名のままなら「本番と同一意匠か」を確認できる。
+      - name: ドリフト検証レンダ（test_dir 指定時のみ）
+        if: github.event.inputs.test_dir != ''
+        working-directory: susabiyu-remotion
+        env:
+          DIR: ${{ github.event.inputs.test_dir }}
+          KEY: ${{ github.event.inputs.test_key }}
+          NM: ${{ github.event.inputs.test_name }}
+        run: |
+          set -e
+          ACCT=$(PYTHONPATH="$PWD" python3 -c "import regen_feed as r;print(r.NAGA_DIR2ACCT.get('$DIR',''))")
+          echo "DIR=$DIR KEY=$KEY ACCT=$ACCT NAME=$NM"
+          if [ -z "$ACCT" ]; then echo "未知のdir: $DIR"; exit 1; fi
+          if [ -n "$NM" ]; then
+            python3 -c "import os,json;json.dump({os.environ['KEY']:{'name':os.environ['NM']}},open('../pwa/'+os.environ['DIR']+'/overrides.json','w'),ensure_ascii=False)"
+          fi
+          cp "../pwa/$DIR/$KEY.jpg" "/tmp/${KEY}_before.jpg" 2>/dev/null || true
+          STORE_ACCOUNT="$ACCT" PYTHONPATH="$PWD" python3 nagagutsu_feed.py --regen "$KEY"
+          mkdir -p /tmp/regen_test_out
+          cp "/tmp/${KEY}_before.jpg" "/tmp/regen_test_out/${KEY}_BEFORE.jpg" 2>/dev/null || true
+          cp "../pwa/$DIR/$KEY.jpg" "/tmp/regen_test_out/${KEY}_AFTER.jpg"
+      - name: 検証結果を artifact に
+        if: github.event.inputs.test_dir != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: regen-drift-test
+          path: /tmp/regen_test_out/
       - name: Run regen worker
+        if: github.event.inputs.test_dir == ''
         working-directory: susabiyu-remotion
         env:
           SHEET_ID: ${{ secrets.SHEET_ID }}
           REGEN_LIVE: "1"
         run: python regen_feed.py creds.json
       - name: Commit regenerated feed → main（deploy_pwa が配信）
+        if: github.event.inputs.test_dir == ''
         run: |
           git config user.name "susabiyu-regen-bot"
           git config user.email "susabiyu-regen-bot@users.noreply.github.com"
