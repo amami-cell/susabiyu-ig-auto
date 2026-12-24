@@ -3,6 +3,36 @@
  "cats": {
   "料理": [
    {
+    "name": "sd_goldyokohama_gold_01",
+    "thumb": "f_7cb3df80f9.thumb.webp",
+    "full": "f_7cb3df80f9.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "sd_goldyokohama_gold_02",
+    "thumb": "f_700d89d89b.thumb.webp",
+    "full": "f_700d89d89b.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "sd_goldyokohama_gold_03",
+    "thumb": "f_72b6f04eeb.thumb.webp",
+    "full": "f_72b6f04eeb.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "sd_goldyokohama_gold_05",
+    "thumb": "f_d27d15cf22.thumb.webp",
+    "full": "f_d27d15cf22.jpg",
+    "cat": "料理"
+   },
+   {
+    "name": "sd_goldyokohama_gold_08",
+    "thumb": "f_c2dc9ea09f.thumb.webp",
+    "full": "f_c2dc9ea09f.jpg",
+    "cat": "料理"
+   },
+   {
     "name": "ふわ熱たまごのコンソメロワイヤル",
     "thumb": "f_7989f8ddcc.thumb.webp",
     "full": "f_7989f8ddcc.jpg",
