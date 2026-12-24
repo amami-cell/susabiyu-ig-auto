@@ -1820,6 +1820,180 @@ def musicfetch(arg=None):
     print("[MUSIC] %d曲を review_music/ に取得" % n)
 
 
+# 新店を「運用に載せる」最後の手作業（stores.py 登録 / drive_sync_state 登録）の下書きを生成する。
+# ここが従来ずっと手編集だった（karasuma 等）＝新店オンボーディング自動化の本丸。表示のみ・書き込まない。
+REQ_SHEET_FALLBACK = "1SyfW4c6HN4urmVHWLrTA-dHUVr5ZT9nqIFboNKn4BuQ"  # 店舗受付（記入用）。Secret REQ_SHEET_ID 未登録時の既定
+
+
+def onboard(arg=None):
+    """新店を運用に載せるための stores.py / drive_sync_state.json エントリ下書きを「生成して表示」する。
+    書き込みは一切しない（下書き＝人が目視して取り込む）。
+
+    使い方: python store_master.py onboard "<slug> <表示名の一部>"
+      例:   python store_master.py onboard "karasuma 烏丸"
+      slug 省略不可。表示名部分を省くと slug で入力用シートを探す。
+
+    入力用シート(K〜AA)の該当行＋Driveのフォルダ候補から、stores.py の1エントリと
+    drive_sync_state.json の1エントリ（dest＝画像フォルダ、取り込み元は nameDiscover 方式）を出力。
+    walk のID直指定は店ごとに揺れるので既定は nameDiscover にし、候補フォルダも併記して人が確定できるようにする。"""
+    import re as _re, json as _json
+    a = (arg or "").strip()
+    if not a:
+        print("[ONBOARD] 使い方: python store_master.py onboard \"<slug> <表示名の一部>\"")
+        return
+    parts = a.split(None, 1)
+    slug = parts[0].strip()
+    namekey = (parts[1].strip() if len(parts) > 1 else slug)
+    sid = (os.environ.get("REQ_SHEET_ID", "") or REQ_SHEET_FALLBACK).strip()
+    m = _re.search(r"/spreadsheets/d/([a-zA-Z0-9_-]+)", sid)
+    if m:
+        sid = m.group(1)
+    cr = _creds()
+    sp = _sheets(cr)
+    drive = _drive(cr)
+
+    # 入力用タブを探す（reqdump と同じ判定）
+    metas = sp.get(spreadsheetId=sid, fields="sheets.properties(sheetId,title,index)").execute().get("sheets", [])
+    tgt = None
+    for x in metas:
+        pr = x["properties"]
+        if pr.get("title") == "入力用" or pr.get("index") == 1:
+            tgt = pr
+            break
+    if not tgt:
+        tgt = metas[-1]["properties"]
+    tab = tgt["title"]
+    rows = sp.values().get(spreadsheetId=sid, range="'%s'!K1:AA60" % tab).execute().get("values", [])
+    hit = None
+    for r in rows:
+        r = (r or []) + [""] * (len(REQ_LABELS) - len(r or []))
+        nm = str(r[0]).strip()
+        if not nm or "表示名" in nm:
+            continue
+        if namekey in nm or namekey == slug and slug in nm:
+            hit = r
+            break
+    if not hit:
+        print("[ONBOARD] 入力用シート(%r)に『%s』を含む行が見つかりません。reqdump で表示名を確認してください。" % (tab, namekey))
+        return
+
+    def g(i):
+        return str(hit[i]).strip() if i < len(hit) else ""
+
+    store_name = g(0); gyotai = g(1); region = g(2); addr = g(3); hours = g(4); access = g(5)
+    tel = g(6); resv1 = g(7); resv2 = g(8); review = g(9); official = g(10); intro = g(11)
+    catch = g(12); tags = g(13); iguid = g(14); closed = g(15); course = g(16)
+
+    # Drive: フォルダ候補（店名の第1トークン / 表示名キー / slug を含むフォルダ）
+    def find_folders(kw):
+        kw = (kw or "").replace("'", "").strip()
+        if not kw:
+            return []
+        q = "mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '%s'" % kw
+        out = []
+        page = None
+        try:
+            while True:
+                res = drive.files().list(
+                    q=q, fields="nextPageToken, files(id,name,parents,driveId)",
+                    pageSize=100, pageToken=page,
+                    supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+                out += res.get("files", [])
+                page = res.get("nextPageToken")
+                if not page:
+                    break
+        except Exception as e:
+            print("[ONBOARD] フォルダ検索失敗(%s): %s" % (kw, e))
+        return out
+
+    cands = []
+    seen = set()
+    for kw in [(store_name.split()[0] if store_name else ""), namekey, slug]:
+        for f in find_folders(kw):
+            if f["id"] not in seen:
+                seen.add(f["id"])
+                cands.append(f)
+    # dest＝「画像」を含むマイドライブ(bot所有)フォルダを最優先
+    mydrive_img = [c for c in cands if "画像" in c["name"] and not c.get("driveId")]
+    any_img = [c for c in cands if "画像" in c["name"]]
+    dest = (mydrive_img[0] if mydrive_img else (any_img[0] if any_img else (cands[0] if cands else None)))
+    dest_id = dest["id"] if dest else ""
+    dest_name = dest["name"] if dest else ""
+
+    print("=" * 64)
+    print("[ONBOARD] slug=%s / 表示名=%s" % (slug, store_name or "(空)"))
+    print("  エリア=%s / 業態=%s / IGユーザーID=%s" % (region or "(空)", gyotai or "(空)", iguid or "(空=トークンから自動)"))
+    print("  紹介文=%s" % (intro[:70] or "(空)"))
+    print("-" * 64)
+    if cands:
+        print("[Driveフォルダ候補]（dest/folders.food に使う『画像』フォルダを確認。源泉は共有ドライブ側）")
+        for c in cands[:15]:
+            loc = "共有ドライブ" if c.get("driveId") else "マイドライブ"
+            mark = " ← dest採用" if c["id"] == dest_id else ""
+            print("  [%s] %s | %s%s" % (loc, c["id"], c["name"], mark))
+    else:
+        print("[Driveフォルダ候補] 見つからず。先に setup/distdrive で『%s 画像』等を作成してから再実行、または手動でIDを入れてください。" % (store_name or slug))
+    print("-" * 64)
+
+    fb = catch if catch else ("%sの夜は、%sで。" % (region or "この街", store_name or slug))
+    entry = [
+        ("account", slug),
+        ("store_name", store_name or slug),
+        ("handle", "@%s" % slug),           # TODO: 実IGハンドルに要確認（シートに列なし）
+        ("region", region),
+        ("sheet_id", "SANJO_SHEET_ID"),      # 同一スプレッドシートを接尾辞タブで共用
+        ("tab_suffix", "_%s" % slug),
+        ("folders", {"food": dest_id or "TODO_画像フォルダID",
+                     "music_uptempo": "TODO_BGMフォルダID",
+                     "music_normal": "TODO_BGMフォルダID"}),
+        ("patterns", "FOOD_ONLY_PATTERNS"),  # 新店の既定（食材フォルダのみで完結＝他店混入ゼロ）
+        ("exclude_cats", ["ロゴ", "ランチ", "外観", "内観", "音楽", "集合", "ドリンク", "飲み"]),
+        ("food_flat", True),
+        ("phrases_file", "phrases_%s.json" % slug),
+        ("fallback_phrase", fb),
+        ("pwa_url", "https://amami-cell.github.io/susabiyu-media/app/%s.html" % slug),
+        ("slots_holiday", [11, 18, 20]),
+        ("slots_weekday", [11, 18, 20]),
+    ]
+    print("[A] stores.py の STORES に貼る（sheet_id / patterns は裸の識別子のまま）:")
+    print('    "%s": {' % slug)
+    for k, v in entry:
+        if k in ("sheet_id", "patterns"):
+            vs = v                     # bare identifier（裸）
+        elif isinstance(v, bool):
+            vs = "True" if v else "False"   # Python 真偽値（JSONのtrue/falseは貼ると構文エラー）
+        else:
+            vs = _json.dumps(v, ensure_ascii=False)
+        print('        "%s": %s,' % (k, vs))
+    print("    },")
+    print("-" * 64)
+
+    ds = {
+        "label": "%s（%s）" % (store_name or slug, region or ""),
+        "dest": dest_id or "TODO_画像フォルダID",
+        "destTitle": dest_name or "",
+        "walk": [],
+        "nameDiscover": [namekey],
+        "includeNameContains": [],
+        "since": "2000-01-01T00:00:00Z",   # 初期流し込み（既存を全取り込み）。落ち着けば実行時刻に自動で上がる
+        "copiedSrcIds": []
+    }
+    print('[B] drive_sync_state.json の "stores" に足す:')
+    print('  "%s": %s' % (slug, _json.dumps(ds, ensure_ascii=False, indent=4)))
+    print("-" * 64)
+
+    print("[C] 残りの手作業チェックリスト:")
+    print("  □ handle を実IGアカウントに（@%s は仮。シートに列が無いため）" % slug)
+    print("  □ folders.music_uptempo / music_normal を実BGMフォルダIDに（無ければ既存店を流用）")
+    print("  □ 店別トークン IG_ACCESS_TOKEN_%s を Secret 登録（IGユーザーID=%s）" % (slug.upper(), iguid or "?"))
+    print("  □ phrases_%s.json を用意（既存店をコピーして語彙調整）" % slug)
+    print("  □ 必要なら LP pwa/%s.html → 中立ドメイン yoyaku-pocket.github.io/%s/ で公開" % (slug, slug))
+    print("  □ drive_sync を1回流して初期取り込み → photo_inventory / initiate_monitor で在庫反映")
+    print("  □ slots_holiday / slots_weekday を実営業に合わせて調整（既定 11/18/20）")
+    print("  ※ nameDiscover が広く拾いすぎる場合は includeNameContains=['%s'] で絞る" % namekey)
+    print("=" * 64)
+
+
 if __name__ == "__main__":
     mode = (sys.argv[1] if len(sys.argv) > 1 else "init").strip().lower()
     arg = sys.argv[2].strip() if len(sys.argv) > 2 else None
@@ -1915,5 +2089,7 @@ if __name__ == "__main__":
         musicfetch(arg)
     elif mode == "uploadurl":
         uploadurl(arg)
+    elif mode == "onboard":
+        onboard(arg)
     else:
-        print("使い方: python store_master.py init | setup [store_id] | columns | intake | requestsheet | roster | names | pending | saemail | distsheet | all")
+        print("使い方: python store_master.py init | setup [store_id] | columns | intake | requestsheet | roster | names | pending | saemail | distsheet | onboard \"<slug> <表示名>\" | all")
