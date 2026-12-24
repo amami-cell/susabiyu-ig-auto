@@ -219,8 +219,8 @@ def regen(only_keys):
             print("[SUSABIYU][regen] 写真なし:", it["photo"]); continue
         newit = _render_one(i, it, src, key, overrides.get(key, {}))
         old = by_img.get(key + ".jpg")
-        if old:   # 既存の位置・付加情報を保って文字だけ差し替え
-            old.update({k: newit[k] for k in ("name", "title", "reco")})
+        if old:   # 既存の位置・付加情報を保って文字だけ差し替え（v=キャッシュ更新印も必ず更新）
+            old.update({k: newit[k] for k in ("name", "title", "reco", "v")})
         else:
             feed.setdefault("items", []).append(newit)
         done.append(key)
