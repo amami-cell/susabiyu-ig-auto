@@ -54,6 +54,25 @@ def _set(sh, row_idx0, col, value):
                        valueInputOption="RAW", body={"values": [[value]]}).execute()
 
 
+def _looks_regen(kind, media, caption):
+    """文字差し替え(作り直し)依頼の行か。kind=regen が正だが、GAS が kind を保持しない場合に備え
+    「media がURLでない feed_NN.jpg で、caption が見出し等のJSON」でも regen と判定（post_reservations と同一ロジック）。"""
+    if (kind or "").strip().lower() == "regen":
+        return True
+    m = (media or "").strip()
+    base = m.split("/")[-1].lower()
+    if m and not m.lower().startswith("http") and base.startswith("feed_") and base.endswith(".jpg"):
+        c = (caption or "").strip()
+        if c.startswith("{") and c.endswith("}"):
+            try:
+                d = json.loads(c)
+                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco")):
+                    return True
+            except Exception:
+                pass
+    return False
+
+
 def _parse_overrides(caption):
     """caption 列の JSON を overrides dict に。{headline,name,store,price,reco} のうち来たものだけ。"""
     try:
@@ -108,9 +127,9 @@ def process(live=True):
     for i, row in enumerate(rows):
         row = (list(row) + [""] * 12)[:12]
         token, when_s, kind, media, caption, tags, status, created, note, account = row[:10]
-        if (kind or "").strip().lower() != "regen":
+        if not _looks_regen(kind, media, caption):
             continue
-        if ((status or "scheduled").strip()) != "scheduled":
+        if ((status or "scheduled").strip()) not in ("scheduled", "regen"):
             continue
         d = (account or "").strip()
         key = (media or "").strip().replace(".jpg", "")
@@ -120,6 +139,13 @@ def process(live=True):
         jobs.setdefault(d, []).append((i, key, ov))
 
     print("[REGEN] 対象 dir=%d 件 / 不正 %d 件" % (len(jobs), len(bad)))
+    if not jobs and not bad:
+        # 診断：直近の scheduled 行の主要列を出す（GAS が kind/列をどう書いたか確認用）
+        tail = rows[-8:]
+        for j, row in enumerate(tail):
+            row = (list(row) + [""] * 12)[:12]
+            print("  [DIAG] row=%d kind=%r media=%r status=%r account=%r cap=%r" % (
+                len(rows) - len(tail) + j, row[2], row[3], row[6], row[9], (row[4] or "")[:40]))
     done_rows, fail_rows = [], list(bad)
 
     for d, items in jobs.items():

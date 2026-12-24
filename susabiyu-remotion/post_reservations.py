@@ -46,6 +46,27 @@ def _norm_kind(kind):
     k = (kind or "").strip().lower()
     return k if k in ("reel", "story", "carousel") else "feed"
 
+
+def _looks_regen(kind, media, caption):
+    """文字差し替え(作り直し)依頼の行かどうか。投稿エンジンは絶対に投稿してはいけない行。
+    kind=regen が正だが、GASが kind を保持しない場合に備えて
+    「media がURLでない feed_NN.jpg で、caption が見出し等のJSON」でも regen と判定する（堅牢化）。"""
+    if (kind or "").strip().lower() == "regen":
+        return True
+    m = (media or "").strip()
+    base = m.split("/")[-1].lower()
+    if m and not m.lower().startswith("http") and base.startswith("feed_") and base.endswith(".jpg"):
+        c = (caption or "").strip()
+        if c.startswith("{") and c.endswith("}"):
+            try:
+                import json as _json
+                d = _json.loads(c)
+                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco")):
+                    return True
+            except Exception:
+                pass
+    return False
+
 def _kind_label(kind):
     return {"reel": "リール", "story": "ストーリー", "carousel": "カルーセル"}.get(kind, "フィード")
 
@@ -327,9 +348,11 @@ def run(live):
             row = (row + [""] * 12)[:12]
             token_id, when_s, kind, media, caption, tags, status, created, note, account, trim_s, trim_e = row
             status = (status or "scheduled").strip()
-            # ★文字差し替え依頼(kind=regen)は「投稿」ではない。投稿エンジンでは絶対に投稿せずスキップ。
-            #   これらの行は regen_feed.py（再生成ワークフロー）が拾って画像だけ作り直す。
-            if (kind or "").strip().lower() == "regen":
+            # ★文字差し替え依頼は「投稿」ではない。投稿エンジンでは絶対に投稿せずスキップ。
+            #   kind=regen に加え、GASが kind を保持しない場合に備えて「media=feed_NN.jpg(URLでない) かつ
+            #   caption=JSON(見出し等)」でも regen 依頼と判定（堅牢化）。regen_feed.py が画像だけ作り直す。
+            if _looks_regen(kind, media, caption):
+                print("  [REGEN-SKIP] 文字差し替え依頼は投稿しない token=%s media=%s" % (token_id, media))
                 continue
             if status != "scheduled":
                 continue
