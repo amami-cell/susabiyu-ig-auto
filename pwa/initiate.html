@@ -1959,7 +1959,10 @@ window.closeBase=function(){ const r=document.getElementById('modalRoot2'); if(r
    数分でアプリに反映される。post_reservations は kind=regen を投稿しない（ガード済み）。 */
 const TEXTEDIT_UI={ sid:null, sel:null };
 // 文字差し替え再生成の対応ディレクトリ（regen_feed.py の A_DIRS と一致させる）。順次拡張。
-const REGEN_READY=new Set(['susabiyu','temmabashi','kabukicho','shinjuku']);
+const REGEN_A=new Set(['susabiyu','temmabashi','kabukicho','shinjuku']);      // A系：見出し＋料理名＋店名/価格/おすすめ
+const REGEN_KARASUMA=new Set(['karasuma']);                                   // B系：鮨処すさび湯（料理名＋説明）
+const REGEN_READY=new Set([...REGEN_A, ...REGEN_KARASUMA]);
+const regenKind=dir=>REGEN_KARASUMA.has(dir)?'karasuma':'A';
 function openTextEdit(defSid){ TEXTEDIT_UI.sid=defSid||TEXTEDIT_UI.sid||((STORE_MASTER.find(s=>s.connected)||{}).id); TEXTEDIT_UI.sel=null;
   const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
   async function draw(){ const sid=TEXTEDIT_UI.sid; const list=await loadStoreFeed(sid);
@@ -1974,18 +1977,25 @@ function openTextEdit(defSid){ TEXTEDIT_UI.sid=defSid||TEXTEDIT_UI.sid||((STORE_
         : `<div class="py-10 text-center text-[12px] text-slate-400">この店の投稿画像（feed）はまだありません。別の店を選んでください。</div>`;
     } else {
       const p=list[TEXTEDIT_UI.sel]||{};
-      body = `<button onclick="window.__teBack()" class="text-[12px] text-slate-500 mb-2">← 一覧へ戻る</button>
-        <div class="flex gap-3">
-          <img src="${p.url}" class="w-[120px] rounded-lg ring-1 ring-slate-200 shrink-0" style="aspect-ratio:4/5;object-fit:cover">
-          <div class="flex-1 space-y-2">
-            <div><div class="text-[11px] font-bold text-slate-500 mb-0.5">見出し（画像の大きな文字・改行可）</div>
+      const kind=regenKind(feedDir(sid));
+      const fields = kind==='karasuma'
+        ? `<div><div class="text-[11px] font-bold text-slate-500 mb-0.5">料理名（画像の縦書き文字）</div>
+              <input id="teName" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]" value="${_dzEsc(p.name||p.title||'')}"></div>
+            <div><div class="text-[11px] font-bold text-slate-500 mb-0.5">説明（小さな添え文）</div>
+              <textarea id="teCap" rows="2" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]">${_dzEsc(p.cap||'')}</textarea></div>`
+        : `<div><div class="text-[11px] font-bold text-slate-500 mb-0.5">見出し（画像の大きな文字・改行可）</div>
               <textarea id="teHead" rows="2" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]">${_dzEsc(p.title||'')}</textarea></div>
             <div><div class="text-[11px] font-bold text-slate-500 mb-0.5">料理名</div>
               <input id="teName" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]" value="${_dzEsc(p.name||'')}"></div>
             <label class="flex items-center gap-1.5 text-[12px] text-slate-700"><input type="checkbox" id="teReco" ${p.reco?'checked':''}> ★おすすめマークを付ける</label>
             <details class="text-[12px]"><summary class="text-slate-500 cursor-pointer">詳細（店名ラベル・価格ラベル／空欄＝今のまま）</summary>
               <div class="mt-1 space-y-1"><input id="teStore" placeholder="店名ラベル（例：河原町三条店）" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-[12px]">
-              <input id="tePrice" placeholder="価格ラベル（例：ドリンク全品170円!!）" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-[12px]"></div></details>
+              <input id="tePrice" placeholder="価格ラベル（例：ドリンク全品170円!!）" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-[12px]"></div></details>`;
+      body = `<button onclick="window.__teBack()" class="text-[12px] text-slate-500 mb-2">← 一覧へ戻る</button>
+        <div class="flex gap-3">
+          <img src="${p.url}" class="w-[120px] rounded-lg ring-1 ring-slate-200 shrink-0" style="aspect-ratio:4/5;object-fit:cover">
+          <div class="flex-1 space-y-2">
+            ${fields}
             <div id="teMsg" class="text-[12px]"></div>
             <div class="flex gap-2 pt-1"><button onclick="window.__teSubmit()" id="teGo" class="flex-1 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[13px] font-bold">作り直す（数分で反映）</button>
               <button onclick="window.__teBack()" class="px-3 py-2 bg-slate-100 rounded-lg text-[13px]">やめる</button></div>
@@ -1999,11 +2009,16 @@ function openTextEdit(defSid){ TEXTEDIT_UI.sid=defSid||TEXTEDIT_UI.sid||((STORE_
     window.__teSel=i=>{ TEXTEDIT_UI.sel=i; draw(); };
     window.__teBack=()=>{ TEXTEDIT_UI.sel=null; draw(); };
     window.__teSubmit=async()=>{ const p=list[TEXTEDIT_UI.sel]||{}; const msg=document.getElementById('teMsg'); const go=document.getElementById('teGo');
-      const head=(document.getElementById('teHead').value||'').trim(); const name=(document.getElementById('teName').value||'').trim();
-      const reco=document.getElementById('teReco').checked; const store=(document.getElementById('teStore').value||'').trim(); const price=(document.getElementById('tePrice').value||'').trim();
-      if(!head && !name){ msg.innerHTML='<span class="text-rose-600">見出しか料理名を入れてください。</span>'; return; }
-      const ov={ reco:reco }; if(head) ov.headline=head; if(name) ov.name=name; if(store) ov.store=store; if(price) ov.price=price;
-      const dir=feedDir(TEXTEDIT_UI.sid); const d=nowJST(); const when=ymd(d)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
+      const dir=feedDir(TEXTEDIT_UI.sid); const kind=regenKind(dir); const el=id=>document.getElementById(id); const val=id=>((el(id)&&el(id).value)||'').trim();
+      let ov;
+      if(kind==='karasuma'){ const name=val('teName'); const cap=val('teCap');
+        if(!name && !cap){ msg.innerHTML='<span class="text-rose-600">料理名か説明を入れてください。</span>'; return; }
+        ov={}; if(name) ov.name=name; if(cap) ov.cap=cap;
+      } else { const head=val('teHead'); const name=val('teName'); const reco=el('teReco')&&el('teReco').checked; const store=val('teStore'); const price=val('tePrice');
+        if(!head && !name){ msg.innerHTML='<span class="text-rose-600">見出しか料理名を入れてください。</span>'; return; }
+        ov={ reco:reco }; if(head) ov.headline=head; if(name) ov.name=name; if(store) ov.store=store; if(price) ov.price=price;
+      }
+      const d=nowJST(); const when=ymd(d)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
       go.disabled=true; go.textContent='送信中…'; msg.innerHTML='';
       try{
         await jsonp({ api:'schedule', key:'8888', account:dir, when:when, kind:'regen', media:(p.img||''), caption:JSON.stringify(ov), hashtags:'', name:'文字差し替え' });
