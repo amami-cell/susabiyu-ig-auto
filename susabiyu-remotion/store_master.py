@@ -1864,17 +1864,27 @@ def onboard(arg=None):
         tgt = metas[-1]["properties"]
     tab = tgt["title"]
     rows = sp.values().get(spreadsheetId=sid, range="'%s'!K1:AA60" % tab).execute().get("values", [])
-    hit = None
+    matches = []
     for r in rows:
         r = (r or []) + [""] * (len(REQ_LABELS) - len(r or []))
         nm = str(r[0]).strip()
         if not nm or "表示名" in nm:
             continue
-        if namekey in nm or namekey == slug and slug in nm:
-            hit = r
-            break
-    if not hit:
+        if namekey in nm:
+            matches.append((nm, r))
+    if not matches:
         print("[ONBOARD] 入力用シート(%r)に『%s』を含む行が見つかりません。reqdump で表示名を確認してください。" % (tab, namekey))
+        return
+    # 曖昧ガード：複数店がヒットしたら誤爆せず列挙して止める（天神など地名キーで別店に当たる事故を防ぐ）
+    exact = [r for nm, r in matches if nm == namekey]
+    if exact:
+        hit = exact[0]
+    elif len(matches) == 1:
+        hit = matches[0][1]
+    else:
+        print("[ONBOARD] 『%s』を含む表示名が %d 件あります。別店への誤爆を避けるため、より具体的な表示名で再実行してください：" % (namekey, len(matches)))
+        for nm, _ in matches:
+            print("   - %s" % nm)
         return
 
     def g(i):
