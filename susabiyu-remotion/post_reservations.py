@@ -55,13 +55,13 @@ def _looks_regen(kind, media, caption):
         return True
     m = (media or "").strip()
     base = m.split("/")[-1].lower()
-    if m and not m.lower().startswith("http") and base.startswith("feed_") and base.endswith(".jpg"):
+    if m and not m.lower().startswith("http") and base.startswith(("feed_", "fd_")) and base.endswith(".jpg"):
         c = (caption or "").strip()
         if c.startswith("{") and c.endswith("}"):
             try:
                 import json as _json
                 d = _json.loads(c)
-                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco", "cap")):
+                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco", "cap", "disp", "sub", "desc")):
                     return True
             except Exception:
                 pass
