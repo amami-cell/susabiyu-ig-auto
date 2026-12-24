@@ -142,13 +142,28 @@ def _run_karasuma(keys):
     subprocess.check_call(cmd, cwd=HERE, env=dict(os.environ))
 
 
-def _run_naga(acct, keys):
-    """C系：STORE_ACCOUNT=acct で nagagutsu_feed.py --regen keys。
-    item.design_id 有=Remotion一枚焼き（node必須）／無=PIL(ぎふや短冊)。元写真は配信済み f_<slug>.jpg。"""
+def _naga_account_for(d):
+    """配信dir d の“生成アカウント”を返す。pwa/d/feed.json の store を最優先（実配信の正）、
+    無ければ stores.py の feed_dir 逆引き。例：pwa/gifuya は store=gifuyatenjin（福岡天神）。"""
+    fp = os.path.join(HERE, "..", "pwa", d, "feed.json")
+    try:
+        st = json.load(open(fp, encoding="utf-8")).get("store")
+        if st and st in stores.STORES:
+            return st
+    except Exception:
+        pass
+    return NAGA_DIR2ACCT.get(d)
+
+
+def _run_naga(acct, out_dir, keys):
+    """C系：STORE_ACCOUNT=acct・REGEN_OUT_DIR=out_dir で nagagutsu_feed.py --regen keys。
+    item.design_id 有=Remotion一枚焼き（node必須）／無=PIL(ぎふや短冊)。元写真は配信済み f_<slug>.jpg。
+    out_dir を明示するのは、account と配信dir が食い違う店（福岡天神＝account gifuyatenjin / dir gifuya）対策。"""
     env = dict(os.environ)
     env["STORE_ACCOUNT"] = acct
+    env["REGEN_OUT_DIR"] = out_dir
     cmd = [sys.executable, os.path.join(HERE, "nagagutsu_feed.py"), "--regen", ",".join(keys)]
-    print("[REGEN] run: naga", "STORE_ACCOUNT=%r" % acct, ",".join(keys))
+    print("[REGEN] run: naga", "STORE_ACCOUNT=%r" % acct, "OUT=%s" % out_dir, ",".join(keys))
     subprocess.check_call(cmd, cwd=HERE, env=env)
 
 
@@ -180,7 +195,7 @@ def scan_needs_node():
             continue
         if d in A_DIRS or d in KARASUMA_DIRS:
             continue
-        if d in NAGA_DIR2ACCT:   # nagagutsu_feed 系＝Remotionの可能性あり→node準備
+        if _naga_account_for(d):   # nagagutsu_feed 系＝Remotionの可能性あり→node準備
             return True
     return False
 
@@ -249,13 +264,14 @@ def process(live=True):
                 print("[REGEN] 失敗 dir=%s: %s" % (d, e))
                 for (i, key, _ov) in items:
                     fail_rows.append((i, "再生成失敗: %s" % str(e)[:60]))
-        elif d in NAGA_DIR2ACCT:
+        elif _naga_account_for(d):
+            acct = _naga_account_for(d)
             for (_i, key, ov) in items:
                 _merge_overrides(out_dir, key, ov)
             keys = sorted({key for (_i, key, _ov) in items})
             try:
                 if live:
-                    _run_naga(NAGA_DIR2ACCT[d], keys)
+                    _run_naga(acct, out_dir, keys)
                 for (i, key, _ov) in items:
                     done_rows.append(i)
             except Exception as e:
