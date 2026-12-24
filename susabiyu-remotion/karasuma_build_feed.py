@@ -19,10 +19,9 @@ import json
 import glob
 import re
 
-from google.oauth2 import service_account
-from googleapiclient.discovery import build
-from googleapiclient.http import MediaIoBaseDownload
 from PIL import Image
+# google 系は Drive取得(main/build)でだけ使う。--regen は Drive不要なので遅延importにして
+# 依存が無い環境でも作り直しが動くようにする（regen は CI の Pillow だけで完結）。
 
 import karasuma_captions as kc
 import karasuma_feed_design as fd
@@ -69,6 +68,9 @@ def _webp(src_jpg):
 
 
 def main():
+    from google.oauth2 import service_account
+    from googleapiclient.discovery import build
+    from googleapiclient.http import MediaIoBaseDownload
     cp = _creds_path()
     if not cp:
         print("NG: service_account の creds.json が見つかりません"); sys.exit(1)
@@ -312,5 +314,64 @@ def main():
         n, len(items), " ".join("%s=%d" % (k, len(v)) for k, v in _cats.items()), OUT_DIR))
 
 
+def _load_overrides():
+    """pwa/karasuma/overrides.json（key→{name,cap}）。無ければ空。確認アプリの『文字を直す』用。"""
+    p = os.path.join(OUT_DIR, "overrides.json")
+    try:
+        d = json.load(open(p, encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def regen(only_keys):
+    """既存の feed_NNN_j/k を、overrides.json（または feed.json現値）の料理名/説明で“その1枚だけ”作り直す。
+    元写真は写真ピッカー用に残っている pwa/karasuma/ph/food_NNN.jpg を使う（Drive不要・速い）。
+    デザイン（縦書き意匠・ロゴ・地名バッジ）はそのまま、焼き込み文字だけ差し替える。"""
+    import time
+    ov_all = _load_overrides()
+    fp = os.path.join(OUT_DIR, "feed.json")
+    try:
+        feed = json.load(open(fp, encoding="utf-8"))
+    except Exception:
+        feed = {"items": [], "count": 0}
+    by_design = {it.get("design"): it for it in feed.get("items", [])}
+    done = []
+    for key in only_keys:
+        m = re.match(r"^feed_(\d+)_([jk])$", key.strip())
+        if not m:
+            print("[KARASUMA][regen] 未知のキー:", key); continue
+        n = int(m.group(1)); suffix = m.group(2)
+        design = key + ".jpg"
+        it = by_design.get(design)
+        if not it:
+            print("[KARASUMA][regen] feed.jsonに無い:", design); continue
+        src = os.path.join(OUT_DIR, "ph", "food_%03d.jpg" % n)
+        if not os.path.exists(src):
+            print("[KARASUMA][regen] 元写真なし:", src); continue
+        ov = ov_all.get(key) or ov_all.get(design) or {}
+        name = ov.get("name", it.get("name") or it.get("title") or "")
+        cap = ov.get("cap", it.get("cap") or "")
+        jpg = os.path.join(OUT_DIR, design)
+        if suffix == "j":
+            fd.render_tate_j(src, jpg, name, cap, quality=QUALITY)
+        else:
+            fd.render_tate_k(src, jpg, name, cap, quality=QUALITY)
+        _webp(jpg)
+        it.update({"name": name, "title": name, "cap": cap, "v": int(time.time())})
+        done.append(key)
+        print("[KARASUMA][regen] rebuilt %s name=%r" % (key, name))
+    feed["count"] = len(feed.get("items", []))
+    with open(fp, "w", encoding="utf-8") as fh:
+        json.dump(feed, fh, ensure_ascii=False, indent=1)
+    print("[KARASUMA][regen] %d枚 作り直し -> %s" % (len(done), OUT_DIR))
+    return done
+
+
 if __name__ == "__main__":
-    main()
+    _args = [a for a in sys.argv[1:] if a.strip()]
+    if _args and _args[0] == "--regen":
+        keys = [k for a in _args[1:] for k in a.split(",") if k.strip()]
+        regen(keys)
+    else:
+        main()

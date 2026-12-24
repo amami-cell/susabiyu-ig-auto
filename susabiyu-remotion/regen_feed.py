@@ -31,6 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # 配信ディレクトリ → (生成器モジュール, STORE_ACCOUNT)。
 #   A系は susabiyu_build_feed を STORE_ACCOUNT 切替で共用（OUT_DIR=pwa/(acct or 'susabiyu')）。
 A_DIRS = {"susabiyu": "", "temmabashi": "temmabashi", "kabukicho": "kabukicho", "shinjuku": "shinjuku"}
+# B系：鮨処すさび湯（和モダン・PIL）。karasuma_build_feed.py --regen で ph/food_NNN.jpg から作り直す。
+KARASUMA_DIRS = {"karasuma"}
 
 
 def _creds():
@@ -66,7 +68,7 @@ def _looks_regen(kind, media, caption):
         if c.startswith("{") and c.endswith("}"):
             try:
                 d = json.loads(c)
-                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco")):
+                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco", "cap")):
                     return True
             except Exception:
                 pass
@@ -82,7 +84,7 @@ def _parse_overrides(caption):
     if not isinstance(d, dict):
         return None
     out = {}
-    for k in ("headline", "name", "store", "price"):
+    for k in ("headline", "name", "store", "price", "cap"):
         if k in d and d[k] is not None:
             out[k] = str(d[k])
     if "reco" in d:
@@ -111,6 +113,13 @@ def _run_a_family(acct, keys):
     cmd = [sys.executable, os.path.join(HERE, "susabiyu_build_feed.py"), "--regen", ",".join(keys)]
     print("[REGEN] run:", "STORE_ACCOUNT=%r" % acct, " ".join(cmd[-2:]))
     subprocess.check_call(cmd, cwd=HERE, env=env)
+
+
+def _run_karasuma(keys):
+    """B系：karasuma_build_feed.py --regen keys（Drive不要・ph/food_NNN.jpg から作り直す）。"""
+    cmd = [sys.executable, os.path.join(HERE, "karasuma_build_feed.py"), "--regen", ",".join(keys)]
+    print("[REGEN] run: karasuma", ",".join(keys))
+    subprocess.check_call(cmd, cwd=HERE, env=dict(os.environ))
 
 
 def process(live=True):
@@ -158,6 +167,19 @@ def process(live=True):
             try:
                 if live:
                     _run_a_family(A_DIRS[d], keys)
+                for (i, key, _ov) in items:
+                    done_rows.append(i)
+            except Exception as e:
+                print("[REGEN] 失敗 dir=%s: %s" % (d, e))
+                for (i, key, _ov) in items:
+                    fail_rows.append((i, "再生成失敗: %s" % str(e)[:60]))
+        elif d in KARASUMA_DIRS:
+            for (_i, key, ov) in items:
+                _merge_overrides(out_dir, key, ov)
+            keys = sorted({key for (_i, key, _ov) in items})
+            try:
+                if live:
+                    _run_karasuma(keys)
                 for (i, key, _ov) in items:
                     done_rows.append(i)
             except Exception as e:

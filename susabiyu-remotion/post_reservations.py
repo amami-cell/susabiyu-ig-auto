@@ -61,7 +61,7 @@ def _looks_regen(kind, media, caption):
             try:
                 import json as _json
                 d = _json.loads(c)
-                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco")):
+                if isinstance(d, dict) and any(k in d for k in ("headline", "name", "store", "price", "reco", "cap")):
                     return True
             except Exception:
                 pass
