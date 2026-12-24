@@ -9,7 +9,8 @@ on:
     - cron: "*/10 1-13 * * *"
   workflow_dispatch: {}
 permissions:
-  contents: write   # 再生成した画像/feed.json を main に push（→deploy_pwa起動）
+  contents: write   # 再生成した画像/feed.json を main に push
+  actions: write    # 変更があった時だけ deploy_pwa を dispatch（bot push は他WFを起動しないため）
 concurrency:
   group: susabiyu-regen-feed
   cancel-in-progress: false
@@ -47,4 +48,13 @@ jobs:
           else
             git commit -m "regen: 文字差し替えを反映（確認アプリの作り直し依頼）"
             for i in 1 2 3 4; do git push origin HEAD:main && break || sleep $((i*5)); done
+            echo "DEPLOY=1" >> "$GITHUB_ENV"
           fi
+      - name: deploy_pwa を起動（変更があった時だけ・配信へ反映）
+        if: env.DEPLOY == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # bot(GITHUB_TOKEN)の push は push トリガを起動しないが、workflow_dispatch は例外として起動する。
+          gh api repos/${{ github.repository }}/actions/workflows/deploy_pwa.yml/dispatches \
+            -X POST -f ref=main && echo "deploy_pwa を dispatch しました" || echo "dispatch 失敗（workflow_run 側で拾われる可能性あり）"
