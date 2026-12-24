@@ -1961,15 +1961,18 @@ const TEXTEDIT_UI={ sid:null, sel:null };
 // 文字差し替え再生成の対応ディレクトリ（regen_feed.py の A_DIRS と一致させる）。順次拡張。
 const REGEN_A=new Set(['susabiyu','temmabashi','kabukicho','shinjuku']);      // A系：見出し＋料理名＋店名/価格/おすすめ
 const REGEN_KARASUMA=new Set(['karasuma']);                                   // B系：鮨処すさび湯（料理名＋説明）
-const REGEN_READY=new Set([...REGEN_A, ...REGEN_KARASUMA]);
-const regenKind=dir=>REGEN_KARASUMA.has(dir)?'karasuma':'A';
+// C系：nagagutsu_feed が焼く Remotion店（本番と同一意匠で“その1枚だけ”焼き直し＝ドリフト無しを実測確認）。
+//   料理名を直すのが主用途（例：こまつ原は料理名が仮）。ぎふや系(福岡天神/天満橋/ひよこ/大樋/たぬきや/熊鳥)は別系統＝順次。
+const REGEN_NAGA=new Set(['nagagutsu','goldporta','gold','goldohatsu','goldyokohama','arata','umami','kadoma','lucua','chachan','ndanda','sannomiya','taishusushi','komatsubara']);
+const REGEN_READY=new Set([...REGEN_A, ...REGEN_KARASUMA, ...REGEN_NAGA]);
+const regenKind=dir=> REGEN_KARASUMA.has(dir)?'karasuma' : (REGEN_NAGA.has(dir)?'naga' : 'A');
 function openTextEdit(defSid){ TEXTEDIT_UI.sid=defSid||TEXTEDIT_UI.sid||((STORE_MASTER.find(s=>s.connected)||{}).id); TEXTEDIT_UI.sel=null;
   const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
   async function draw(){ const sid=TEXTEDIT_UI.sid; const list=await loadStoreFeed(sid);
     const opts=STORE_MASTER.filter(s=>s.connected).map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${_dzEsc(s.name)}</option>`).join('');
     let body;
     if(!REGEN_READY.has(feedDir(sid))){
-      body = `<div class="py-10 text-center text-[12px] text-slate-500">この店の「文字を直す（作り直し）」は<b>順次対応予定</b>です。<br>まず三条系（三条・天満橋・歌舞伎町・新宿）から対応しています。<br>上のプルダウンで対応店を選べます。</div>`;
+      body = `<div class="py-10 text-center text-[12px] text-slate-500">この店の「文字を直す（作り直し）」は<b>順次対応予定</b>です。<br>三条系・鮨処すさび湯・ナガグツ/GOLD/arata/umami/こまつ原ほかに対応中（ぎふや系は準備中）。<br>上のプルダウンで対応店を選べます。</div>`;
     } else if(TEXTEDIT_UI.sel==null){
       body = list.length
         ? `<div class="text-[11px] text-slate-500 mb-2">文字を直したい投稿をタップ。本物のデザインそのままで、焼き込み文字だけ打ち替えます。</div>
@@ -1983,6 +1986,11 @@ function openTextEdit(defSid){ TEXTEDIT_UI.sid=defSid||TEXTEDIT_UI.sid||((STORE_
               <input id="teName" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]" value="${_dzEsc(p.name||p.title||'')}"></div>
             <div><div class="text-[11px] font-bold text-slate-500 mb-0.5">説明（小さな添え文）</div>
               <textarea id="teCap" rows="2" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]">${_dzEsc(p.cap||'')}</textarea></div>`
+        : kind==='naga'
+        ? `<div><div class="text-[11px] font-bold text-slate-500 mb-0.5">料理名（画像の大きな文字）</div>
+              <input id="teName" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]" value="${_dzEsc(p.name||p.title||'')}"></div>
+            <div><div class="text-[11px] font-bold text-slate-500 mb-0.5">説明（小さな添え文／空欄＝料理名から自動）</div>
+              <input id="teDesc" placeholder="空欄なら自動（今のまま）" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]"></div>`
         : `<div><div class="text-[11px] font-bold text-slate-500 mb-0.5">見出し（画像の大きな文字・改行可）</div>
               <textarea id="teHead" rows="2" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]">${_dzEsc(p.title||'')}</textarea></div>
             <div><div class="text-[11px] font-bold text-slate-500 mb-0.5">料理名</div>
@@ -2014,6 +2022,9 @@ function openTextEdit(defSid){ TEXTEDIT_UI.sid=defSid||TEXTEDIT_UI.sid||((STORE_
       if(kind==='karasuma'){ const name=val('teName'); const cap=val('teCap');
         if(!name && !cap){ msg.innerHTML='<span class="text-rose-600">料理名か説明を入れてください。</span>'; return; }
         ov={}; if(name) ov.name=name; if(cap) ov.cap=cap;
+      } else if(kind==='naga'){ const name=val('teName'); const desc=val('teDesc');
+        if(!name && !desc){ msg.innerHTML='<span class="text-rose-600">料理名を入れてください。</span>'; return; }
+        ov={}; if(name) ov.name=name; if(desc) ov.desc=desc;
       } else { const head=val('teHead'); const name=val('teName'); const reco=el('teReco')&&el('teReco').checked; const store=val('teStore'); const price=val('tePrice');
         if(!head && !name){ msg.innerHTML='<span class="text-rose-600">見出しか料理名を入れてください。</span>'; return; }
         ov={ reco:reco }; if(head) ov.headline=head; if(name) ov.name=name; if(store) ov.store=store; if(price) ov.price=price;
