@@ -2022,6 +2022,109 @@ def onboard(arg=None):
     print("=" * 64)
 
 
+def storefolders(arg=None):
+    """新店の『<表示名> 画像』『<表示名> 音楽』フォルダを、既存の素材親フォルダ配下に bot(SA) 所有で
+    作成し、オーナーへ共有する（冪等＝既にあれば再作成しない）。表示名は受付シート(入力用)から取得。
+    使い方: python store_master.py storefolders "<slug> <表示名の一部>"
+      例:   python store_master.py storefolders "golddaisan 大阪駅前第3ビル"
+    作成後に onboard を再実行すると dest(folders.food) がこの画像フォルダに解決する。
+    （setup は『投稿素材/食事…』の旧ツリー、distdrive は全店一括＋新親作成のため、単店にはこのモードを使う）"""
+    import re as _re
+    a = (arg or "").strip()
+    if not a:
+        print("[FOLDERS] 使い方: python store_master.py storefolders \"<slug> <表示名の一部>\""); return
+    parts = a.split(None, 1)
+    slug = parts[0].strip()
+    namekey = (parts[1].strip() if len(parts) > 1 else slug)
+    sid = (os.environ.get("REQ_SHEET_ID", "") or REQ_SHEET_FALLBACK).strip()
+    m = _re.search(r"/spreadsheets/d/([a-zA-Z0-9_-]+)", sid)
+    if m:
+        sid = m.group(1)
+    cr = _creds(); sp = _sheets(cr); drive = _drive(cr)
+
+    # 受付シート(入力用)から表示名を取得（onboard と同じ曖昧ガード）
+    metas = sp.get(spreadsheetId=sid, fields="sheets.properties(title,index)").execute().get("sheets", [])
+    tab = None
+    for x in metas:
+        pr = x["properties"]
+        if pr.get("title") == "入力用" or pr.get("index") == 1:
+            tab = pr["title"]; break
+    if not tab:
+        tab = metas[-1]["properties"]["title"]
+    rows = sp.values().get(spreadsheetId=sid, range="'%s'!K1:AA60" % tab).execute().get("values", [])
+    matches = []
+    for r in rows:
+        r = (r or []) + [""] * (len(REQ_LABELS) - len(r or []))
+        nm = str(r[0]).strip()
+        if not nm or "表示名" in nm:
+            continue
+        if namekey in nm:
+            matches.append(nm)
+    if not matches:
+        print("[FOLDERS] 入力用に『%s』を含む行が見つかりません。reqdump で確認を。" % namekey); return
+    exact = [nm for nm in matches if nm == namekey]
+    if exact:
+        store_name = exact[0]
+    elif len(matches) == 1:
+        store_name = matches[0]
+    else:
+        print("[FOLDERS] 『%s』が複数一致。具体的な表示名で再実行してください：" % namekey)
+        for nm in matches:
+            print("   - %s" % nm)
+        return
+
+    def find_folders(extra):
+        q = "mimeType='application/vnd.google-apps.folder' and trashed=false and " + extra
+        out = []; page = None
+        while True:
+            res = drive.files().list(q=q, fields="nextPageToken, files(id,name,parents,driveId)",
+                pageSize=100, pageToken=page, supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+            out += res.get("files", []); page = res.get("nextPageToken")
+            if not page:
+                break
+        return out
+
+    # 置き場（親フォルダ）を特定：同チェーンの既存『 画像』フォルダの親を最優先（同じ棚に置く）
+    prefix = (store_name.split()[0] if store_name else slug).replace("'", "")
+    parent = None; parent_src = ""
+    for f in find_folders("name contains '%s' and name contains ' 画像'" % prefix):
+        ps = f.get("parents") or []
+        if ps:
+            parent = ps[0]; parent_src = "同チェーン『%s』の親" % f["name"]; break
+    if not parent:
+        for f in find_folders("name contains ' 画像'"):
+            ps = f.get("parents") or []
+            if ps:
+                parent = ps[0]; parent_src = "既存『%s』の親" % f["name"]; break
+    if not parent:
+        pf = find_folders("name contains '投稿素材（画像・音楽）'")
+        if pf:
+            parent = pf[0]["id"]; parent_src = pf[0]["name"]
+    if not parent:
+        print("[FOLDERS] 素材の親フォルダが見つかりません。先に distdrive を実行してください。"); return
+
+    # 冪等：親配下に既存の『<表示名> 画像/音楽』があれば再利用、無ければ作成
+    def ensure(label):
+        ex = find_folders("'%s' in parents and name = '%s'" % (parent, label.replace("'", "\\'")))
+        if ex:
+            print("[FOLDERS] 既存を再利用: %s (%s)" % (label, ex[0]["id"])); return ex[0]["id"]
+        fid = _mkfolder(drive, label, parent)
+        print("[FOLDERS] 作成: %s (%s)" % (label, fid)); return fid
+
+    img_label = "%s 画像" % store_name
+    mus_label = "%s 音楽" % store_name
+    img = ensure(img_label)
+    mus = ensure(mus_label)
+    _share(drive, img, SHARE_EMAIL)
+    _share(drive, mus, SHARE_EMAIL)
+    print("-" * 60)
+    print("[FOLDERS] 置き場(親) = %s (%s)" % (parent_src, parent))
+    print("[FOLDERS] 画像フォルダ dest = %s  （%s）" % (img, img_label))
+    print("[FOLDERS] 音楽フォルダ      = %s  （%s）" % (mus, mus_label))
+    print("[FOLDERS] 共有先: %s（親からの継承＋個別付与）" % SHARE_EMAIL)
+    print("[FOLDERS] 次: onboard を再実行すると folders.food / drive_sync dest がこの画像フォルダに解決します。")
+
+
 if __name__ == "__main__":
     mode = (sys.argv[1] if len(sys.argv) > 1 else "init").strip().lower()
     arg = sys.argv[2].strip() if len(sys.argv) > 2 else None
@@ -2119,5 +2222,7 @@ if __name__ == "__main__":
         uploadurl(arg)
     elif mode == "onboard":
         onboard(arg)
+    elif mode == "storefolders":
+        storefolders(arg)
     else:
-        print("使い方: python store_master.py init | setup [store_id] | columns | intake | requestsheet | roster | names | pending | saemail | distsheet | onboard \"<slug> <表示名>\" | all")
+        print("使い方: python store_master.py init | setup [store_id] | columns | intake | requestsheet | roster | names | pending | saemail | distsheet | onboard \"<slug> <表示名>\" | storefolders \"<slug> <表示名>\" | all")
