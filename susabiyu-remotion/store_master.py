@@ -1923,10 +1923,20 @@ def onboard(arg=None):
             if f["id"] not in seen:
                 seen.add(f["id"])
                 cands.append(f)
-    # dest＝「画像」を含むマイドライブ(bot所有)フォルダを最優先
-    mydrive_img = [c for c in cands if "画像" in c["name"] and not c.get("driveId")]
-    any_img = [c for c in cands if "画像" in c["name"]]
-    dest = (mydrive_img[0] if mydrive_img else (any_img[0] if any_img else (cands[0] if cands else None)))
+    # dest は「その店を一意に指す語(namekey)を名前に含む画像フォルダ」からのみ採用する。
+    # 同チェーンの別店フォルダ（例『フレンチ酒場GOLDお初 画像』）を誤採用しないための安全ガード。
+    # （開店前で店のフォルダが未作成なら dest は TODO のままにし、兄弟店フォルダに吸われないようにする）
+    def _img(c):
+        return "画像" in c["name"]
+
+    def _own_key(c):
+        # namekey（例『大阪駅前第3ビル』）か slug を名前に含めば“その店の”フォルダとみなす
+        return (namekey and namekey in c["name"]) or (slug and slug in c["name"])
+
+    own_img = [c for c in cands if _img(c) and _own_key(c)]
+    own_img_my = [c for c in own_img if not c.get("driveId")]
+    pick = (own_img_my[0] if own_img_my else (own_img[0] if own_img else None))
+    dest = pick
     dest_id = dest["id"] if dest else ""
     dest_name = dest["name"] if dest else ""
 
@@ -1936,13 +1946,21 @@ def onboard(arg=None):
     print("  紹介文=%s" % (intro[:70] or "(空)"))
     print("-" * 64)
     if cands:
-        print("[Driveフォルダ候補]（dest/folders.food に使う『画像』フォルダを確認。源泉は共有ドライブ側）")
+        print("[Driveフォルダ候補]（dest＝その店の『画像』フォルダ。兄弟店フォルダは誤採用しない）")
         for c in cands[:15]:
             loc = "共有ドライブ" if c.get("driveId") else "マイドライブ"
-            mark = " ← dest採用" if c["id"] == dest_id else ""
+            if c["id"] == dest_id:
+                mark = " ← dest採用（この店のフォルダ）"
+            elif _img(c) and not _own_key(c):
+                mark = " （※別店の画像フォルダ・不採用）"
+            else:
+                mark = ""
             print("  [%s] %s | %s%s" % (loc, c["id"], c["name"], mark))
     else:
         print("[Driveフォルダ候補] 見つからず。先に setup/distdrive で『%s 画像』等を作成してから再実行、または手動でIDを入れてください。" % (store_name or slug))
+    if not dest_id:
+        print("  ⚠ この店(『%s』)の画像フォルダが見つかりません（開店前で未作成の可能性）。dest は TODO のままにしました。"
+              " 兄弟店フォルダは誤採用を避けるため採用していません。setup/distdrive で作成後に再実行してください。" % (namekey or slug))
     print("-" * 64)
 
     fb = catch if catch else ("%sの夜は、%sで。" % (region or "この街", store_name or slug))
