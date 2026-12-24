@@ -2001,7 +2001,7 @@ function openDesignEditor(opts){
     </div>
     <div class="flex-1 min-h-0 flex flex-col sm:flex-row">
       <div class="order-2 sm:order-1 w-full sm:w-[220px] shrink-0 bg-slate-800 text-white overflow-auto p-2 text-[12px] space-y-2 max-h-[38vh] sm:max-h-none">
-        <div><button onclick="dzPickBase()" class="w-full px-2 py-2 bg-violet-600 hover:bg-violet-500 rounded text-[12px] font-bold">🖼 ベースを選ぶ（投稿画像）</button></div>
+        <div class="space-y-1"><button onclick="dzMakePost()" class="w-full px-2 py-2 bg-emerald-600 hover:bg-emerald-500 rounded text-[12px] font-bold">✍️ 投稿風に作る（文字編集）</button><button onclick="dzPickBase()" class="w-full px-2 py-2 bg-violet-600 hover:bg-violet-500 rounded text-[12px] font-bold">🖼 完成画像をベースに（覆って調整）</button></div>
         <div><div class="font-bold text-slate-300 mb-1">色味</div><div class="grid grid-cols-3 sm:grid-cols-2 gap-1">${DZ_FILTERS.map((f,i)=>`<button onclick="dzFilter(${i})" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px] hover:bg-slate-600">${f[0]}</button>`).join('')}</div></div>
         <div><div class="font-bold text-slate-300 mb-1">③型</div><div class="grid grid-cols-3 sm:grid-cols-2 gap-1">${DZ_TYPES.map((t,i)=>`<button onclick="dzType(${i})" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px] hover:bg-slate-600">${t}</button>`).join('')}</div></div>
         <div><div class="font-bold text-slate-300 mb-1">配色</div><div class="grid grid-cols-2 gap-1">${DZ_PAL.map((p,i)=>`<button onclick="dzPal(${i})" class="flex items-center gap-1 px-1.5 py-1.5 bg-slate-700 rounded text-[11px] hover:bg-slate-600"><span class="w-3 h-3 rounded-full shrink-0" style="background:${p[1]}"></span>${p[0]}</button>`).join('')}</div><button onclick="dzRandom()" class="mt-1 w-full px-1.5 py-1.5 bg-indigo-600 rounded text-[11px]">🎲おまかせ</button></div>
@@ -2009,17 +2009,34 @@ function openDesignEditor(opts){
         <div><div class="font-bold text-slate-300 mb-1">⑤追加</div><div class="grid grid-cols-3 sm:grid-cols-2 gap-1"><button onclick="dzAdd('text')" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋文字</button><button onclick="dzAddPhoto()" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋写真</button><button onclick="dzAdd('rect')" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋四角</button><button onclick="dzAdd('circle')" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋丸</button><button onclick="dzAdd('line')" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px]">＋線</button></div></div>
       </div>
       <div class="order-1 sm:order-2 flex-1 min-h-[42vh] grid place-items-center overflow-auto p-3" id="dzStage"></div>
-      <div class="order-3 w-full sm:w-[160px] shrink-0 bg-slate-800 text-white overflow-auto p-2 text-[12px] max-h-[22vh] sm:max-h-none"><div class="font-bold text-slate-300 mb-1">レイヤー</div><div id="dzLayers" class="space-y-1"></div><div class="mt-2 text-[10px] text-slate-400 hidden sm:block">選択中：Deleteで削除／Ctrl+Dで複製／矢印で微調整</div></div>
+      <div class="order-3 w-full sm:w-[180px] shrink-0 bg-slate-800 text-white overflow-auto p-2 text-[12px] max-h-[30vh] sm:max-h-none"><div id="dzProps" class="mb-2"></div><div class="font-bold text-slate-300 mb-1">レイヤー</div><div id="dzLayers" class="space-y-1"></div><div class="mt-2 text-[10px] text-slate-400 hidden sm:block">選択中：Deleteで削除／Ctrl+Dで複製／矢印で微調整</div></div>
     </div></div>`;
   document.getElementById('dzTitle').oninput=e=>{ const t=DZ.els.find(x=>x.type==='text'); if(t){ t.text=e.target.value; dzRender(); } };
   dzRender();
   document.onkeydown=dzKey;
-  // 入口（🎨つくる/販促画像で作る）から来てベース未指定なら、まず「ベースを選ぶ」を開く
-  if(opts.offerBase && !opts.baseUrl) setTimeout(dzPickBase, 60);
+  // 入口（🎨つくる/販促画像で作る）から来てベース未指定なら、まず「投稿風に作る（写真を選ぶ→文字編集）」を開く
+  if(opts.offerBase && !opts.baseUrl) setTimeout(dzMakePost, 60);
 }
 // 生成済み投稿画像をベースに採用（全店から選択）。採用したらキャンバスをその1枚にし、上から色味・文字を調整。
 window.dzPickBase=()=>{ if(!DZ) return; openBasePicker(DZ.storeId, (url,name,cap,sid)=>{ DZ.storeId=sid; DZ.filter=''; DZ.els=[ {type:'image',x:0,y:0,w:1080,h:1350,rot:0,src:url} ]; DZ.sel=-1; dzRender(); dzPush(); }); };
 window.dzFilter=i=>{ if(!DZ) return; DZ.filter=(DZ_FILTERS[i]||['',''])[1]; dzRender(); dzPush(); };
+function _dzHex(c){ c=(c||'').trim(); if(/^#[0-9a-f]{6}$/i.test(c)) return c; const m=/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c); if(m) return '#'+m[1]+m[1]+m[2]+m[2]+m[3]+m[3]; return '#ffffff'; }
+window.dzpSet=k=>{ if(!DZ) return; const el=DZ.els[DZ.sel]; if(!el) return; if(k==='weight'){ el.weight=(el.weight||700)>=800?700:800; } else if(k==='shadow'){ el.shadow=!el.shadow; } else if(k==='left'||k==='center'||k==='right'){ el.align=k; } dzRender(); dzPush(); };
+window.dzDelSel=()=>{ if(!DZ||DZ.sel<0) return; DZ.els.splice(DZ.sel,1); DZ.sel=-1; dzRender(); dzPush(); };
+window.dzDupSel=()=>{ if(!DZ||DZ.sel<0) return; const c=JSON.parse(JSON.stringify(DZ.els[DZ.sel])); c.x=(c.x||0)+30; c.y=(c.y||0)+30; DZ.els.push(c); DZ.sel=DZ.els.length-1; dzRender(); dzPush(); };
+// 投稿風（文字編集できる）＝生成投稿のレイアウトを編集可能レイヤーで再現。背景写真の上に 店名/おすすめ/見出し/料理名 を“文字”として置く。
+window.dzPostStyle=(o)=>{ if(!DZ) return; o=o||{}; const photos=DZ.els.filter(x=>x.type==='image'); const sm=(typeof STORE_MASTER!=='undefined'?STORE_MASTER:[]).find(x=>x.id===DZ.storeId)||{}; const sname=o.store||sm.name||'お店'; const head=o.headline||'本日のおすすめ'; const dish=o.dish||'看板メニュー'; const ac=DZ.ac||'#d4a574';
+  const layers=[
+    {type:'rect',x:0,y:770,w:1080,h:580,rot:0,bg:'rgba(0,0,0,.001)',grad:{dir:'to top',from:'rgba(10,6,3,.92)',to:'rgba(10,6,3,0)'}},
+    {type:'text',x:60,y:70,w:560,h:70,rot:0,text:sname,color:'#fff',size:46,weight:800,align:'left',shadow:true},
+    {type:'text',x:60,y:146,w:300,h:46,rot:0,text:'★おすすめ',color:ac,size:34,weight:800,align:'left',shadow:true},
+    {type:'text',x:70,y:900,w:940,h:300,rot:0,text:head,color:'#fff',size:120,weight:800,align:'left',shadow:true},
+    {type:'line',x:72,y:1210,w:150,h:8,rot:0,bg:ac},
+    {type:'text',x:70,y:1232,w:940,h:70,rot:0,text:dish,color:ac,size:48,weight:800,align:'left',shadow:true}
+  ];
+  DZ.els=photos.concat(layers); DZ.sel=DZ.els.length-3; dzRender(); dzPush(); };
+// 投稿風フロー：きれいな店写真を1枚選ぶ→全面背景にして、編集できる投稿レイアウトを乗せる（文字は全部その場で直せる）。
+window.dzMakePost=()=>{ if(!DZ) return; openPhotoPicker(DZ.storeId||null,(src,nm)=>{ DZ.filter=''; DZ.els=[ {type:'image',x:0,y:0,w:1080,h:1350,rot:0,src} ]; dzPostStyle({dish:(nm||'').replace(/\.(jpe?g|png|webp)$/i,'').slice(0,18)||'看板メニュー'}); }); };
 /* 文字の折返し＆自動縮小（枠内に必ず収める）。プレビューと書き出しで共通＝見たまま書き出す。はみ出し/見切れを無くす。 */
 const _dzMeasCtx=document.createElement('canvas').getContext('2d');
 function _dzFont(el,size){ return `${el.weight||700} ${size}px "Noto Sans JP","Noto Sans",sans-serif`; }
@@ -2054,6 +2071,23 @@ function dzRender(){
   html+=`</div>`; stage.innerHTML=html;
   // layers
   document.getElementById('dzLayers').innerHTML=DZ.els.map((el,i)=>`<button onclick="DZ.sel=${i};dzRender()" class="w-full text-left px-1.5 py-1 rounded text-[11px] ${i===DZ.sel?'bg-indigo-600':'bg-slate-700'}">${i+1}. ${el.type==='text'?('文字「'+(el.text||'').slice(0,6)+'」'):el.type}</button>`).reverse().join('');
+  // 選択中レイヤーの編集（文字はその場で打ち替え＝第2弾の核）
+  const pe=document.getElementById('dzProps'); if(pe){ const el=DZ.els[DZ.sel];
+    if(el && el.type==='text'){
+      pe.innerHTML=`<div class="font-bold text-slate-300 mb-1">文字を直す</div>
+        <textarea id="dzpText" rows="2" class="w-full bg-slate-700 rounded px-1.5 py-1 text-[12px] mb-1" placeholder="文字を入力">${_dzEsc(el.text||'')}</textarea>
+        <div class="flex items-center gap-1 mb-1"><span class="text-[10px] text-slate-400 w-8">大きさ</span><input id="dzpSize" type="range" min="20" max="320" value="${Math.round(el.size||72)}" class="flex-1"></div>
+        <div class="flex items-center gap-1 mb-1"><span class="text-[10px] text-slate-400 w-8">色</span><input id="dzpColor" type="color" value="${_dzHex(el.color||'#ffffff')}" class="w-8 h-6 bg-transparent"><button onclick="dzpSet('weight')" class="ml-auto px-1.5 py-0.5 bg-slate-700 rounded text-[11px]">${(el.weight||700)>=800?'太い✓':'太く'}</button><button onclick="dzpSet('shadow')" class="px-1.5 py-0.5 bg-slate-700 rounded text-[11px]">${el.shadow?'影✓':'影'}</button></div>
+        <div class="grid grid-cols-3 gap-1 mb-1"><button onclick="dzpSet('left')" class="px-1 py-0.5 bg-slate-700 rounded text-[11px] ${(el.align||'left')==='left'?'ring-1 ring-indigo-400':''}">左</button><button onclick="dzpSet('center')" class="px-1 py-0.5 bg-slate-700 rounded text-[11px] ${el.align==='center'?'ring-1 ring-indigo-400':''}">中央</button><button onclick="dzpSet('right')" class="px-1 py-0.5 bg-slate-700 rounded text-[11px] ${el.align==='right'?'ring-1 ring-indigo-400':''}">右</button></div>
+        <div class="flex gap-1"><button onclick="dzDupSel()" class="flex-1 px-1 py-0.5 bg-slate-700 rounded text-[11px]">複製</button><button onclick="dzDelSel()" class="flex-1 px-1 py-0.5 bg-rose-700 rounded text-[11px]">削除</button></div>`;
+      const ta=document.getElementById('dzpText'); if(ta){ ta.oninput=e=>{ el.text=e.target.value; dzRender(); setTimeout(()=>{ const t=document.getElementById('dzpText'); if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); } },0); }; ta.onchange=()=>dzPush(); }
+      const sz=document.getElementById('dzpSize'); if(sz){ sz.oninput=e=>{ el.size=+e.target.value; dzRender(); }; sz.onchange=()=>dzPush(); }
+      const cl=document.getElementById('dzpColor'); if(cl){ cl.oninput=e=>{ el.color=e.target.value; dzRender(); }; cl.onchange=()=>dzPush(); }
+    } else if(el && (el.type==='rect'||el.type==='circle'||el.type==='line')){
+      pe.innerHTML=`<div class="font-bold text-slate-300 mb-1">色</div><input id="dzpBg" type="color" value="${_dzHex(el.bg||'#000000')}" class="w-10 h-7 bg-transparent"><div class="flex gap-1 mt-1"><button onclick="dzDupSel()" class="flex-1 px-1 py-0.5 bg-slate-700 rounded text-[11px]">複製</button><button onclick="dzDelSel()" class="flex-1 px-1 py-0.5 bg-rose-700 rounded text-[11px]">削除</button></div>`;
+      const bg=document.getElementById('dzpBg'); if(bg){ bg.oninput=e=>{ el.bg=e.target.value; delete el.grad; dzRender(); }; bg.onchange=()=>dzPush(); }
+    } else { pe.innerHTML=`<div class="text-[11px] text-slate-400">レイヤーを選ぶと、ここで文字・色を直せます。</div>`; }
+  }
   dzBindDrag();
 }
 function dzBindDrag(){
