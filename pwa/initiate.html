@@ -1790,7 +1790,7 @@ function openCompose(){ const connected=STORE_MASTER.filter(s=>s.connected); con
   // 画像ソース配線
   const curStore=()=>document.getElementById('cStore').value;
   document.getElementById('cFromStore').onclick=()=>openPhotoPicker(curStore(),(src)=>setComposeImg(src));
-  document.getElementById('cDesign').onclick=()=>{ const tell=document.getElementById('cTell').value||document.getElementById('cBody').value.slice(0,20); openDesignEditor({ storeId:curStore(), tell, onDone:(url)=>{ openCompose(); setTimeout(()=>{ if(url) setComposeImg(url); },60); } }); };
+  document.getElementById('cDesign').onclick=()=>{ const tell=document.getElementById('cTell').value||document.getElementById('cBody').value.slice(0,20); openDesignEditor({ storeId:curStore(), tell, offerBase:true, onDone:(url)=>{ openCompose(); setTimeout(()=>{ if(url) setComposeImg(url); },60); } }); };
   document.getElementById('cFile').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>setComposeImg(rd.result,'端末'); rd.readAsDataURL(f); };
   document.getElementById('cAI').onclick=()=>{ const tell=document.getElementById('cTell').value||'今日のおすすめ'; const out=document.getElementById('cAIout'); out.innerHTML='<div class="text-[12px] text-slate-400">書いています…</div>';
     setTimeout(()=>{ const sid=document.getElementById('cStore').value; const s=STORE_MASTER.find(x=>x.id===sid);
@@ -1921,12 +1921,37 @@ function openPhotoPicker(sid, onPick, opts){ opts=opts||{};
     const pf=document.getElementById('pickFile'); if(pf) pf.onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ onPick(rd.result,f.name); closePick(); }; rd.readAsDataURL(f); };
   }
   // 🎨つくる＝販促デザインエディタ（文字入り画像を作る）で作成し、その画像を選ぶ。
-  window.__pickDesign=()=>{ closePick(); openDesignEditor({ storeId:sid, tell:'', onDone:(url)=>{ if(url) onPick(url,'販促デザイン'); } }); };
+  window.__pickDesign=()=>{ closePick(); openDesignEditor({ storeId:sid, tell:'', offerBase:true, onDone:(url)=>{ if(url) onPick(url,'販促デザイン'); } }); };
   window.__pickDraw=draw; draw();
   loadStorePhotos(sid).then(ph=>{ PICK_UI.photos=ph; if(document.getElementById('pickBg')) draw(); });
 }
 window.closePick=function(){ const r=document.getElementById('modalRoot2'); if(r) r.innerHTML=''; };
 window.pickPlanPhoto=(id,i)=>{ const pl=PLANS[id]; openPhotoPicker(id,(full,name,thumb)=>{ pl.items[i].thumb=thumb||full; pl.items[i].full=full; pl.items[i].photoName=name; renderPlanDetail(id); }, {allowDesign:true}); };
+
+/* ====== ベース選択＝各店 feed.json の「生成済み投稿画像」を一覧して1枚をベースに採用 ====== */
+const _feedCache={};
+async function loadStoreFeed(sid){ if(_feedCache[sid]) return _feedCache[sid]; const dir=feedDir(sid);
+  try{ const r=await fetch(dir+'/feed.json',{cache:'no-store'}); if(!r.ok) throw 0; const j=await r.json(); const out=[];
+    (j.items||[]).forEach(it=>{ const im=it.design||it.img||it.src; if(im && /\.(jpg|jpeg|png|webp)$/i.test(im)) out.push({ url:dir+'/'+im+'?v=12', name:it.name||'', cap:it.cap||'' }); });
+    if(out.length) _feedCache[sid]=out; return out; }catch(e){ return []; } }
+const BASE_UI={ sid:null };
+function openBasePicker(defSid, onPick){ BASE_UI.sid=defSid||BASE_UI.sid||((STORE_MASTER.find(s=>s.connected)||{}).id);
+  const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
+  async function draw(){ const sid=BASE_UI.sid; const list=await loadStoreFeed(sid);
+    const opts=STORE_MASTER.filter(s=>s.connected).map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${_dzEsc(s.name)}</option>`).join('');
+    const grid=list.length
+      ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${list.map((p,i)=>`<button onclick="window.__pickBase(${i})" class="group text-left"><img src="${p.url}" loading="lazy" class="w-full rounded-lg object-cover ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400" style="aspect-ratio:4/5"><div class="text-[10px] text-slate-500 truncate mt-0.5">${_dzEsc(p.name)}</div></button>`).join('')}</div>`
+      : `<div class="py-10 text-center text-[12px] text-slate-400">この店の投稿画像（feed）はまだありません。<br>別の店を選ぶか、「＋写真」で店の写真から作れます。</div>`;
+    root.innerHTML=`<div class="fixed inset-0 z-[60] bg-black/50 grid place-items-center p-3" id="baseBg"><div class="bg-white w-full max-w-[720px] max-h-[88vh] overflow-auto rounded-2xl shadow-2xl">
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="font-bold text-[14px]">ベースにする投稿画像を選ぶ</div><select id="baseStore" class="ml-1 text-[12px] border border-slate-300 rounded-lg px-2 py-1 max-w-[180px]">${opts}</select><div class="flex-1"></div><button onclick="closeBase()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="p-4">${grid}</div></div></div>`;
+    document.getElementById('baseBg').addEventListener('click',e=>{ if(e.target.id==='baseBg') closeBase(); });
+    const sel=document.getElementById('baseStore'); if(sel) sel.onchange=e=>{ BASE_UI.sid=e.target.value; draw(); };
+    window.__pickBase=i=>{ const p=list[i]; closeBase(); onPick(p.url, p.name, p.cap, sid); };
+  }
+  draw();
+}
+window.closeBase=function(){ const r=document.getElementById('modalRoot2'); if(r) r.innerHTML=''; };
 /* 画像を1回タップ＝今の画像を大きく表示して確認（ライトボックス）。中から「写真を変える」で選択ページへ。 */
 window.zoomPlanPhoto=(id,i)=>{ const it=PLANS[id]&&PLANS[id].items[i]; if(!it) return;
   const src=it.thumb||''; if(!src) return window.pickPlanPhoto(id,i);   // 写真が無い枠はそのまま選択へ
@@ -1942,19 +1967,26 @@ window.zoomPlanPhoto=(id,i)=>{ const it=PLANS[id]&&PLANS[id].items[i]; if(!it) r
 /* ====== 販促画像エディタ（5-3・機能版） ====== */
 const DZ_PAL=[['墨と生成り','#1f2937','#f8f4e8','#b5372e'],['紺と白','#1e3a5f','#ffffff','#e3b24c'],['赤提灯','#7f1d1d','#fde68a','#fca5a5'],['クラフト紙','#d8c3a5','#3b2f2f','#8a5a2b'],['深緑','#14432a','#eafaf0','#d4af37'],['白黒に赤','#111111','#ffffff','#e11d48'],['黒と金','#0b0b0b','#f7e39c','#caa43a'],['淡い桜','#fde2e8','#7a2e3a','#e08a9b']];
 const DZ_TYPES=['写真＋帯','余白と縦書き','手書きPOP','クーポン券','色面と写真','文字だけ','額縁','雑誌風','数字どーん','黒板'];
+// 色味プリセット（ベース画像＝写真の見え方を調整）。[ラベル, CSS/canvas filter]
+const DZ_FILTERS=[['そのまま',''],['明るく','brightness(1.12) contrast(1.03)'],['暗く締める','brightness(0.86) contrast(1.1)'],['あたたかく','saturate(1.1) sepia(0.18) brightness(1.03)'],['クール','saturate(1.05) hue-rotate(-12deg) brightness(1.02)'],['鮮やか','saturate(1.4) contrast(1.06)'],['モノクロ','grayscale(1) contrast(1.05)'],['やわらか','brightness(1.05) contrast(0.95) saturate(0.95)']];
 let DZ=null;
-function dzSnapshot(){ return JSON.stringify({bg:DZ.bg,els:DZ.els}); }
+function dzSnapshot(){ return JSON.stringify({bg:DZ.bg,els:DZ.els,filter:DZ.filter||''}); }
 function dzPush(){ DZ.hist=DZ.hist.slice(0,DZ.hi+1); DZ.hist.push(dzSnapshot()); DZ.hi=DZ.hist.length-1; }
 function openDesignEditor(opts){
   opts=opts||{}; const s=STORE_MASTER.find(x=>x.id===opts.storeId);
   var _vw=Math.min((window.innerWidth||1024),520); var _S=Math.max(0.26,Math.min(0.42,(_vw-28)/1080));
-  DZ={ W:1080,H:1350,S:_S, bg:'#1f2937', fg:'#f8f4e8', ac:'#b5372e', els:[], sel:-1, hist:[], hi:-1, onDone:opts.onDone, storeId:opts.storeId };
-  // 初期レイアウト（伝えたいことから）＝下グラデ帯＋影＋アクセント罫（写真を＋写真で敷くと「写真＋帯」になる）
+  DZ={ W:1080,H:1350,S:_S, bg:'#1f2937', fg:'#f8f4e8', ac:'#b5372e', els:[], sel:-1, hist:[], hi:-1, onDone:opts.onDone, storeId:opts.storeId, filter:'' };
   const title=opts.tell||'本日のおすすめ';
-  DZ.els=[ {type:'rect',x:0,y:740,w:1080,h:610,rot:0,grad:{dir:'to bottom',from:'rgba(0,0,0,0)',to:'rgba(0,0,0,.78)'}},
-    {type:'text',x:90,y:960,w:900,h:220,rot:0,text:title,color:DZ.fg,size:96,weight:800,shadow:true},
-    {type:'line',x:92,y:1190,w:150,h:8,rot:0,bg:DZ.ac},
-    {type:'text',x:90,y:1215,w:900,h:70,rot:0,text:(s?s.name:'')+'　ご予約はプロフィールから',color:DZ.fg,size:40,weight:600,shadow:true} ];
+  if(opts.baseUrl){
+    // 生成済み投稿画像をベースに（色味・文字はこの上から調整）。元の文字は画像に焼き込み済みなので「足す/覆う」で直す。
+    DZ.els=[ {type:'image',x:0,y:0,w:1080,h:1350,rot:0,src:opts.baseUrl} ];
+  } else {
+    // ベース無し＝下グラデ帯＋影＋アクセント罫（＋写真で写真を敷くと「写真＋帯」になる）
+    DZ.els=[ {type:'rect',x:0,y:740,w:1080,h:610,rot:0,grad:{dir:'to bottom',from:'rgba(0,0,0,0)',to:'rgba(0,0,0,.78)'}},
+      {type:'text',x:90,y:960,w:900,h:220,rot:0,text:title,color:DZ.fg,size:96,weight:800,shadow:true},
+      {type:'line',x:92,y:1190,w:150,h:8,rot:0,bg:DZ.ac},
+      {type:'text',x:90,y:1215,w:900,h:70,rot:0,text:(s?s.name:'')+'　ご予約はプロフィールから',color:DZ.fg,size:40,weight:600,shadow:true} ];
+  }
   dzPush();
   const root=document.getElementById('modalRoot');
   root.innerHTML=`<div class="fixed inset-0 z-[55] bg-slate-900 flex flex-col" id="dzBg">
@@ -1969,6 +2001,8 @@ function openDesignEditor(opts){
     </div>
     <div class="flex-1 min-h-0 flex flex-col sm:flex-row">
       <div class="order-2 sm:order-1 w-full sm:w-[220px] shrink-0 bg-slate-800 text-white overflow-auto p-2 text-[12px] space-y-2 max-h-[38vh] sm:max-h-none">
+        <div><button onclick="dzPickBase()" class="w-full px-2 py-2 bg-violet-600 hover:bg-violet-500 rounded text-[12px] font-bold">🖼 ベースを選ぶ（投稿画像）</button></div>
+        <div><div class="font-bold text-slate-300 mb-1">色味</div><div class="grid grid-cols-3 sm:grid-cols-2 gap-1">${DZ_FILTERS.map((f,i)=>`<button onclick="dzFilter(${i})" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px] hover:bg-slate-600">${f[0]}</button>`).join('')}</div></div>
         <div><div class="font-bold text-slate-300 mb-1">③型</div><div class="grid grid-cols-3 sm:grid-cols-2 gap-1">${DZ_TYPES.map((t,i)=>`<button onclick="dzType(${i})" class="px-1.5 py-1.5 bg-slate-700 rounded text-[11px] hover:bg-slate-600">${t}</button>`).join('')}</div></div>
         <div><div class="font-bold text-slate-300 mb-1">配色</div><div class="grid grid-cols-2 gap-1">${DZ_PAL.map((p,i)=>`<button onclick="dzPal(${i})" class="flex items-center gap-1 px-1.5 py-1.5 bg-slate-700 rounded text-[11px] hover:bg-slate-600"><span class="w-3 h-3 rounded-full shrink-0" style="background:${p[1]}"></span>${p[0]}</button>`).join('')}</div><button onclick="dzRandom()" class="mt-1 w-full px-1.5 py-1.5 bg-indigo-600 rounded text-[11px]">🎲おまかせ</button></div>
         <div><div class="font-bold text-slate-300 mb-1">④文言（AI3通り）</div><div class="grid grid-cols-3 sm:grid-cols-1 gap-1">${['落ち着き','元気','手書きPOP'].map((t,i)=>`<button onclick="dzTone(${i})" class="w-full px-1.5 py-1.5 bg-slate-700 rounded text-[11px] text-center sm:text-left hover:bg-slate-600">${t}</button>`).join('')}</div></div>
@@ -1980,7 +2014,12 @@ function openDesignEditor(opts){
   document.getElementById('dzTitle').oninput=e=>{ const t=DZ.els.find(x=>x.type==='text'); if(t){ t.text=e.target.value; dzRender(); } };
   dzRender();
   document.onkeydown=dzKey;
+  // 入口（🎨つくる/販促画像で作る）から来てベース未指定なら、まず「ベースを選ぶ」を開く
+  if(opts.offerBase && !opts.baseUrl) setTimeout(dzPickBase, 60);
 }
+// 生成済み投稿画像をベースに採用（全店から選択）。採用したらキャンバスをその1枚にし、上から色味・文字を調整。
+window.dzPickBase=()=>{ if(!DZ) return; openBasePicker(DZ.storeId, (url,name,cap,sid)=>{ DZ.storeId=sid; DZ.filter=''; DZ.els=[ {type:'image',x:0,y:0,w:1080,h:1350,rot:0,src:url} ]; DZ.sel=-1; dzRender(); dzPush(); }); };
+window.dzFilter=i=>{ if(!DZ) return; DZ.filter=(DZ_FILTERS[i]||['',''])[1]; dzRender(); dzPush(); };
 /* 文字の折返し＆自動縮小（枠内に必ず収める）。プレビューと書き出しで共通＝見たまま書き出す。はみ出し/見切れを無くす。 */
 const _dzMeasCtx=document.createElement('canvas').getContext('2d');
 function _dzFont(el,size){ return `${el.weight||700} ${size}px "Noto Sans JP","Noto Sans",sans-serif`; }
@@ -2009,7 +2048,7 @@ function dzRender(){
     else if(el.type==='rect') html+=`<div data-i="${i}" style="${base}background:${el.grad?_dzGradCss(el):(el.bg||'#000')}"></div>`;
     else if(el.type==='circle') html+=`<div data-i="${i}" style="${base}background:${el.bg||'#000'};border-radius:9999px"></div>`;
     else if(el.type==='line') html+=`<div data-i="${i}" style="${base}background:${el.bg||'#fff'};height:${Math.max(2,4*S)}px"></div>`;
-    else if(el.type==='image') html+=`<div data-i="${i}" style="${base}background-image:url('${el.src}');background-size:cover;background-position:center"></div>`;
+    else if(el.type==='image') html+=`<div data-i="${i}" style="${base}background-image:url('${el.src}');background-size:cover;background-position:center;${DZ.filter?`filter:${DZ.filter};`:''}"></div>`;
     if(sel) html+=`<div data-rs="${i}" style="position:absolute;left:${(el.x+el.w)*S-10}px;top:${(el.y+el.h)*S-10}px;width:20px;height:20px;background:#6366f1;border:2px solid #fff;border-radius:4px;cursor:nwse-resize;touch-action:none;z-index:99"></div><div data-rot="${i}" style="position:absolute;left:${(el.x+el.w/2)*S-10}px;top:${el.y*S-28}px;width:20px;height:20px;background:#10b981;border:2px solid #fff;border-radius:9999px;cursor:grab;touch-action:none;z-index:99"></div>`;
   });
   html+=`</div>`; stage.innerHTML=html;
@@ -2056,8 +2095,8 @@ window.dzRandom=()=>{ dzType(Math.floor(Math.random()*DZ_TYPES.length)); dzPal(M
 window.dzTone=i=>{ const t=DZ.els.find(x=>x.type==='text'); if(!t) return; const base=document.getElementById('dzTitle').value||'本日のおすすめ'; t.text=[`${base}`,`${base}🔥今だけ！`,`★${base}★`][i]; dzRender(); dzPush(); };
 window.dzAdd=type=>{ const el=type==='text'?{type:'text',x:200,y:200,w:600,h:100,rot:0,text:'テキスト',color:DZ.fg,size:72,weight:700}:type==='line'?{type:'line',x:200,y:300,w:600,h:8,rot:0,bg:DZ.fg}:{type,x:300,y:300,w:300,h:300,rot:0,bg:DZ.ac}; DZ.els.push(el); DZ.sel=DZ.els.length-1; dzRender(); dzPush(); };
 window.dzAddPhoto=()=>{ openPhotoPicker(DZ.storeId||null,(src)=>{ DZ.els.unshift({type:'image',x:0,y:0,w:1080,h:1350,rot:0,src}); DZ.sel=0; dzRender(); dzPush(); }); };
-window.dzUndo=()=>{ if(DZ.hi>0){ DZ.hi--; const o=JSON.parse(DZ.hist[DZ.hi]); DZ.bg=o.bg; DZ.els=o.els; DZ.sel=-1; dzRender(); } };
-window.dzRedo=()=>{ if(DZ.hi<DZ.hist.length-1){ DZ.hi++; const o=JSON.parse(DZ.hist[DZ.hi]); DZ.bg=o.bg; DZ.els=o.els; DZ.sel=-1; dzRender(); } };
+window.dzUndo=()=>{ if(DZ.hi>0){ DZ.hi--; const o=JSON.parse(DZ.hist[DZ.hi]); DZ.bg=o.bg; DZ.els=o.els; DZ.filter=o.filter||''; DZ.sel=-1; dzRender(); } };
+window.dzRedo=()=>{ if(DZ.hi<DZ.hist.length-1){ DZ.hi++; const o=JSON.parse(DZ.hist[DZ.hi]); DZ.bg=o.bg; DZ.els=o.els; DZ.filter=o.filter||''; DZ.sel=-1; dzRender(); } };
 function _dzCanvasGrad(ctx,el){ const d=el.grad.dir||'to bottom'; let x0=0,y0=0,x1=0,y1=el.h; if(d==='to top'){y0=el.h;y1=0;} else if(d==='to right'){x1=el.w;y1=0;} else if(d==='to left'){x0=el.w;y1=0;} const g=ctx.createLinearGradient(x0,y0,x1,y1); g.addColorStop(0,el.grad.from); g.addColorStop(1,el.grad.to); return g; }
 function _dzDrawCover(ctx,img,w,h){ const ir=(img.width||1)/(img.height||1), br=w/h; let sw,sh,sx,sy; if(ir>br){ sh=img.height; sw=sh*br; sx=(img.width-sw)/2; sy=0; } else { sw=img.width; sh=sw/br; sx=0; sy=(img.height-sh)/2; } ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h); }
 async function dzToCanvas(){
@@ -2074,7 +2113,7 @@ async function dzToCanvas(){
         if(el.shadow){ ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=Math.round(L.size*0.14); ctx.shadowOffsetY=Math.round(L.size*0.04); }
         let y=Math.max(0,(el.h-L.lines.length*L.lh)/2); L.lines.forEach(ln=>{ ctx.fillText(ln,ax,y+(L.lh-L.size)/2); y+=L.lh; });
         ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0; }
-    else if(el.type==='image'){ if((el.src||'').startsWith('data:image/svg')){ ctx.fillStyle=DZ.ac; ctx.fillRect(0,0,el.w,el.h); } else { try{ const img=await new Promise((res,rej)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>res(im); im.onerror=rej; im.src=el.src; }); _dzDrawCover(ctx,img,el.w,el.h); }catch(e){ ctx.fillStyle='#ccc'; ctx.fillRect(0,0,el.w,el.h); } } }
+    else if(el.type==='image'){ if((el.src||'').startsWith('data:image/svg')){ ctx.fillStyle=DZ.ac; ctx.fillRect(0,0,el.w,el.h); } else { try{ const img=await new Promise((res,rej)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>res(im); im.onerror=rej; im.src=el.src; }); if(DZ.filter) ctx.filter=DZ.filter; _dzDrawCover(ctx,img,el.w,el.h); ctx.filter='none'; }catch(e){ ctx.fillStyle='#ccc'; ctx.fillRect(0,0,el.w,el.h); } } }
     ctx.restore(); }
   return cv; }
 window.dzExport=async(fmt)=>{ const cv=await dzToCanvas(); let url; try{ url=cv.toDataURL(fmt==='png'?'image/png':'image/jpeg',0.92); }catch(e){ alert('画像化に失敗しました（写真の取り込み元によっては書き出せません）'); return; } const a=document.createElement('a'); a.href=url; a.download='promo.'+(fmt==='png'?'png':'jpg'); a.click(); };
