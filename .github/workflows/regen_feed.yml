@@ -75,14 +75,14 @@ jobs:
           NM: ${{ github.event.inputs.test_name }}
         run: |
           set -e
-          ACCT=$(PYTHONPATH="$PWD" python3 -c "import regen_feed as r;print(r.NAGA_DIR2ACCT.get('$DIR',''))")
+          ACCT=$(PYTHONPATH="$PWD" python3 -c "import regen_feed as r;print(r._naga_account_for('$DIR') or '')")
           echo "DIR=$DIR KEY=$KEY ACCT=$ACCT NAME=$NM"
           if [ -z "$ACCT" ]; then echo "未知のdir: $DIR"; exit 1; fi
           if [ -n "$NM" ]; then
             python3 -c "import os,json;json.dump({os.environ['KEY']:{'name':os.environ['NM']}},open('../pwa/'+os.environ['DIR']+'/overrides.json','w'),ensure_ascii=False)"
           fi
           cp "../pwa/$DIR/$KEY.jpg" "/tmp/${KEY}_before.jpg" 2>/dev/null || true
-          STORE_ACCOUNT="$ACCT" PYTHONPATH="$PWD" python3 nagagutsu_feed.py --regen "$KEY"
+          STORE_ACCOUNT="$ACCT" REGEN_OUT_DIR="$PWD/../pwa/$DIR" PYTHONPATH="$PWD" python3 nagagutsu_feed.py --regen "$KEY"
           mkdir -p /tmp/regen_test_out
           cp "/tmp/${KEY}_before.jpg" "/tmp/regen_test_out/${KEY}_BEFORE.jpg" 2>/dev/null || true
           cp "../pwa/$DIR/$KEY.jpg" "/tmp/regen_test_out/${KEY}_AFTER.jpg"

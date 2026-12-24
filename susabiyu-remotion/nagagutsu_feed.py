@@ -600,11 +600,15 @@ def _webp_one(jpg):
 
 
 def _ensure_nfeed_src(slug):
-    """Remotion(staticFile)が読む public/nfeed/<slug>.jpg を、配信済み f_<slug>.jpg(4:5) から用意。"""
+    """Remotion(staticFile)が読む public/nfeed/<slug>.jpg を、配信済み f_<slug>.jpg から用意。
+    f_<slug>.jpg はビルド時に _save_45 で焼いた4:5＝当時の public/nfeed と同一バイトなので、
+    再エンコードせず“そのままコピー”する（再圧縮で元写真が微妙に変わる＝全面ドリフトを防ぐ）。"""
+    import shutil
     src = os.path.join(OUT_DIR, "f_%s.jpg" % slug)
     if not os.path.exists(src):
         return False
-    _save_45(open(src, "rb"), os.path.join(PUB_DIR, "%s.jpg" % slug))
+    os.makedirs(PUB_DIR, exist_ok=True)
+    shutil.copyfile(src, os.path.join(PUB_DIR, "%s.jpg" % slug))
     return True
 
 
@@ -671,6 +675,12 @@ def regen(only_keys):
     無ければ PIL(ぎふや短冊)で作り直す。元写真は配信済み f_<slug>.jpg（Drive不要）。意匠は不変・文字だけ差し替え。"""
     import time
     import importlib
+    # 出力先を dir で固定上書き（例：福岡天神 account=gifuyatenjin だが配信は pwa/gifuya）。
+    #   アプリの FEEDDIR と stores.py の feed_dir が食い違う店で“実配信dir”へ正しく書くため。
+    global OUT_DIR
+    _ov = (os.environ.get("REGEN_OUT_DIR") or "").strip()
+    if _ov:
+        OUT_DIR = _ov
     store = stores.get_store(ACCOUNT)
     _capmod = {"nagagutsu": "nagagutsu_captions", "goldporta": "goldporta_captions",
                "komatsubara": "komatsubara_captions", "kumatori": "kumatori_captions"}.get(ACCOUNT, "genre_captions")
