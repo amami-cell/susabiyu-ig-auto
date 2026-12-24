@@ -327,6 +327,10 @@ def run(live):
             row = (row + [""] * 12)[:12]
             token_id, when_s, kind, media, caption, tags, status, created, note, account, trim_s, trim_e = row
             status = (status or "scheduled").strip()
+            # ★文字差し替え依頼(kind=regen)は「投稿」ではない。投稿エンジンでは絶対に投稿せずスキップ。
+            #   これらの行は regen_feed.py（再生成ワークフロー）が拾って画像だけ作り直す。
+            if (kind or "").strip().lower() == "regen":
+                continue
             if status != "scheduled":
                 continue
             state = classify(parse_when(when_s), now)

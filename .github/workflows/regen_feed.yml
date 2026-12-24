@@ -1,0 +1,50 @@
+name: susabiyu-regen-feed
+# 確認アプリの「文字を直す（作り直す）」依頼を拾って、本物の生成器で“その1枚だけ”作り直す（方式B）。
+#   アプリ→既存の予約送信口(GAS api=schedule)に kind=regen の行を書く（GAS無改造・相乗り）。
+#   post_reservations.py は kind=regen を投稿しない（ガード済み）。ここがその行を処理する。
+#   再生成した pwa/<dir>/ を main に commit → deploy_pwa が susabiyu-media へ配信 → アプリに反映。
+on:
+  schedule:
+    # 投稿窓(10-22時JST)だけ10分おき。UTC 1-13 = JST 10:00〜22:50。夜間は回さない（空回し防止）。
+    - cron: "*/10 1-13 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write   # 再生成した画像/feed.json を main に push（→deploy_pwa起動）
+concurrency:
+  group: susabiyu-regen-feed
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        run: pip install google-api-python-client google-auth requests Pillow
+      - name: Install 日本語フォント（焼き込み見出し用）
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Write creds.json
+        working-directory: susabiyu-remotion
+        run: echo "$GOOGLE_CREDS_B64" | base64 -d > creds.json
+        env:
+          GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+      - name: Run regen worker
+        working-directory: susabiyu-remotion
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          REGEN_LIVE: "1"
+        run: python regen_feed.py creds.json
+      - name: Commit regenerated feed → main（deploy_pwa が配信）
+        run: |
+          git config user.name "susabiyu-regen-bot"
+          git config user.email "susabiyu-regen-bot@users.noreply.github.com"
+          git add pwa/
+          if git diff --cached --quiet; then
+            echo "変更なし（作り直し依頼が無かった/失敗）"
+          else
+            git commit -m "regen: 文字差し替えを反映（確認アプリの作り直し依頼）"
+            for i in 1 2 3 4; do git push origin HEAD:main && break || sleep $((i*5)); done
+          fi

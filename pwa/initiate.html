@@ -1915,7 +1915,7 @@ function openPhotoPicker(sid, onPick, opts){ opts=opts||{};
       body=`<label class="block border-2 border-dashed border-slate-300 rounded-xl p-8 text-center cursor-pointer hover:bg-slate-50"><div class="text-3xl mb-1">📁</div><div class="text-[13px] text-slate-500">端末から画像を選ぶ（複数可＝カルーセル）</div><input id="pickFile" type="file" accept="image/*" multiple hidden></label>`;
     }
     root.innerHTML=`<div class="fixed inset-0 z-[55] bg-black/40 grid place-items-center p-3" id="pickBg"><div class="bg-white w-full max-w-[640px] max-h-[86vh] overflow-auto rounded-2xl shadow-2xl">
-      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="flex gap-1.5">${tabBtn('store','📷店の写真')}${tabBtn('media','🌐媒体から')}${tabBtn('file','📁端末から')}${opts.allowDesign?`<button onclick="window.__pickDesign()" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 つくる</button>`:''}</div><div class="flex-1"></div><span class="text-[11px] text-slate-400">${s?s.name:''}</span><a href="#" onclick="event.preventDefault();alert('Driveフォルダを開く（モック）')" class="text-[12px] text-sky-600">↗</a><button onclick="closePick()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="flex gap-1.5">${tabBtn('store','📷店の写真')}${tabBtn('media','🌐媒体から')}${tabBtn('file','📁端末から')}${opts.allowDesign?`<button onclick="window.__pickDesign()" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 つくる</button>`:''}<button onclick="closePick();openTextEdit('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700">✏️ 文字を直す</button></div><div class="flex-1"></div><span class="text-[11px] text-slate-400">${s?s.name:''}</span><a href="#" onclick="event.preventDefault();alert('Driveフォルダを開く（モック）')" class="text-[12px] text-sky-600">↗</a><button onclick="closePick()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
       <div class="p-4">${body}</div></div></div>`;
     document.getElementById('pickBg').addEventListener('click',e=>{ if(e.target.id==='pickBg') closePick(); });
     const pf=document.getElementById('pickFile'); if(pf) pf.onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ onPick(rd.result,f.name); closePick(); }; rd.readAsDataURL(f); };
@@ -1932,7 +1932,7 @@ window.pickPlanPhoto=(id,i)=>{ const pl=PLANS[id]; openPhotoPicker(id,(full,name
 const _feedCache={};
 async function loadStoreFeed(sid){ if(_feedCache[sid]) return _feedCache[sid]; const dir=feedDir(sid);
   try{ const r=await fetch(dir+'/feed.json',{cache:'no-store'}); if(!r.ok) throw 0; const j=await r.json(); const out=[];
-    (j.items||[]).forEach(it=>{ const im=it.design||it.img||it.src; if(im && /\.(jpg|jpeg|png|webp)$/i.test(im)) out.push({ url:dir+'/'+im+'?v=12', name:it.name||'', cap:it.cap||'' }); });
+    (j.items||[]).forEach(it=>{ const im=it.design||it.img||it.src; if(im && /\.(jpg|jpeg|png|webp)$/i.test(im)) out.push({ url:dir+'/'+im+'?v='+(it.v||12), img:im, name:it.name||'', title:it.title||'', cap:it.cap||'', reco:!!it.reco }); });
     if(out.length) _feedCache[sid]=out; return out; }catch(e){ return []; } }
 const BASE_UI={ sid:null };
 function openBasePicker(defSid, onPick){ BASE_UI.sid=defSid||BASE_UI.sid||((STORE_MASTER.find(s=>s.connected)||{}).id);
@@ -1952,6 +1952,69 @@ function openBasePicker(defSid, onPick){ BASE_UI.sid=defSid||BASE_UI.sid||((STOR
   draw();
 }
 window.closeBase=function(){ const r=document.getElementById('modalRoot2'); if(r) r.innerHTML=''; };
+
+/* ===== 方式B：既存の生成投稿の「焼き込み文字」を直接打ち替える（本物の工場に作り直し依頼）=====
+   投稿を選ぶ→見出し/料理名/おすすめ等を直す→「作り直す」で、既存の予約送信口(GAS api=schedule)に
+   kind=regen の行を1本書く（GAS無改造）。regen_feed.yml が拾って本物のデザインで1枚だけ作り直し、
+   数分でアプリに反映される。post_reservations は kind=regen を投稿しない（ガード済み）。 */
+const TEXTEDIT_UI={ sid:null, sel:null };
+// 文字差し替え再生成の対応ディレクトリ（regen_feed.py の A_DIRS と一致させる）。順次拡張。
+const REGEN_READY=new Set(['susabiyu','temmabashi','kabukicho','shinjuku']);
+function openTextEdit(defSid){ TEXTEDIT_UI.sid=defSid||TEXTEDIT_UI.sid||((STORE_MASTER.find(s=>s.connected)||{}).id); TEXTEDIT_UI.sel=null;
+  const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
+  async function draw(){ const sid=TEXTEDIT_UI.sid; const list=await loadStoreFeed(sid);
+    const opts=STORE_MASTER.filter(s=>s.connected).map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${_dzEsc(s.name)}</option>`).join('');
+    let body;
+    if(!REGEN_READY.has(feedDir(sid))){
+      body = `<div class="py-10 text-center text-[12px] text-slate-500">この店の「文字を直す（作り直し）」は<b>順次対応予定</b>です。<br>まず三条系（三条・天満橋・歌舞伎町・新宿）から対応しています。<br>上のプルダウンで対応店を選べます。</div>`;
+    } else if(TEXTEDIT_UI.sel==null){
+      body = list.length
+        ? `<div class="text-[11px] text-slate-500 mb-2">文字を直したい投稿をタップ。本物のデザインそのままで、焼き込み文字だけ打ち替えます。</div>
+           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${list.map((p,i)=>`<button onclick="window.__teSel(${i})" class="group text-left"><img src="${p.url}" loading="lazy" class="w-full rounded-lg object-cover ring-1 ring-slate-200 group-hover:ring-2 group-hover:ring-indigo-400" style="aspect-ratio:4/5"><div class="text-[10px] text-slate-500 truncate mt-0.5">${_dzEsc(p.name)}</div></button>`).join('')}</div>`
+        : `<div class="py-10 text-center text-[12px] text-slate-400">この店の投稿画像（feed）はまだありません。別の店を選んでください。</div>`;
+    } else {
+      const p=list[TEXTEDIT_UI.sel]||{};
+      body = `<button onclick="window.__teBack()" class="text-[12px] text-slate-500 mb-2">← 一覧へ戻る</button>
+        <div class="flex gap-3">
+          <img src="${p.url}" class="w-[120px] rounded-lg ring-1 ring-slate-200 shrink-0" style="aspect-ratio:4/5;object-fit:cover">
+          <div class="flex-1 space-y-2">
+            <div><div class="text-[11px] font-bold text-slate-500 mb-0.5">見出し（画像の大きな文字・改行可）</div>
+              <textarea id="teHead" rows="2" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]">${_dzEsc(p.title||'')}</textarea></div>
+            <div><div class="text-[11px] font-bold text-slate-500 mb-0.5">料理名</div>
+              <input id="teName" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[13px]" value="${_dzEsc(p.name||'')}"></div>
+            <label class="flex items-center gap-1.5 text-[12px] text-slate-700"><input type="checkbox" id="teReco" ${p.reco?'checked':''}> ★おすすめマークを付ける</label>
+            <details class="text-[12px]"><summary class="text-slate-500 cursor-pointer">詳細（店名ラベル・価格ラベル／空欄＝今のまま）</summary>
+              <div class="mt-1 space-y-1"><input id="teStore" placeholder="店名ラベル（例：河原町三条店）" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-[12px]">
+              <input id="tePrice" placeholder="価格ラベル（例：ドリンク全品170円!!）" class="w-full border border-slate-200 rounded-lg px-2 py-1 text-[12px]"></div></details>
+            <div id="teMsg" class="text-[12px]"></div>
+            <div class="flex gap-2 pt-1"><button onclick="window.__teSubmit()" id="teGo" class="flex-1 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[13px] font-bold">作り直す（数分で反映）</button>
+              <button onclick="window.__teBack()" class="px-3 py-2 bg-slate-100 rounded-lg text-[13px]">やめる</button></div>
+          </div></div>`;
+    }
+    root.innerHTML=`<div class="fixed inset-0 z-[60] bg-black/50 grid place-items-center p-3" id="teBg"><div class="bg-white w-full max-w-[720px] max-h-[88vh] overflow-auto rounded-2xl shadow-2xl">
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="font-bold text-[14px]">✏️ 投稿の文字を直す</div><select id="teStoreSel" class="ml-1 text-[12px] border border-slate-300 rounded-lg px-2 py-1 max-w-[180px]">${opts}</select><div class="flex-1"></div><button onclick="closeBase()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="p-4">${body}</div></div></div>`;
+    document.getElementById('teBg').addEventListener('click',e=>{ if(e.target.id==='teBg') closeBase(); });
+    const sel=document.getElementById('teStoreSel'); if(sel) sel.onchange=e=>{ TEXTEDIT_UI.sid=e.target.value; TEXTEDIT_UI.sel=null; draw(); };
+    window.__teSel=i=>{ TEXTEDIT_UI.sel=i; draw(); };
+    window.__teBack=()=>{ TEXTEDIT_UI.sel=null; draw(); };
+    window.__teSubmit=async()=>{ const p=list[TEXTEDIT_UI.sel]||{}; const msg=document.getElementById('teMsg'); const go=document.getElementById('teGo');
+      const head=(document.getElementById('teHead').value||'').trim(); const name=(document.getElementById('teName').value||'').trim();
+      const reco=document.getElementById('teReco').checked; const store=(document.getElementById('teStore').value||'').trim(); const price=(document.getElementById('tePrice').value||'').trim();
+      if(!head && !name){ msg.innerHTML='<span class="text-rose-600">見出しか料理名を入れてください。</span>'; return; }
+      const ov={ reco:reco }; if(head) ov.headline=head; if(name) ov.name=name; if(store) ov.store=store; if(price) ov.price=price;
+      const dir=feedDir(TEXTEDIT_UI.sid); const d=nowJST(); const when=ymd(d)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
+      go.disabled=true; go.textContent='送信中…'; msg.innerHTML='';
+      try{
+        await jsonp({ api:'schedule', key:'8888', account:dir, when:when, kind:'regen', media:(p.img||''), caption:JSON.stringify(ov), hashtags:'', name:'文字差し替え' });
+        msg.innerHTML='<span class="text-emerald-700 font-bold">送信しました。数分で画像が作り直されて反映されます（窓10-22時）。</span>';
+        go.textContent='送信済み';
+      }catch(e){ go.disabled=false; go.textContent='作り直す（数分で反映）'; msg.innerHTML='<span class="text-rose-600">送信に失敗：'+_dzEsc(String(e.message||e))+'</span>'; }
+    };
+  }
+  draw();
+}
+window.openTextEdit=openTextEdit;
 /* 画像を1回タップ＝今の画像を大きく表示して確認（ライトボックス）。中から「写真を変える」で選択ページへ。 */
 window.zoomPlanPhoto=(id,i)=>{ const it=PLANS[id]&&PLANS[id].items[i]; if(!it) return;
   const src=it.thumb||''; if(!src) return window.pickPlanPhoto(id,i);   // 写真が無い枠はそのまま選択へ
