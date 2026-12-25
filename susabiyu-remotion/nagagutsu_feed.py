@@ -752,17 +752,30 @@ def regen(only_keys):
                 run("npx remotion still %s %s %s --frame 0 --scale 1.0 --timeout 120000 --props=out/_feed_props.json"
                     % (bundle_entry, did, png))
                 Image.open(png).convert("RGB").save(out, "JPEG", quality=88, optimize=True, progressive=True)
-            else:     # ── PIL（ぎふや短冊型）────────────────────────────────
-                import gifuya_design as gd
+            else:     # ── PIL（ぎふや短冊型 / 烏丸・和モダン型）──────────────────
                 src = os.path.join(OUT_DIR, it.get("img") or design.replace("fd_", "f_", 1))
                 if not os.path.exists(src):
                     print("[%s][regen] 元写真なし: %s" % (ACCOUNT, src)); continue
-                no_catch = bool(store.get("feed_no_catch"))
-                lead = "" if no_catch else (catch(name).strip() if callable(catch) else "")
-                headline = ov.get("headline") or (((lead + "\n") if lead else "") + name)
-                gd.render_tanzaku(src, out, name, headline=headline, ribbon=store.get("feed_ribbon") or "",
-                                  ribbon_size=int(store.get("feed_ribbon_size") or 50),
-                                  store_name=store["store_name"], logo_path=None, quality=92)
+                _style = (store.get("feed_style") or "").strip().lower()
+                if _style in ("karasuma", "wamodan"):
+                    # 烏丸型 和モダン（例：熊の鳥焼）。本番(nagagutsu_feed build)と同じ render_tate_k で焼く。
+                    #   屋号/ハンドル/地名は set_brand で自店に差し替え（既定の鮨処すさび湯を漏らさない）。
+                    import karasuma_feed_design as _km
+                    _km.set_brand(brand=store["store_name"], handle=store["handle"],
+                                  place=(store.get("feed_place") or "四条烏丸"))
+                    desc = ov.get("desc", it.get("desc") or "")
+                    _km.render_tate_k(src, out, name, desc or "", quality=92)
+                else:
+                    # ぎふや短冊型。左上ブランドは本番と同じ＝own_logo/料理フォルダから焼き直したロゴ画像、
+                    #   無ければ屋号テキスト(store_name)。logo_path=None 固定だと本番のロゴが消えてドリフトする。
+                    import gifuya_design as gd
+                    no_catch = bool(store.get("feed_no_catch"))
+                    lead = "" if no_catch else (catch(name).strip() if callable(catch) else "")
+                    headline = ov.get("headline") or (((lead + "\n") if lead else "") + name)
+                    _lp = (os.path.join("public", brand_logo_file) if brand_logo_file else None)
+                    gd.render_tanzaku(src, out, name, headline=headline, ribbon=store.get("feed_ribbon") or "",
+                                      ribbon_size=int(store.get("feed_ribbon_size") or 50),
+                                      store_name=store["store_name"], logo_path=_lp, quality=92)
         except Exception as e:
             print("[%s][regen] 失敗 %s: %s" % (ACCOUNT, key, e)); continue
         _webp_one(out)
