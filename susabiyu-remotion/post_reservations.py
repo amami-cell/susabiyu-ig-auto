@@ -67,6 +67,25 @@ def _looks_regen(kind, media, caption):
                 pass
     return False
 
+def _looks_compose(kind, media, caption):
+    """別業態デザイン型の新規生成(作る)依頼の行かどうか。投稿エンジンは絶対に投稿してはいけない行。
+    kind=compose が正だが、GASが kind を保持しない場合に備えて
+    「caption が JSON で style=tanzaku/photo/wamodan/obi を含む」でも compose と判定する（堅牢化）。
+    compose の media は合成前の生写真 f_*.jpg なので regen 判定（feed_/fd_）には掛からない。"""
+    if (kind or "").strip().lower() == "compose":
+        return True
+    c = (caption or "").strip()
+    if c.startswith("{") and c.endswith("}"):
+        try:
+            import json as _json
+            d = _json.loads(c)
+            if isinstance(d, dict) and str(d.get("style", "")).strip().lower() in ("tanzaku", "photo", "wamodan", "obi"):
+                return True
+        except Exception:
+            pass
+    return False
+
+
 def _kind_label(kind):
     return {"reel": "リール", "story": "ストーリー", "carousel": "カルーセル"}.get(kind, "フィード")
 
@@ -353,6 +372,9 @@ def run(live):
             #   caption=JSON(見出し等)」でも regen 依頼と判定（堅牢化）。regen_feed.py が画像だけ作り直す。
             if _looks_regen(kind, media, caption):
                 print("  [REGEN-SKIP] 文字差し替え依頼は投稿しない token=%s media=%s" % (token_id, media))
+                continue
+            if _looks_compose(kind, media, caption):
+                print("  [COMPOSE-SKIP] 別業態デザイン型の生成依頼は投稿しない token=%s media=%s" % (token_id, media))
                 continue
             if status != "scheduled":
                 continue

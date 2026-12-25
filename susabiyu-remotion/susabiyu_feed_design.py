@@ -50,10 +50,17 @@ def _scrim(base):
     return Image.composite(black, base, ov).convert("RGBA")
 
 
-def _put_logo(base):
-    if not os.path.exists(LOGO_WHITE):
+_LOGO_DEFAULT = object()   # render_feed の既定＝従来の susabiyu 白ロゴ（本番無変更）
+
+
+def _put_logo(base, logo_path=_LOGO_DEFAULT):
+    """左上ロゴ。既定(_LOGO_DEFAULT)=従来の susabiyu 白ロゴ（本番A系は無変更）。
+    別業態の型を借りる compose 用に、対象店のロゴ画像パスを渡すとそれを置く。
+    None/'' を渡すと左上ロゴ無し（右リボンの店名で識別）。"""
+    path = LOGO_WHITE if logo_path is _LOGO_DEFAULT else logo_path
+    if not path or not os.path.exists(path):
         return
-    lg = Image.open(LOGO_WHITE).convert("RGBA")
+    lg = Image.open(path).convert("RGBA")
     lw = 300
     lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS)
     # 白ロゴを少し濃い影付きで（明るい写真でも視認）
@@ -97,13 +104,14 @@ def _fuda(base, lines, x, top=44, w=96, rot=-6, big_idx=None, fill=SHU):
 
 
 def render_feed(src, out, headline, dishname, reco=False, quality=92, scheme="shu",
-                store_label="河原町三条店", price_label="ドリンク全品170円!!"):
+                store_label="河原町三条店", price_label="ドリンク全品170円!!",
+                logo_path=_LOGO_DEFAULT):
     col = SCHEMES.get(scheme, SHU)       # 短冊の色（色違いパターン）
     src_im = src if isinstance(src, Image.Image) else Image.open(src)
     base = _cover(src_im, W, H)          # 4:5に覆う＋照明ムラ補正（ぎふや実績の処理）
     base = _scrim(base)
 
-    _put_logo(base)
+    _put_logo(base, logo_path)
 
     # 右上：縦リボン短冊2枚（見本feed1と同じ並び＝左「価格キャッチ」／右「店名」）。
     #   店名＝store_label、価格キャッチ＝price_label（店別に差し替え）。price_label 空なら店名のみ。
