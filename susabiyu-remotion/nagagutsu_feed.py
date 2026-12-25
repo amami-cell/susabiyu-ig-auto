@@ -763,7 +763,9 @@ def regen(only_keys):
                     import karasuma_feed_design as _km
                     _km.set_brand(brand=store["store_name"], handle=store["handle"],
                                   place=(store.get("feed_place") or "四条烏丸"))
-                    desc = ov.get("desc", it.get("desc") or "")
+                    # descはfeed.jsonに保存されない。本番(build)と同じく captions.desc_for(name) で
+                    # 決定論的に再生成する（上書きがあればそれを優先）。
+                    desc = ov.get("desc", (desc_for(name) if callable(desc_for) else ""))
                     _km.render_tate_k(src, out, name, desc or "", quality=92)
                 else:
                     # ぎふや短冊型。左上ブランドは本番と同じ＝own_logo/料理フォルダから焼き直したロゴ画像、
