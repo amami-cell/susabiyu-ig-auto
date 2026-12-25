@@ -169,7 +169,7 @@ def _render(style, src, out, ov, brand, logo_path):
         #   susabiyu 固定ロゴを他店に出さないため、既定(_LOGO_DEFAULT)は使わず明示的に渡す。
         sd.render_feed(src, out, (headline or name), name, reco=bool(ov.get("reco")),
                        store_label=store_name, price_label=(price or ""), quality=92,
-                       logo_path=(logo_path or None))
+                       logo_path=(logo_path or None), fit_oneline=True)
     else:
         raise ValueError("未知のstyle: %r" % style)
     return out
