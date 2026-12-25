@@ -167,6 +167,20 @@ def _run_naga(acct, out_dir, keys):
     subprocess.check_call(cmd, cwd=HERE, env=env)
 
 
+# 福岡天神(pwa/gifuya)は別ビルダ gifuya_photos.py で焼く（nagagutsu_feed ではない）。
+#   account=gifuyatenjin に解決されるが、Remotion/短冊ではなく caption_for→render_tanzaku/render_post。
+GIFUYA_PHOTO_ACCTS = {"gifuyatenjin"}
+
+
+def _run_gifuya(out_dir, keys):
+    """福岡天神：REGEN_OUT_DIR=out_dir で gifuya_photos.py --regen keys（PIL・node不要）。"""
+    env = dict(os.environ)
+    env["REGEN_OUT_DIR"] = out_dir
+    cmd = [sys.executable, os.path.join(HERE, "gifuya_photos.py"), "--regen", ",".join(keys)]
+    print("[REGEN] run: gifuya_photos", "OUT=%s" % out_dir, ",".join(keys))
+    subprocess.check_call(cmd, cwd=HERE, env=env)
+
+
 def _iter_pending(rows):
     """(row_idx0, dir, key, ov) を yield：regen 依頼 & status=scheduled/regen の行。"""
     for i, row in enumerate(rows):
@@ -195,8 +209,9 @@ def scan_needs_node():
             continue
         if d in A_DIRS or d in KARASUMA_DIRS:
             continue
-        if _naga_account_for(d):   # nagagutsu_feed 系＝Remotionの可能性あり→node準備
-            return True
+        _acct = _naga_account_for(d)
+        if _acct and _acct not in GIFUYA_PHOTO_ACCTS:   # nagagutsu_feed 系＝Remotionの可能性あり→node準備
+            return True                                 # 福岡天神(gifuya_photos)はPIL＝node不要
     return False
 
 
@@ -258,6 +273,20 @@ def process(live=True):
             try:
                 if live:
                     _run_karasuma(keys)
+                for (i, key, _ov) in items:
+                    done_rows.append(i)
+            except Exception as e:
+                print("[REGEN] 失敗 dir=%s: %s" % (d, e))
+                for (i, key, _ov) in items:
+                    fail_rows.append((i, "再生成失敗: %s" % str(e)[:60]))
+        elif _naga_account_for(d) in GIFUYA_PHOTO_ACCTS:
+            # 福岡天神(pwa/gifuya)＝gifuya_photos.py で作り直し（別ビルダ・node不要）
+            for (_i, key, ov) in items:
+                _merge_overrides(out_dir, key, ov)
+            keys = sorted({key for (_i, key, _ov) in items})
+            try:
+                if live:
+                    _run_gifuya(out_dir, keys)
                 for (i, key, _ov) in items:
                     done_rows.append(i)
             except Exception as e:
