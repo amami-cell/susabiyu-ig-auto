@@ -1915,7 +1915,7 @@ function openPhotoPicker(sid, onPick, opts){ opts=opts||{};
       body=`<label class="block border-2 border-dashed border-slate-300 rounded-xl p-8 text-center cursor-pointer hover:bg-slate-50"><div class="text-3xl mb-1">📁</div><div class="text-[13px] text-slate-500">端末から画像を選ぶ（複数可＝カルーセル）</div><input id="pickFile" type="file" accept="image/*" multiple hidden></label>`;
     }
     root.innerHTML=`<div class="fixed inset-0 z-[55] bg-black/40 grid place-items-center p-3" id="pickBg"><div class="bg-white w-full max-w-[640px] max-h-[86vh] overflow-auto rounded-2xl shadow-2xl">
-      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="flex gap-1.5">${tabBtn('store','📷店の写真')}${tabBtn('media','🌐媒体から')}${tabBtn('file','📁端末から')}${opts.allowDesign?`<button onclick="window.__pickDesign()" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 つくる</button>`:''}<button onclick="closePick();openTextEdit('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700">✏️ 文字を直す</button><button onclick="closePick();openStyleCompose('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 業態の型</button></div><div class="flex-1"></div><span class="text-[11px] text-slate-400">${s?s.name:''}</span><a href="#" onclick="event.preventDefault();alert('Driveフォルダを開く（モック）')" class="text-[12px] text-sky-600">↗</a><button onclick="closePick()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="flex gap-1.5">${tabBtn('store','📷店の写真')}${tabBtn('media','🌐媒体から')}${tabBtn('file','📁端末から')}${opts.allowDesign?`<button onclick="window.__pickDesign()" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 つくる</button>`:''}<button onclick="closePick();openTextEdit('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700">✏️ 文字を直す</button><button onclick="closePick();openStyleCompose('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 業態の型</button><button onclick="closePick();openReelCompose('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">🎬 リール</button></div><div class="flex-1"></div><span class="text-[11px] text-slate-400">${s?s.name:''}</span><a href="#" onclick="event.preventDefault();alert('Driveフォルダを開く（モック）')" class="text-[12px] text-sky-600">↗</a><button onclick="closePick()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
       <div class="p-4">${body}</div></div></div>`;
     document.getElementById('pickBg').addEventListener('click',e=>{ if(e.target.id==='pickBg') closePick(); });
     const pf=document.getElementById('pickFile'); if(pf) pf.onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ onPick(rd.result,f.name); closePick(); }; rd.readAsDataURL(f); };
@@ -2114,6 +2114,79 @@ function openStyleCompose(defSid){
   draw();
 }
 window.openStyleCompose=openStyleCompose;
+
+/* ===== リール：自店の実写真1枚から“動く”シズル動画を作る（kind=motion）=====
+   写真を選ぶ→料理名を入れて「作る」で、既存の予約送信口(GAS api=schedule)に kind=motion の行を1本書く
+   （GAS無改造・新cron無し）。reel_feed.py が拾って寄り(Ken Burns)＋湯気＋店ブランドで縦動画を1本焼き、
+   pwa/<dir>/reels.json に新ドラフトとして増える（画像フィードは触らない）。post_reservations は投稿しない。 */
+const RL_UI={ sid:null, sel:null };
+function openReelCompose(defSid){
+  RL_UI.sid=defSid||RL_UI.sid||((STORE_MASTER.find(s=>s.connected)||{}).id); RL_UI.sel=null;
+  const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
+  async function draw(){ const sid=RL_UI.sid; const full=await loadStoreFeed(sid);
+    const list=(full||[]).filter(p=>/^f_/i.test(p.img||''));   // 生写真(下地)のみ
+    const opts=STORE_MASTER.filter(s=>s.connected).map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${_dzEsc(s.name)}</option>`).join('');
+    const grid = list.length
+      ? `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${list.map((p,i)=>`<button onclick="window.__rlPhoto(${i})" class="group text-left"><img src="${p.url}" loading="lazy" class="w-full rounded-lg object-cover ring-1 ${i===RL_UI.sel?'ring-2 ring-rose-500':'ring-slate-200'} group-hover:ring-2 group-hover:ring-rose-400" style="aspect-ratio:4/5"><div class="text-[10px] text-slate-500 truncate mt-0.5">${_dzEsc(p.name||'')}</div></button>`).join('')}</div>`
+      : `<div class="py-8 text-center text-[12px] text-slate-400">この店は“生写真(下地)”が未配信のため、v1では対象外です。<br>生写真がある店（ナガグツ/GOLD/ぎふや系など）を上のプルダウンで選んでください。</div>`;
+    const selName=(RL_UI.sel!=null&&list[RL_UI.sel])?(list[RL_UI.sel].name||list[RL_UI.sel].img):'（未選択）';
+    root.innerHTML=`<div class="fixed inset-0 z-[60] bg-black/50 grid place-items-center p-3" id="rlBg"><div class="bg-white w-full max-w-[720px] max-h-[90vh] overflow-auto rounded-2xl shadow-2xl">
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="font-bold text-[14px]">🎬 リールを作る</div><select id="rlStoreSel" class="ml-1 text-[12px] border border-slate-300 rounded-lg px-2 py-1 max-w-[180px]">${opts}</select><div class="flex-1"></div><button onclick="window.openReelsViewer(RL_UI.sid)" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">📺 作成済み</button><button onclick="closeBase()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="p-4 space-y-3">
+        <div class="text-[11px] text-slate-500">実写真1枚から、ゆっくり寄り＋湯気の“動く”縦動画(5秒)を作ります。料理写真は加工しません。</div>
+        <div><div class="text-[11px] font-bold text-slate-500 mb-1">① 自店の写真を選ぶ</div>${grid}</div>
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold text-slate-500">② 文字（選んだ写真：<span class="text-slate-700">${_dzEsc(selName)}</span>）</div>
+          <input id="rlName" placeholder="料理名（必須・下に大きく出ます）" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
+          <input id="rlSub" placeholder="サブ文言（任意・空ならエリア名）" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
+          <div class="text-[10px] text-slate-400">※左上に対象店のロゴ（無ければ屋号テキスト）が自動で入ります。</div>
+        </div>
+        <div class="flex gap-2 pt-1"><button onclick="window.__rlSubmit()" id="rlGo" class="flex-1 px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[13px] font-bold">このリールを作る（数分で反映）</button>
+          <button onclick="closeBase()" class="px-3 py-2 bg-slate-100 rounded-lg text-[13px]">やめる</button></div>
+        <div id="rlMsg" class="text-[12px]"></div>
+      </div></div></div>`;
+    document.getElementById('rlBg').addEventListener('click',e=>{ if(e.target.id==='rlBg') closeBase(); });
+    const sel=document.getElementById('rlStoreSel'); if(sel) sel.onchange=e=>{ RL_UI.sid=e.target.value; RL_UI.sel=null; draw(); };
+    window.__rlPhoto=i=>{ RL_UI.sel=i; draw(); };
+    window.__rlSubmit=async()=>{ const msg=document.getElementById('rlMsg'); const go=document.getElementById('rlGo');
+      const name=(document.getElementById('rlName').value||'').trim();
+      const sub=(document.getElementById('rlSub').value||'').trim();
+      if(RL_UI.sel==null || !list[RL_UI.sel]){ msg.innerHTML='<span class="text-rose-600">写真を選んでください。</span>'; return; }
+      if(!name){ msg.innerHTML='<span class="text-rose-600">料理名を入れてください。</span>'; return; }
+      const p=list[RL_UI.sel]; const dir=feedDir(RL_UI.sid);
+      const ov={ style:'motion', name:name }; if(sub) ov.sub=sub;
+      const d=nowJST(); const when=ymd(d)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
+      go.disabled=true; go.textContent='送信中…'; msg.innerHTML='';
+      try{
+        await jsonp({ api:'schedule', key:'8888', account:dir, when:when, kind:'motion', media:(p.img||''), caption:JSON.stringify(ov), hashtags:'', name:'リール生成' });
+        msg.innerHTML='<span class="text-emerald-700 font-bold">送信しました。数分で「📺作成済み」にリールが1本増えます（窓10-22時）。</span>';
+        go.textContent='送信済み';
+      }catch(e){ go.disabled=false; go.textContent='このリールを作る（数分で反映）'; msg.innerHTML='<span class="text-rose-600">送信に失敗：'+_dzEsc(String(e.message||e))+'</span>'; }
+    };
+  }
+  draw();
+}
+window.openReelCompose=openReelCompose;
+
+/* 作成済みリール一覧（reels.json をその場で読み、インライン動画で確認）。閲覧のみ＝投稿はしない。 */
+function openReelsViewer(defSid){
+  const sid=defSid||RL_UI.sid||((STORE_MASTER.find(s=>s.connected)||{}).id);
+  const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
+  async function draw(){ const dir=feedDir(sid);
+    const opts=STORE_MASTER.filter(s=>s.connected).map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${_dzEsc(s.name)}</option>`).join('');
+    let items=[]; try{ const r=await fetch(dir+'/reels.json',{cache:'no-store'}); if(r.ok){ const j=await r.json(); items=(j.items||[]); } }catch(e){}
+    const body = items.length
+      ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${items.map(it=>`<div class="rounded-xl overflow-hidden ring-1 ring-slate-200 bg-slate-50"><video controls playsinline preload="metadata" poster="${dir+'/'+it.poster+'?v='+(it.v||1)}" class="w-full bg-black" style="aspect-ratio:9/16"><source src="${dir+'/'+it.video+'?v='+(it.v||1)}" type="video/mp4"></video><div class="px-2 py-1.5"><div class="text-[12px] font-bold text-slate-700 truncate">${_dzEsc(it.name||'')}</div><div class="text-[10px] text-slate-400">${_dzEsc(it.sub||'')}　${_dzEsc(it.ts||'')}</div></div></div>`).join('')}</div>`
+      : `<div class="py-10 text-center text-[12px] text-slate-400">まだこの店のリールはありません。<br>「🎬 リールを作る」から作成すると、数分でここに増えます。</div>`;
+    root.innerHTML=`<div class="fixed inset-0 z-[60] bg-black/50 grid place-items-center p-3" id="rvBg"><div class="bg-white w-full max-w-[760px] max-h-[90vh] overflow-auto rounded-2xl shadow-2xl">
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="font-bold text-[14px]">📺 作成済みリール</div><select id="rvStoreSel" class="ml-1 text-[12px] border border-slate-300 rounded-lg px-2 py-1 max-w-[180px]">${opts}</select><div class="flex-1"></div><button onclick="window.openReelCompose(document.getElementById('rvStoreSel').value)" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">🎬 作る</button><button onclick="closeBase()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="p-4">${body}</div></div></div>`;
+    document.getElementById('rvBg').addEventListener('click',e=>{ if(e.target.id==='rvBg') closeBase(); });
+    const sel=document.getElementById('rvStoreSel'); if(sel) sel.onchange=e=>{ openReelsViewer(e.target.value); };
+  }
+  draw();
+}
+window.openReelsViewer=openReelsViewer;
 
 /* 画像を1回タップ＝今の画像を大きく表示して確認（ライトボックス）。中から「写真を変える」で選択ページへ。 */
 window.zoomPlanPhoto=(id,i)=>{ const it=PLANS[id]&&PLANS[id].items[i]; if(!it) return;

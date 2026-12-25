@@ -86,6 +86,25 @@ def _looks_compose(kind, media, caption):
     return False
 
 
+def _looks_motion(kind, media, caption):
+    """リール(動画)生成依頼の行かどうか。投稿エンジンは絶対に投稿してはいけない行。
+    種別トークンは kind=motion（投稿種別 reel=本物のIGリール投稿 と衝突させないため）。
+    GASが kind を保持しない場合に備え caption の style=motion/sizzle/reel でも判定する（堅牢化）。
+    motion の media は生写真 f_*.jpg で reel_feed.py が動画を作る。投稿はしない。"""
+    if (kind or "").strip().lower() == "motion":
+        return True
+    c = (caption or "").strip()
+    if c.startswith("{") and c.endswith("}"):
+        try:
+            import json as _json
+            d = _json.loads(c)
+            if isinstance(d, dict) and str(d.get("style", "")).strip().lower() in ("motion", "sizzle", "reel"):
+                return True
+        except Exception:
+            pass
+    return False
+
+
 def _kind_label(kind):
     return {"reel": "リール", "story": "ストーリー", "carousel": "カルーセル"}.get(kind, "フィード")
 
@@ -375,6 +394,9 @@ def run(live):
                 continue
             if _looks_compose(kind, media, caption):
                 print("  [COMPOSE-SKIP] 別業態デザイン型の生成依頼は投稿しない token=%s media=%s" % (token_id, media))
+                continue
+            if _looks_motion(kind, media, caption):
+                print("  [MOTION-SKIP] リール(動画)生成依頼は投稿しない token=%s media=%s" % (token_id, media))
                 continue
             if status != "scheduled":
                 continue
