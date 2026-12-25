@@ -1915,7 +1915,7 @@ function openPhotoPicker(sid, onPick, opts){ opts=opts||{};
       body=`<label class="block border-2 border-dashed border-slate-300 rounded-xl p-8 text-center cursor-pointer hover:bg-slate-50"><div class="text-3xl mb-1">📁</div><div class="text-[13px] text-slate-500">端末から画像を選ぶ（複数可＝カルーセル）</div><input id="pickFile" type="file" accept="image/*" multiple hidden></label>`;
     }
     root.innerHTML=`<div class="fixed inset-0 z-[55] bg-black/40 grid place-items-center p-3" id="pickBg"><div class="bg-white w-full max-w-[640px] max-h-[86vh] overflow-auto rounded-2xl shadow-2xl">
-      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="flex gap-1.5">${tabBtn('store','📷店の写真')}${tabBtn('media','🌐媒体から')}${tabBtn('file','📁端末から')}${opts.allowDesign?`<button onclick="window.__pickDesign()" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 つくる</button>`:''}<button onclick="closePick();openTextEdit('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700">✏️ 文字を直す</button></div><div class="flex-1"></div><span class="text-[11px] text-slate-400">${s?s.name:''}</span><a href="#" onclick="event.preventDefault();alert('Driveフォルダを開く（モック）')" class="text-[12px] text-sky-600">↗</a><button onclick="closePick()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="flex gap-1.5">${tabBtn('store','📷店の写真')}${tabBtn('media','🌐媒体から')}${tabBtn('file','📁端末から')}${opts.allowDesign?`<button onclick="window.__pickDesign()" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 つくる</button>`:''}<button onclick="closePick();openTextEdit('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700">✏️ 文字を直す</button><button onclick="closePick();openStyleCompose('${sid||''}')" class="text-[12px] font-semibold px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700">🎨 業態の型</button></div><div class="flex-1"></div><span class="text-[11px] text-slate-400">${s?s.name:''}</span><a href="#" onclick="event.preventDefault();alert('Driveフォルダを開く（モック）')" class="text-[12px] text-sky-600">↗</a><button onclick="closePick()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
       <div class="p-4">${body}</div></div></div>`;
     document.getElementById('pickBg').addEventListener('click',e=>{ if(e.target.id==='pickBg') closePick(); });
     const pf=document.getElementById('pickFile'); if(pf) pf.onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ onPick(rd.result,f.name); closePick(); }; rd.readAsDataURL(f); };
@@ -2051,6 +2051,70 @@ function openTextEdit(defSid){ TEXTEDIT_UI.sid=defSid||TEXTEDIT_UI.sid||((STORE_
   draw();
 }
 window.openTextEdit=openTextEdit;
+
+/* ===== 方式C：別業態の「本番デザイン型」を自店の写真に適用して新規生成（kind=compose）=====
+   型を選ぶ→自店の生写真(f_*.jpg)を選ぶ→料理名を入れて「作る」で、既存の予約送信口(GAS api=schedule)に
+   kind=compose の行を1本書く（GAS無改造）。compose_feed.py が拾って対象店のブランドを注入し本物の生成器で
+   1枚焼き、その店のフィードに新規ドラフトとして増える（既存は置換しない）。post_reservations は投稿しない。 */
+const STYLE_DEFS=[
+  { k:'tanzaku', label:'短冊型',      note:'右に赤い縦短冊＋極太見出し＋料理名（ぎふや系の型）', extra:'見出し（任意）' },
+  { k:'photo',   label:'写真型',      note:'縦書きの大きな料理名＋説明（福岡天神の型）',        extra:'説明（任意）' },
+  { k:'wamodan', label:'和モダン縦型', note:'右端に地名を特大の縦書き＋金罫（鮨の型）',          extra:'説明（任意）' },
+  { k:'obi',     label:'大衆A帯型',   note:'下に極太の大衆コピー＋金下線＋料理名（三条系の型）', extra:'見出し（任意）' },
+];
+const SC_UI={ sid:null, style:'tanzaku', sel:null };
+function openStyleCompose(defSid){
+  SC_UI.sid=defSid||SC_UI.sid||((STORE_MASTER.find(s=>s.connected)||{}).id); SC_UI.sel=null;
+  const root=document.getElementById('modalRoot2')||(()=>{ const d=document.createElement('div'); d.id='modalRoot2'; document.body.appendChild(d); return d; })();
+  async function draw(){ const sid=SC_UI.sid; const full=await loadStoreFeed(sid);
+    const list=(full||[]).filter(p=>/^f_/i.test(p.img||''));   // 生写真(下地)のみ＝二重焼き防止
+    const opts=STORE_MASTER.filter(s=>s.connected).map(s=>`<option value="${s.id}" ${s.id===sid?'selected':''}>${_dzEsc(s.name)}</option>`).join('');
+    const sdef=STYLE_DEFS.find(x=>x.k===SC_UI.style)||STYLE_DEFS[0];
+    const styleBtns=STYLE_DEFS.map(x=>`<button onclick="window.__scStyle('${x.k}')" class="text-left px-2.5 py-2 rounded-lg border ${x.k===SC_UI.style?'border-violet-500 bg-violet-50':'border-slate-200 bg-white'} hover:border-violet-300"><div class="text-[12px] font-bold text-slate-700">${x.label}</div><div class="text-[10px] text-slate-400 leading-tight mt-0.5">${x.note}</div></button>`).join('');
+    const grid = list.length
+      ? `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${list.map((p,i)=>`<button onclick="window.__scPhoto(${i})" class="group text-left"><img src="${p.url}" loading="lazy" class="w-full rounded-lg object-cover ring-1 ${i===SC_UI.sel?'ring-2 ring-violet-500':'ring-slate-200'} group-hover:ring-2 group-hover:ring-violet-400" style="aspect-ratio:4/5"><div class="text-[10px] text-slate-500 truncate mt-0.5">${_dzEsc(p.name||'')}</div></button>`).join('')}</div>`
+      : `<div class="py-8 text-center text-[12px] text-slate-400">この店は“生写真(下地)”が未配信のため、v1では対象外です。<br>生写真がある店（ナガグツ/GOLD/ぎふや系など）を上のプルダウンで選んでください。</div>`;
+    const selName=(SC_UI.sel!=null&&list[SC_UI.sel])?(list[SC_UI.sel].name||list[SC_UI.sel].img):'（未選択）';
+    root.innerHTML=`<div class="fixed inset-0 z-[60] bg-black/50 grid place-items-center p-3" id="scBg"><div class="bg-white w-full max-w-[720px] max-h-[90vh] overflow-auto rounded-2xl shadow-2xl">
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-100 sticky top-0 bg-white"><div class="font-bold text-[14px]">🎨 業態の型で作る</div><select id="scStoreSel" class="ml-1 text-[12px] border border-slate-300 rounded-lg px-2 py-1 max-w-[180px]">${opts}</select><div class="flex-1"></div><button onclick="closeBase()" class="w-8 h-8 grid place-items-center rounded-lg hover:bg-slate-100">✕</button></div>
+      <div class="p-4 space-y-3">
+        <div><div class="text-[11px] font-bold text-slate-500 mb-1">① 型を選ぶ（別業態の本番デザインを借りられます）</div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${styleBtns}</div></div>
+        <div><div class="text-[11px] font-bold text-slate-500 mb-1">② 自店の写真を選ぶ</div>${grid}</div>
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold text-slate-500">③ 文字（選んだ写真：<span class="text-slate-700">${_dzEsc(selName)}</span>）</div>
+          <input id="scName" placeholder="料理名（必須）" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
+          <input id="scExtra" placeholder="${sdef.extra}" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm">
+          <div class="text-[10px] text-slate-400">※対象店の屋号・ロゴ・エリアが自動で入ります（起点業態の固定文言は出ません）。ロゴ画像が無い店は屋号テキストになります。</div>
+        </div>
+        <div class="flex gap-2 pt-1"><button onclick="window.__scSubmit()" id="scGo" class="flex-1 px-3 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-lg text-[13px] font-bold">この型で作る（数分で反映）</button>
+          <button onclick="closeBase()" class="px-3 py-2 bg-slate-100 rounded-lg text-[13px]">やめる</button></div>
+        <div id="scMsg" class="text-[12px]"></div>
+      </div></div></div>`;
+    document.getElementById('scBg').addEventListener('click',e=>{ if(e.target.id==='scBg') closeBase(); });
+    const sel=document.getElementById('scStoreSel'); if(sel) sel.onchange=e=>{ SC_UI.sid=e.target.value; SC_UI.sel=null; draw(); };
+    window.__scStyle=k=>{ SC_UI.style=k; draw(); };
+    window.__scPhoto=i=>{ SC_UI.sel=i; draw(); };
+    window.__scSubmit=async()=>{ const msg=document.getElementById('scMsg'); const go=document.getElementById('scGo');
+      const name=(document.getElementById('scName').value||'').trim();
+      const extra=(document.getElementById('scExtra').value||'').trim();
+      if(SC_UI.sel==null || !list[SC_UI.sel]){ msg.innerHTML='<span class="text-rose-600">写真を選んでください。</span>'; return; }
+      if(!name){ msg.innerHTML='<span class="text-rose-600">料理名を入れてください。</span>'; return; }
+      const p=list[SC_UI.sel]; const dir=feedDir(SC_UI.sid); const style=SC_UI.style;
+      const ov={ style:style, name:name };
+      if(extra){ if(style==='wamodan') ov.desc=extra; else if(style==='photo'){ ov.sub=extra; ov.desc=extra; } else ov.headline=extra; }
+      const d=nowJST(); const when=ymd(d)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');
+      go.disabled=true; go.textContent='送信中…'; msg.innerHTML='';
+      try{
+        await jsonp({ api:'schedule', key:'8888', account:dir, when:when, kind:'compose', media:(p.img||''), caption:JSON.stringify(ov), hashtags:'', name:'別業態型で生成' });
+        msg.innerHTML='<span class="text-emerald-700 font-bold">送信しました。数分でこの店のフィードに新しい画像が1枚増えます（窓10-22時）。</span>';
+        go.textContent='送信済み';
+      }catch(e){ go.disabled=false; go.textContent='この型で作る（数分で反映）'; msg.innerHTML='<span class="text-rose-600">送信に失敗：'+_dzEsc(String(e.message||e))+'</span>'; }
+    };
+  }
+  draw();
+}
+window.openStyleCompose=openStyleCompose;
+
 /* 画像を1回タップ＝今の画像を大きく表示して確認（ライトボックス）。中から「写真を変える」で選択ページへ。 */
 window.zoomPlanPhoto=(id,i)=>{ const it=PLANS[id]&&PLANS[id].items[i]; if(!it) return;
   const src=it.thumb||''; if(!src) return window.pickPlanPhoto(id,i);   // 写真が無い枠はそのまま選択へ
