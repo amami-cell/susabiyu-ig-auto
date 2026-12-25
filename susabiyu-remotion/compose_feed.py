@@ -37,6 +37,8 @@ import regen_feed  # _read_rows/_set/_naga_account_for を再利用
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STYLES = ("tanzaku", "photo", "wamodan", "obi")
+# 借り物の型に他店ロゴを出すとき、起点業態の既定(640x420≒横幅6割)は大きすぎるので控えめに。
+_COMPOSE_LOGO_MAX = (380, 240)
 
 
 def _short_city(region):
@@ -145,11 +147,12 @@ def _render(style, src, out, ov, brand, logo_path):
         import gifuya_design as gd
         gd.render_tanzaku(src, out, name, headline=(headline or name), ribbon=ribbon,
                           store_name=(None if logo_path else store_name), logo_path=logo_path,
-                          ribbon_size=50, quality=92)
+                          ribbon_size=50, quality=92, logo_max=_COMPOSE_LOGO_MAX)
     elif style == "photo":
         import gifuya_design as gd
         gd.render_post(src, out, name, subcopy=(sub or desc or None), ribbon=ribbon,
-                       store_name=(None if logo_path else store_name), logo_path=logo_path, quality=92)
+                       store_name=(None if logo_path else store_name), logo_path=logo_path,
+                       quality=92, logo_max=_COMPOSE_LOGO_MAX)
     elif style == "wamodan":
         import karasuma_feed_design as km
         km.set_brand(brand=store_name, handle=brand["handle"], place=brand["place"])
