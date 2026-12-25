@@ -105,7 +105,7 @@ def _fuda(base, lines, x, top=44, w=96, rot=-6, big_idx=None, fill=SHU):
 
 def render_feed(src, out, headline, dishname, reco=False, quality=92, scheme="shu",
                 store_label="河原町三条店", price_label="ドリンク全品170円!!",
-                logo_path=_LOGO_DEFAULT):
+                logo_path=_LOGO_DEFAULT, fit_oneline=False):
     col = SCHEMES.get(scheme, SHU)       # 短冊の色（色違いパターン）
     src_im = src if isinstance(src, Image.Image) else Image.open(src)
     base = _cover(src_im, W, H)          # 4:5に覆う＋照明ムラ補正（ぎふや実績の処理）
@@ -136,25 +136,48 @@ def render_feed(src, out, headline, dishname, reco=False, quality=92, scheme="sh
 
     # 下部：極太の大衆コピー（見出し・最大2行）＋金下線＋料理名
     margin = 60
-    hsize = 116
-    hfont = _font(_GOTHIC_PATH, hsize)
+    _maxw = W - 2 * margin
     def wrap(fnt):
-        lines, cur = [], ""
+        lines2, cur = [], ""
         for ch in headline:
             if ch == "\n":
-                lines.append(cur); cur = ""; continue
-            if draw.textlength(cur + ch, font=fnt) <= W - 2 * margin:
+                lines2.append(cur); cur = ""; continue
+            if draw.textlength(cur + ch, font=fnt) <= _maxw:
                 cur += ch
             else:
-                lines.append(cur); cur = ch
+                lines2.append(cur); cur = ch
         if cur:
-            lines.append(cur)
-        return lines
-    lines = wrap(hfont)
-    while (len(lines) > 2 or (lines and max(draw.textlength(l, font=hfont) for l in lines) > W - 2 * margin)) and hsize > 62:
-        hsize -= 6
+            lines2.append(cur)
+        return lines2
+    if fit_oneline:
+        # 折り返さない方針（compose用）：まず見出し全体が1行に収まるサイズまで縮める。
+        #   短い見出しは大きいまま1行、少し長い見出しも自動で縮んで1行に収まる。
+        _h1 = headline.replace("\n", "")
+        hsize = 116
+        hfont = _font(_GOTHIC_PATH, hsize)
+        while draw.textlength(_h1, font=hfont) > _maxw and hsize > 56:
+            hsize -= 4
+            hfont = _font(_GOTHIC_PATH, hsize)
+        if _h1 and draw.textlength(_h1, font=hfont) <= _maxw:
+            lines = [_h1]
+        else:
+            # どうしても1行に入らない長文だけ、最大2行の折り返しにフォールバック。
+            hsize = 100
+            hfont = _font(_GOTHIC_PATH, hsize)
+            lines = wrap(hfont)
+            while (len(lines) > 2 or (lines and max(draw.textlength(l, font=hfont) for l in lines) > _maxw)) and hsize > 56:
+                hsize -= 6
+                hfont = _font(_GOTHIC_PATH, hsize)
+                lines = wrap(hfont)
+    else:
+        # 従来動作（本番A系は無変更）：最大2行で折り返す。
+        hsize = 116
         hfont = _font(_GOTHIC_PATH, hsize)
         lines = wrap(hfont)
+        while (len(lines) > 2 or (lines and max(draw.textlength(l, font=hfont) for l in lines) > _maxw)) and hsize > 62:
+            hsize -= 6
+            hfont = _font(_GOTHIC_PATH, hsize)
+            lines = wrap(hfont)
     lh = int(hsize * 1.18)
     # 料理名の高さ
     dfont = _font(_GOTHIC_PATH, 52)
