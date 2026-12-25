@@ -458,7 +458,94 @@ def sync(root=None):
         print("SYNCED|%s|reco=%d|%s|%s" % (m["name"], 1 if m["reco"] else 0, m["img"], m.get("design", "-")))
 
 
+def _regen_overrides():
+    """確認アプリ『文字を直す』の上書き（pwa/gifuya/overrides.json）。{key or design: {name,...}}。"""
+    p = os.path.join(OUT_DIR, "overrides.json")
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _webp_one(jpg):
+    """アプリ用の軽量サムネ(.thumb.webp/.card.webp)。sync は作らないが、
+    既に webp が在る画像だけ更新して表示を即リフレッシュする（無ければ何もしない）。"""
+    try:
+        base = jpg[:-4] if jpg.lower().endswith(".jpg") else jpg
+        im = Image.open(jpg).convert("RGB")
+        for suf, box, q in ((".thumb.webp", 360, 72), (".card.webp", 960, 85)):
+            dst = base + suf
+            if not os.path.exists(dst):
+                continue
+            w, h = im.size
+            sc = box / float(min(w, h))
+            r = im.resize((max(1, int(w * sc)), max(1, int(h * sc)))) if sc < 1 else im.copy()
+            r.save(dst, "WEBP", quality=q, method=6)
+    except Exception as e:
+        print("  WARN webp更新失敗 %s: %s" % (jpg, e))
+
+
+def regen(only_keys):
+    """確認アプリの『文字を直す（作り直す）』＝福岡天神(gifuya_photos系)の一枚だけ作り直し。
+    意匠は不変・文字(料理名)だけ差し替え。元写真は配信済み f_<hash>.jpg（Drive不要）。
+    本番 sync() と同じ gifuya_captions.caption_for → render_tanzaku/render_post で焼く。"""
+    import time
+    global OUT_DIR
+    _ov = (os.environ.get("REGEN_OUT_DIR") or "").strip()
+    if _ov:
+        OUT_DIR = _ov
+    import gifuya_captions as gc
+    import gifuya_design as gd
+    ov_all = _regen_overrides()
+    fp = os.path.join(OUT_DIR, "feed.json")
+    try:
+        feed = json.load(open(fp, encoding="utf-8"))
+    except Exception:
+        feed = {"items": [], "count": 0}
+    by_design = {it.get("design"): it for it in feed.get("items", [])}
+    done = []
+    for key in only_keys:
+        key = key.strip()
+        design = key + ".jpg"
+        it = by_design.get(design)
+        if not it:
+            print("[gifuyatenjin][regen] feed.jsonに無い: %s" % design); continue
+        ov = ov_all.get(key) or ov_all.get(design) or {}
+        name = (ov.get("name") or it.get("name") or "").strip()
+        src = os.path.join(OUT_DIR, it.get("img") or design.replace("fd_", "f_", 1))
+        if not os.path.exists(src):
+            print("[gifuyatenjin][regen] 元写真なし: %s" % src); continue
+        c = gc.caption_for(name)
+        out = os.path.join(OUT_DIR, design)
+        try:
+            if c.get("style") == "tanzaku":
+                gd.render_tanzaku(src, out, c["title"], headline=c.get("headline"),
+                                  ribbon=(c.get("ribbon") or "福岡天神店"),
+                                  pullback=c.get("pullback"), quality=c.get("quality", 95))
+                it["style"] = "tanzaku"
+            else:
+                gd.render_post(src, out, c["title"], subcopy=c.get("sub"), ribbon="福岡天神店",
+                               quality=c.get("quality", 95))
+                it.pop("style", None)
+        except Exception as e:
+            print("[gifuyatenjin][regen] 失敗 %s: %s" % (key, e)); continue
+        _webp_one(out)
+        it.update({"name": name, "title": c["title"], "cap": c.get("cap", it.get("cap", "")),
+                   "tags": c.get("tags", it.get("tags", "")), "v": int(time.time())})
+        done.append(key)
+        print("[gifuyatenjin][regen] rebuilt %s (style=%s) name=%r" % (key, c.get("style") or "post", name))
+    feed["count"] = len(feed.get("items", []))
+    with open(fp, "w", encoding="utf-8") as fh:
+        json.dump(feed, fh, ensure_ascii=False, indent=1)
+    print("[gifuyatenjin][regen] %d枚 作り直し -> %s" % (len(done), OUT_DIR))
+    return done
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1].strip() == "--regen":
+        _keys = [k for a in sys.argv[2:] for k in a.split(",") if k.strip()]
+        regen(_keys)
+        raise SystemExit(0)
     mode = (sys.argv[1] if len(sys.argv) > 1 else "discover").strip().lower()
     if mode == "discover":
         discover(sys.argv[2] if len(sys.argv) > 2 else None)

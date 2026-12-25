@@ -82,7 +82,12 @@ jobs:
             python3 -c "import os,json;json.dump({os.environ['KEY']:{'name':os.environ['NM']}},open('../pwa/'+os.environ['DIR']+'/overrides.json','w'),ensure_ascii=False)"
           fi
           cp "../pwa/$DIR/$KEY.jpg" "/tmp/${KEY}_before.jpg" 2>/dev/null || true
-          STORE_ACCOUNT="$ACCT" REGEN_OUT_DIR="$PWD/../pwa/$DIR" PYTHONPATH="$PWD" python3 nagagutsu_feed.py --regen "$KEY"
+          if [ "$ACCT" = "gifuyatenjin" ]; then
+            # 福岡天神は別ビルダ gifuya_photos.py（PIL・node不要）
+            REGEN_OUT_DIR="$PWD/../pwa/$DIR" PYTHONPATH="$PWD" python3 gifuya_photos.py --regen "$KEY"
+          else
+            STORE_ACCOUNT="$ACCT" REGEN_OUT_DIR="$PWD/../pwa/$DIR" PYTHONPATH="$PWD" python3 nagagutsu_feed.py --regen "$KEY"
+          fi
           mkdir -p /tmp/regen_test_out
           cp "/tmp/${KEY}_before.jpg" "/tmp/regen_test_out/${KEY}_BEFORE.jpg" 2>/dev/null || true
           cp "../pwa/$DIR/$KEY.jpg" "/tmp/regen_test_out/${KEY}_AFTER.jpg"
