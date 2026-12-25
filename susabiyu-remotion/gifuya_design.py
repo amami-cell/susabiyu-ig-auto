@@ -204,7 +204,7 @@ def _draw_ribbon(img, text, font):
 
 
 def render_post(src, out, title, subcopy=None, ribbon="福岡天神店", logo=True, quality=95,
-                store_name=None, logo_path=None):
+                store_name=None, logo_path=None, logo_max=(640, 420)):
     src_im = src if isinstance(src, Image.Image) else Image.open(src)
     base = _cover(src_im, W, H)
     base = _scrim(base).convert("RGBA")
@@ -222,7 +222,8 @@ def render_post(src, out, title, subcopy=None, ribbon="福岡天神店", logo=Tr
         lg = Image.open(_lg_path).convert("RGBA")
         # 幅だけ固定だと縦長ロゴ（例：ひよこの黄色い縦バナー）が高さ方向に伸びてカードを
         # 占領してしまう。幅・高さ両方の枠(max)に収める(contain)＝縦横どちらにも破綻しない。
-        _maxW, _maxH = 640, 420
+        #   logo_max で枠を縮められる（compose で他店ロゴを控えめに。ぎふや本家は未指定＝無変更）。
+        _maxW, _maxH = logo_max
         _s = min(_maxW / lg.width, _maxH / lg.height)
         lg = lg.resize((max(1, int(lg.width * _s)), max(1, int(lg.height * _s))), Image.LANCZOS)
         base.alpha_composite(lg, (16, 14))
@@ -344,7 +345,7 @@ def _pullback_base(im, photo_h):
 
 def render_tanzaku(src, out, title, headline=None, ribbon="福岡天神店", logo=True,
                    pullback=None, quality=95, store_name=None, logo_path=None,
-                   ribbon_size=50):
+                   ribbon_size=50, logo_max=(640, 420)):
     """見本 pattern_tanzaku.jpg の体裁で焼き込む。headline=極太見出し／title=赤下線下の料理名。
     pullback=写真高さ(px)を指定すると『若干引き』（皿全体が収まる）。quality=JPEG保存品質。
     左上ブランドの優先順位：① logo_path 指定→その画像／② store_name 指定（ロゴ画像を持たない
@@ -365,7 +366,9 @@ def render_tanzaku(src, out, title, headline=None, ribbon="福岡天神店", log
         lg = Image.open(_lg_path).convert("RGBA")
         # 幅だけ固定だと縦長ロゴ（例：ひよこの黄色い縦バナー）が高さ方向に伸びてカードを
         # 占領してしまう。幅・高さ両方の枠(max)に収める(contain)＝縦横どちらにも破綻しない。
-        _maxW, _maxH = 640, 420
+        #   logo_max で枠を縮められる（別業態の型を借りる compose で他店ロゴを小さめに出す用。
+        #   ぎふや本家は未指定＝(640,420)のまま無変更）。
+        _maxW, _maxH = logo_max
         _s = min(_maxW / lg.width, _maxH / lg.height)
         lg = lg.resize((max(1, int(lg.width * _s)), max(1, int(lg.height * _s))), Image.LANCZOS)
         base.alpha_composite(lg, (16, 14))
