@@ -44,6 +44,22 @@ on:
         description: "型試し焼き：見出し/説明（任意）"
         required: false
         default: ""
+      reel_dir:
+        description: "リール試し焼き用：配信dir（例 nagagutsu）。指定時はシート無視・commitせずartifactのみ"
+        required: false
+        default: ""
+      reel_media:
+        description: "リール試し焼き：元写真の生ファイル名（例 f_00206da4a9.jpg）"
+        required: false
+        default: ""
+      reel_name:
+        description: "リール試し焼き：料理名（下部に大きく出す）"
+        required: false
+        default: ""
+      reel_sub:
+        description: "リール試し焼き：サブ文言（空=店のエリア名）"
+        required: false
+        default: ""
 permissions:
   contents: write   # 再生成した画像/feed.json を main に push
   actions: write    # 変更があった時だけ deploy_pwa を dispatch（bot push は他WFを起動しないため）
@@ -61,8 +77,9 @@ jobs:
           python-version: '3.12'
       - name: Install deps
         run: pip install google-api-python-client google-auth requests Pillow
-      - name: Install 日本語フォント（PIL焼き込み見出し用）
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - name: Install 日本語フォント＋ffmpeg（PIL焼き込み見出し／リール動画エンコード用）
+        # ffmpeg は ubuntu-latest に同梱だが明示導入で担保（リール kind=motion のMP4化に使用）。
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk ffmpeg
       - name: Write creds.json
         working-directory: susabiyu-remotion
         # compose の型試し焼きでも、対象店のブランドロゴを Drive から焼くため creds は必要。
@@ -93,10 +110,34 @@ jobs:
         with:
           name: compose-style-test
           path: /tmp/compose_test_out/
+      # ── リール試し焼きモード（reel_dir 指定時）：シートを見ず、指定の生写真1枚から動画1本を焼いて artifact に上げる。
+      #    commit もシート更新もしない＝本番配信に一切影響しない。寄り/湯気/ロゴ/文言の見栄えを目視確認する用。
+      - name: リール試し焼きレンダ（reel_dir 指定時のみ）
+        if: github.event.inputs.reel_dir != ''
+        working-directory: susabiyu-remotion
+        env:
+          DIR: ${{ github.event.inputs.reel_dir }}
+          MEDIA: ${{ github.event.inputs.reel_media }}
+          NM: ${{ github.event.inputs.reel_name }}
+          SUB: ${{ github.event.inputs.reel_sub }}
+        run: |
+          set -e
+          echo "DIR=$DIR MEDIA=$MEDIA NAME=$NM SUB=$SUB"
+          PYTHONPATH="$PWD" python3 reel_feed.py --test "$DIR" "$MEDIA" "$NM" "$SUB"
+          mkdir -p /tmp/reel_test_out
+          V=$(ls -t "../pwa/$DIR/reels"/rl_*.mp4 | head -1)
+          cp "$V" "/tmp/reel_test_out/$(basename "$V")"
+          cp "${V%.mp4}.jpg" "/tmp/reel_test_out/$(basename "${V%.mp4}").poster.jpg" 2>/dev/null || true
+      - name: リール試し焼き結果を artifact に
+        if: github.event.inputs.reel_dir != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-motion-test
+          path: /tmp/reel_test_out/
       # Remotion(node)が要る作り直し依頼が溜まっている時だけ node/npm ci を走らせる（空回し回避）。
       - name: Scan（Remotion依頼の有無）
         id: scan
-        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == ''
+        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == '' && github.event.inputs.reel_dir == ''
         working-directory: susabiyu-remotion
         env:
           SHEET_ID: ${{ secrets.SHEET_ID }}
@@ -146,21 +187,27 @@ jobs:
           name: regen-drift-test
           path: /tmp/regen_test_out/
       - name: Run regen worker
-        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == ''
+        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == '' && github.event.inputs.reel_dir == ''
         working-directory: susabiyu-remotion
         env:
           SHEET_ID: ${{ secrets.SHEET_ID }}
           REGEN_LIVE: "1"
         run: python regen_feed.py creds.json
       - name: Run compose worker（別業態デザイン型の新規生成・kind=compose）
-        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == ''
+        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == '' && github.event.inputs.reel_dir == ''
         working-directory: susabiyu-remotion
         env:
           SHEET_ID: ${{ secrets.SHEET_ID }}
           COMPOSE_LIVE: "1"
         run: python compose_feed.py creds.json
+      - name: Run reel worker（実写真からシズルリール生成・kind=motion）
+        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == '' && github.event.inputs.reel_dir == ''
+        working-directory: susabiyu-remotion
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+        run: python reel_feed.py creds.json
       - name: Commit regenerated feed → main（deploy_pwa が配信）
-        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == ''
+        if: github.event.inputs.test_dir == '' && github.event.inputs.compose_dir == '' && github.event.inputs.reel_dir == ''
         run: |
           git config user.name "susabiyu-regen-bot"
           git config user.email "susabiyu-regen-bot@users.noreply.github.com"
@@ -168,7 +215,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "変更なし（作り直し/生成依頼が無かった/失敗）"
           else
-            git commit -m "regen/compose: アプリの作り直し・別業態型生成を反映"
+            git commit -m "regen/compose/reel: アプリの作り直し・別業態型生成・リール生成を反映"
             for i in 1 2 3 4; do git push origin HEAD:main && break || sleep $((i*5)); done
             echo "DEPLOY=1" >> "$GITHUB_ENV"
           fi
