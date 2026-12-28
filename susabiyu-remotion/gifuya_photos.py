@@ -17,6 +17,7 @@ import sys
 import json
 import base64
 import hashlib
+import sync_name
 
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
@@ -258,7 +259,12 @@ def _select(drive, root):
         fn = f.get("name", "")
         if any(x in fn for x in FILE_EXCLUDE):
             continue
-        name = _dish_name(fn)
+        # drive-sync 生写真(sd_<key>_連番)は料理名が無い＝除外（恒久ガード）。
+        # 先頭 sd_<key>_ を剥がし、実料理名なら復元、連番/型番だけなら捨てる。
+        _core = sync_name.sync_dish_name(fn)
+        if not _core:
+            continue
+        name = _dish_name(_core)
         if not name:
             continue
         reco = _is_reco(fn, folder)

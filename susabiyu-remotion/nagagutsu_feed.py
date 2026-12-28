@@ -28,6 +28,7 @@ import os, sys, io, json, re, base64, hashlib, subprocess
 from PIL import Image, ImageOps
 
 import stores
+import sync_name
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ACCOUNT = os.environ.get("STORE_ACCOUNT", "nagagutsu").strip() or "nagagutsu"
@@ -357,7 +358,12 @@ def main():
             nm = str(_ov).strip()
             key = _orig if _keep_all else nm   # keep_all: 写真ごと／既定: 同名統合
         else:
-            nm = _norm_dish(_stem(f.get("name", "")))
+            # drive-sync 生写真(sd_<key>_連番)は料理名が無い＝名前付きカードにしない（恒久ガード）。
+            # 先頭の sd_<key>_ を剥がし、連番/型番だけなら除外、実料理名なら復元して使う。
+            _core = sync_name.sync_dish_name(f.get("name", ""))
+            if not _core:
+                continue
+            nm = _norm_dish(_core)
             nm = stores.strip_brand(nm, store)   # 借り物写真の他店名（ぎふや等）を料理名から除去
             key = nm
         if not nm:
