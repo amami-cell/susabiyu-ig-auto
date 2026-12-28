@@ -333,6 +333,12 @@ def _clean_caption(nm):
     n = _re_cap.sub(r'[\-_ ]\d{1,3}$', '', n)            # 末尾の連番 _1 -2 等
     n = n.replace("_", "　").replace("＿", "　")
     n = _re_cap.sub(r'[ 　]{2,}', "　", n).strip(" 　_-★☆[]（）()【】｜|・")
+    # 末尾 strip が「◯◯（ハーフ）」「◯◯(+ペスカトーレ)」等の“閉じ括弧だけ”を削り、
+    # 開き括弧が残って「◯◯（ハーフ」と動画/本文に焼かれる事故を防ぐ＝不足分の閉じ括弧を補う。
+    for _op, _cl in (("（", "）"), ("(", ")")):
+        _d = n.count(_op) - n.count(_cl)
+        if _d > 0:
+            n = n + (_cl * _d)
     n = _strip_store_brand(n)   # 借り物写真の他店名（ぎふや等）を料理名から除去
     return n or _o.path.splitext(str(nm or ""))[0]
 
