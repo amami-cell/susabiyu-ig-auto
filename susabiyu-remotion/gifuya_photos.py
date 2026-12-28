@@ -240,7 +240,13 @@ def _dish_name(fname):
     n = os.path.splitext(fname)[0]
     for h in RECO_HINT:
         n = n.replace(h, "")
-    return n.strip(" _-★[]（）()　")
+    n = n.strip(" _-★[]（）()　")
+    # 末尾 strip が括弧付き料理名（「◯◯（大）」等）の閉じ括弧だけ削って開き括弧が残る事故を防ぐ。
+    for _op, _cl in (("（", "）"), ("(", ")")):
+        _d = n.count(_op) - n.count(_cl)
+        if _d > 0:
+            n = n + (_cl * _d)
+    return n
 
 
 def _is_reco(fname, folder_name):

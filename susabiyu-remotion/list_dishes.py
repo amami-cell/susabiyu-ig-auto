@@ -46,6 +46,11 @@ def clean_caption(nm):
     n = re.sub(r'[\-_ ]\d{1,3}$', '', n)
     n = n.replace("_", "　").replace("＿", "　")
     n = re.sub(r'[ 　]{2,}', "　", n).strip(" 　_-★☆[]（）()【】｜|・")
+    # 末尾 strip が括弧付き料理名の閉じ括弧だけ削って開き括弧が残る事故を防ぐ（閉じ括弧を補完）。
+    for _op, _cl in (("（", "）"), ("(", ")")):
+        _d = n.count(_op) - n.count(_cl)
+        if _d > 0:
+            n = n + (_cl * _d)
     return n or os.path.splitext(str(nm or ""))[0]
 
 
