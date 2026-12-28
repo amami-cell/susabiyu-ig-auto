@@ -648,8 +648,8 @@ STORES = {
         "rail_label": "LARGO · KADOMA",   # フィード左帯（既定のNAGAGUTSU表記を上書き＝ブランド漏れ防止）
         "own_logo_id": "1y0Jsr56FstTXasbyva8MBleWwPCfEsul",   # 自店フォルダ（ロゴはここから）
         "region": "大阪・門真", "theme": "italian", "sheet_id": SANJO_SHEET_ID, "tab_suffix": "_kadoma",
-        # 料理写真投入までナガグツ画像を借用（railラベルがLARGO表記なのでロゴ事故なし）。実写真が入ったら 1y0Jsr56FstTXasbyva8MBleWwPCfEsul へ戻す
-        "folders": {"food": "198v4GTeAMNbQJrSikPpQtFe314eUjBJU",
+        # [PREVIEW専用] 自店の実写真が入ったので自店フォルダに向ける（仮プレビュー用。本番mainには出さない）
+        "folders": {"food": "1y0Jsr56FstTXasbyva8MBleWwPCfEsul",
                     "music_uptempo": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_", "music_normal": "1pk6Lq_TKK4MRWLYRowOjjRRFUfBbyYh_"},
         "patterns": YOSHOKU_PATTERNS, "exclude_cats": ["ロゴ", "外観", "内観", "音楽", "集合", "コース", "ドリンク", "飲み"],
         "food_flat": True, "phrases_file": "phrases_type_cafe.json", "fallback_phrase": "門真で、ワインと一皿を。",
