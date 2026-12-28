@@ -1,4 +1,5 @@
 import os, io, glob, json, sys, random
+import sync_name
 
 FOOD_FOLDER = os.environ.get("GENRE_FOOD_ID") or "14oKNgdXee2NrI7Dkmbrlbid4f0_VZ5Cv"
 # 料理写真だけ別フォルダから借りる時用（例：新店の写真投入前にナガグツの写真で作り込み）。
@@ -145,6 +146,8 @@ def _walk_images(fid, folder_name="", depth=0):
         elif f["mimeType"].startswith("image/") and short_side(f) >= MIN_SIDE:
             if _excluded_file(nm):     # ファイル名だけで除外（例：ランチ・コースフォルダ内の「○○コース.jpg」）
                 continue
+            if sync_name.is_sync_file(nm):  # drive-sync 生写真(sd_<key>_連番)は料理名が無い＝ストーリー素材にしない
+                continue
             out.append((f, folder_name))
     return out
 
@@ -153,7 +156,7 @@ cats = {}
 if _FLAT:
     # 再帰収集：直下バラ置き＝「料理」、サブフォルダはその名前をカテゴリに。ファイル名の除外語も飛ばす。
     for f, folder in _walk_images(DISH_FOLDER):
-        if _excluded(f.get("name", "")):
+        if _excluded(f.get("name", "")) or sync_name.is_sync_file(f.get("name", "")):
             continue
         cat = folder or "料理"
         if _is_drink_cat(cat):
@@ -164,7 +167,8 @@ else:
     for f in list_children(DISH_FOLDER):
         if f["mimeType"] == "application/vnd.google-apps.folder":
             imgs = [g for g in list_children(f["id"])
-                    if g["mimeType"].startswith("image/") and short_side(g) >= MIN_SIDE]
+                    if g["mimeType"].startswith("image/") and short_side(g) >= MIN_SIDE
+                    and not sync_name.is_sync_file(g.get("name", ""))]
             if imgs:
                 cats[f["name"]] = imgs
     cats = {k: v for k, v in cats.items() if not _is_drink_cat(k)}
@@ -296,6 +300,13 @@ def _clean_caption(nm):
     カメラ/書き出しの機械的な連番・日付・コピー・おすすめ印・拡張子・区切り記号を除去し、
     アンダースコアは全角スペースへ。空になったら元の名前に戻す（＝最低限は表示）。"""
     import os as _o, unicodedata as _ud
+    # drive-sync 生写真(sd_<key>_連番)は料理名が無い＝「sd komatsu…」を絶対に出さない（保険ガード）。
+    #   先頭 sd_<key>_ を剥がし、連番/型番だけなら空を返す（呼び出し側がスキップ）。実料理名なら復元。
+    if sync_name.is_sync_file(nm):
+        _core = sync_name.sync_dish_name(nm)
+        if not _core:
+            return ""
+        nm = _core
     n = _o.path.splitext(str(nm or ""))[0]
     # 半角カナ(ﾊﾝｶｸ)は Shippori Mincho に字形が無く動画で□化する（例 海老タコMIXｱﾋｰｼﾞｮ）。
     # 半角カナを含む時だけ NFKC で全角へ正規化（含まない名前は一切変えない＝既存店に無影響）。
