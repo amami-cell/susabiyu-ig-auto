@@ -40,6 +40,30 @@ STYLES = ("tanzaku", "photo", "wamodan", "obi")
 # 借り物の型に他店ロゴを出すとき、起点業態の既定(640x420≒横幅6割)は大きすぎるので控えめに。
 _COMPOSE_LOGO_MAX = (380, 240)
 
+# リポジトリにコミット済みの白ロゴ（Drive不要の確定フォールバック）。account→HERE相対パス。
+#   CIの Drive ロゴ探索(folders.food 配下)は不確実で遅い＝ほぼ屋号テキストに落ちるため、
+#   在庫がある店はこの確定ロゴを“最優先”で使い、無い店(こまつ原等)だけ屋号テキストに落とす。
+#   すさび湯姉妹店(天満橋/歌舞伎町/新宿)は三条と同一ブランド＝すさび湯ロゴを共用。
+_LOGO_ASSETS = {
+    "":             "assets_susabiyu_logo_white.png",   # 三条（すさび湯）
+    "temmabashi":   "assets_susabiyu_logo_white.png",
+    "kabukicho":    "assets_susabiyu_logo_white.png",
+    "shinjuku":     "assets_susabiyu_logo_white.png",
+    "gifuyatenjin": "assets_gifuya_logo_white.png",
+    "goldporta":    "assets_goldporta_logo_white.png",
+    "nagagutsu":    "public/nagagutsu_logo.png",
+    "karasuma":     "../pwa/karasuma/_logo_0.png",       # 横長ロゴ（左上向き）
+}
+
+
+def _asset_logo(account):
+    """account にコミット済み白ロゴがあれば絶対パスを返す（無ければ None）。"""
+    rel = _LOGO_ASSETS.get((account or "").strip())
+    if not rel:
+        return None
+    p = os.path.abspath(os.path.join(HERE, rel))
+    return p if os.path.exists(p) else None
+
 
 def _short_city(region):
     """'梅田・堂山町' → '梅田'（リボン短縮用）。"""
@@ -72,9 +96,15 @@ def _resolve_brand(account):
 
 
 def _build_logo(account):
-    """対象店のブランドロゴ(public/<acct>_compose_logo.png)を Drive から焼いて返す。
-    own_logo_id / folders.food を持たない or Drive不可 なら None（＝屋号テキスト・フォールバック）。
-    public/logo.png を一時的に使うため、既存を退避→復元する（本番ロゴを汚さない）。"""
+    """対象店のブランドロゴのパスを返す。優先順位：
+      ① コミット済み白ロゴ(_LOGO_ASSETS)＝Drive不要の確定フォールバック
+      ② 既に焼いた在庫 public/<acct>_brandlogo.png（regen生成分）
+      ③ Drive から own_logo_id / folders.food を元に生成（public/logo.png を一時使用＝退避→復元）
+    いずれも無ければ None（＝屋号テキスト・フォールバック）。"""
+    # ① コミット済み白ロゴが在れば最優先（Drive不要・CIで確実にブランドロゴが出る）
+    asset = _asset_logo(account)
+    if asset:
+        return asset
     try:
         st = stores.get_store(account) or {}
     except Exception:
